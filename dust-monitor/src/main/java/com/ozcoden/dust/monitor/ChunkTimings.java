@@ -60,6 +60,10 @@ public final class ChunkTimings {
         this.clock = clock;
     }
 
+    public boolean isActive() {
+        return active != null;
+    }
+
     public synchronized boolean start() {
         if (active != null) return false;
         clear();

@@ -40,28 +40,42 @@ public final class ObserverTest {
     public void observe(GameTestHelper test) {
         var admin = PermissionSet.ALL_PERMISSIONS;
         test.assertTrue(run(test, "status", admin).matches(
-                "Dust .+samples=.+selection=off .+loads=off .+biomes=off .+noise=off .+palettes=off"), "Missing Dust status");
+                "Dust .+samples=.+selection=off .+loads=off .+biomes=off .+noise=off .+palettes=off .+blend=off"), "Missing Dust status");
         test.assertTrue(run(test, "reset", admin).contains("samples cleared"), "Reset failed");
         test.assertTrue(run(test, "stats", admin).contains("no completed ticks"), "Reset left samples");
+        test.assertTrue(run(test, "timings start", admin).contains("timings started"), "Tick capture failed");
         test.runAfterDelay(6, () -> {
-            for (String cmd : new String[]{"selection", "selection on", "selection off", "selection verify",
-                    "loads", "loads off", "loads observe", "loads on",
-                    "biomes", "biomes off", "biomes verify", "biomes on",
-                    "noise", "noise off", "noise verify", "noise on",
-                    "palettes", "palettes off", "palettes verify", "palettes on",
-                    "status", "stats", "chunks", "timings", "timings start",
-                    "timings stop", "reset"}) {
-                test.assertTrue(!run(test, cmd, PermissionSet.NO_PERMISSIONS).startsWith("Dust |"),
-                        "Unprivileged access to " + cmd);
-            }
-            String stats = run(test, "stats", admin);
-            test.assertTrue(stats.matches("Dust .+samples=[1-9][0-9]* .+p95=.+estimated slack=.+"), stats);
-            SelectionTest.check(test, cmd -> run(test, cmd, admin));
-            BiomeTest.check(test, cmd -> run(test, cmd, admin));
-            NoiseTest.check(test, cmd -> run(test, cmd, admin));
-            PaletteTest.check(test, cmd -> run(test, cmd, admin));
-            checkChunks(test, admin);
+            test.assertTrue(run(test, "timings start", admin).contains("already active"), "Lost capture");
+            String phases = run(test, "timings stop", admin);
+            test.assertTrue(phases.matches("(?s).*server cycles=[1-9][0-9]* .*tick #.+ cpu=.+ gc=.+gap #.+cycle #.+"),
+                    phases);
+            test.assertTrue(run(test, "timings", admin).equals(phases), "Tick report changed after stop");
+            run(test, "reset", admin);
+            test.assertTrue(!run(test, "timings", admin).contains("server cycles="), "Old cycle survived reset");
+            test.runAfterDelay(2, () -> checkCommands(test, admin));
         });
+    }
+
+    private static void checkCommands(GameTestHelper test, PermissionSet admin) {
+        for (String cmd : new String[]{"selection", "selection on", "selection off", "selection verify",
+                "loads", "loads off", "loads observe", "loads on",
+                "biomes", "biomes off", "biomes verify", "biomes on",
+                "noise", "noise off", "noise verify", "noise on",
+                "blend", "blend off", "blend verify", "blend on",
+                "palettes", "palettes off", "palettes verify", "palettes on",
+                "status", "stats", "chunks", "timings", "timings start",
+                "timings stop", "reset"}) {
+            test.assertTrue(!run(test, cmd, PermissionSet.NO_PERMISSIONS).startsWith("Dust |"),
+                    "Unprivileged access to " + cmd);
+        }
+        String stats = run(test, "stats", admin);
+        test.assertTrue(stats.matches("Dust .+samples=[1-9][0-9]* .+p95=.+estimated slack=.+"), stats);
+        SelectionTest.check(test, cmd -> run(test, cmd, admin));
+        BiomeTest.check(test, cmd -> run(test, cmd, admin));
+        NoiseTest.check(test, cmd -> run(test, cmd, admin));
+        BlendTest.check(test, cmd -> run(test, cmd, admin));
+        PaletteTest.check(test, cmd -> run(test, cmd, admin));
+        checkChunks(test, admin);
     }
 
     private static void checkChunks(GameTestHelper test, PermissionSet admin) {

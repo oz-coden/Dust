@@ -8,9 +8,9 @@
 
 ## Automated comparison / 自動比較
 
-Run the [eight-case server workload](comparison.md) before a player trial. It checks matching output and completed work on disposable test dimensions. The separate profiling run samples terrain generation and records stage timings.
+Run the [nine-case server workload](comparison.md) before a player trial. It checks matching output and completed work on disposable test dimensions. The separate profiling run samples terrain generation and records stage timings.
 
-実プレイの前に[サーバー 8 構成の自動比較](comparison.md)で生成結果と処理の完了を照合する。診断用の別試行で地形生成中の実行サンプルと処理段階別の時間を取得できる。
+実プレイの前に[サーバー 9 構成の自動比較](comparison.md)で生成結果と処理の完了を照合する。診断用の別試行で地形生成中の実行サンプルと処理段階別の時間を取得できる。
 
 ## Paired runs / 比較方法
 

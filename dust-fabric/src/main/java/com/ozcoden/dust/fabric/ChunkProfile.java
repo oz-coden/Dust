@@ -19,6 +19,8 @@ import net.minecraft.world.level.chunk.status.ChunkStep;
 public final class ChunkProfile {
     static final ChunkTimings TIMINGS = new ChunkTimings(System::nanoTime);
 
+    static final TickProbe TICKS = new TickProbe();
+
     private ChunkProfile() {}
 
     public static Mark begin() {
@@ -68,6 +70,7 @@ public final class ChunkProfile {
                 .executes(ctx -> show(ctx.getSource()))
                 .then(Commands.literal("start").executes(ctx -> {
                     boolean started = TIMINGS.start();
+                    if (started) TICKS.start();
                     String message = started ? "started for up to " + ChunkTimings.MAX_TICKS + " ticks"
                             : "already active";
                     ctx.getSource().sendSuccess(() -> Component.literal("Dust | timings " + message), false);
@@ -85,6 +88,7 @@ public final class ChunkProfile {
                 .append(" | ticks=").append(s.ticks()).append(" pending=").append(s.pending())
                 .append(" failed=").append(s.failed()).append(" skipped=").append(s.skipped());
         if (s.rows().isEmpty()) message.append(s.active() ? " | no completed samples" : " | /dust timings start");
+        TICKS.appendTo(message);
         for (var row : s.rows()) {
             message.append(String.format(Locale.ROOT, "\n%s n=%d | ms avg=%.3f p95=%.3f max=%.3f",
                     row.stage().name().toLowerCase(Locale.ROOT), row.count(),

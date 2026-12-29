@@ -1,9 +1,40 @@
 package com.ozcoden.dust.benchmark;
 
+import com.ozcoden.dust.monitor.TickPhases;
 import com.ozcoden.dust.monitor.TickWindow;
 
 final class WindowChecks {
+    private static void phases() {
+        var p = new TickPhases();
+        p.end(10, 10, 1);
+        p.begin(100, 100, 7);
+        p.end(180, 106, 79);
+        p.begin(183, 108, 79);
+        p.end(190, 114, 80);
+        p.begin(240, 116, 81);
+        p.end(280, 148, 81);
+        p.begin(325, 149, 82);
+        if (p.ticks() != 3 || p.cycles() != 3
+                || !p.longestWork().equals(new TickPhases.Span(1, 80, 6, 72))
+                || !p.longestGap().equals(new TickPhases.Span(2, 50, 2, 1))
+                || p.longestCycle().nanos() != 85 || p.longestCycle().work().tick() != 3) {
+            throw new AssertionError("mixed unrelated peaks or attributed gap to the wrong tick");
+        }
+        p.clear();
+        p.end(333, 155, 83);
+        if (p.ticks() != 0 || p.cycles() != 0 || p.longestCycle() != null
+                || p.longestGap() != null || p.longestWork() != null) throw new AssertionError("phase reset");
+        p.begin(20, 15, 10);
+        p.end(10, 16, 11);
+        p.begin(Long.MAX_VALUE, -1, 9);
+        p.end(Long.MIN_VALUE + 2, 1, 4);
+        if (p.cycles() != 0 || !p.longestWork().equals(new TickPhases.Span(1, 3, -1, -1))) {
+            throw new AssertionError("invalid clock or missing counter");
+        }
+    }
+
     static void run() {
+        phases();
         TickWindow w = new TickWindow(3);
         w.end(20, 50);
         if (w.size() != 0) throw new AssertionError("unmatched end");
