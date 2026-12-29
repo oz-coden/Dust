@@ -2,9 +2,9 @@
 
 [English overview](../README.md) · [日本語概要](../README.ja.md) · [Benchmark protocol / 性能検証](benchmarks.md)
 
-This preview measures tick times and chunk activity on a dedicated server. By default Minecraft handles all chunk work. The [empty load](loads.md) and [send selection](selection.md) switches are independent. Dust keeps measurements in memory and does no periodic statistics writes. Normal server logs and world saves continue.
+This preview measures tick times and chunk activity on a dedicated server. By default Minecraft handles all chunk work. The [biome generation](biomes.md), [empty load](loads.md) and [send selection](selection.md) switches are independent. Dust keeps measurements in memory and does no periodic statistics writes. Normal server logs and world saves continue.
 
-専用サーバーの Tick とチャンク処理を計測する試作版。既定ではすべてのチャンク処理を Minecraft に任せる。[読み込み結果が空のときの処理](loads.md)と[送信候補の選択](selection.md)を個別に切り替えられる。統計はメモリに保持し、定期書き込みは行わない。サーバー本来のログ出力とワールド保存は継続する。
+専用サーバーの Tick とチャンク処理を計測する試作版。既定ではすべてのチャンク処理を Minecraft に任せる。[バイオーム生成](biomes.md)・[読み込み結果が空のときの処理](loads.md)・[送信候補の選択](selection.md)を個別に切り替えられる。統計はメモリに保持し、定期書き込みは行わない。サーバー本来のログ出力とワールド保存は継続する。
 
 ## Try it / 導入と確認
 
@@ -15,9 +15,9 @@ Tested with Minecraft Java Edition **26.4.1**, **Java 25**, **Fabric Loader 0.20
 1. Download the `dust-fabric-observer` ZIP from a successful [main workflow run](https://github.com/oz-coden/Dust/actions/workflows/ci.yml?query=branch%3Amain) while available, or build below.
 
    [main の CI](https://github.com/oz-coden/Dust/actions/workflows/ci.yml?query=branch%3Amain) で成功した実行の Artifacts から `dust-fabric-observer` を取得して展開する。保管期限後は下記の手順でビルドできる。
-2. With the server stopped, place `dust-0.1.0-alpha.5.jar` alongside Fabric API in the server's `mods/` directory. Remove any previous Dust JAR before starting the server. No client installation or Dust configuration is required.
+2. With the server stopped, place `dust-0.1.0-alpha.6.jar` alongside Fabric API in the server's `mods/` directory. Remove any previous Dust JAR before starting the server. No client installation or Dust configuration is required.
 
-   サーバーを停止し、Fabric API が入っているサーバーの `mods/` に `dust-0.1.0-alpha.5.jar` を追加し、旧版の Dust があれば外してから起動する。クライアントへの導入や Dust の設定は不要。
+   サーバーを停止し、Fabric API が入っているサーバーの `mods/` に `dust-0.1.0-alpha.6.jar` を追加し、旧版の Dust があれば外してから起動する。クライアントへの導入や Dust の設定は不要。
 3. Use the console (omit the slash) or a player with admin command permission. Run `/dust status`, then `/dust reset`. Explore a few chunks, then run `/dust stats` and `/dust chunks`. A paused server may have no new samples.
 
    コンソール（先頭の `/` は省略）か管理コマンド権限のあるプレイヤーで `/dust status`、`/dust reset` の順に実行する。少し探索してから `/dust stats` と `/dust chunks` を確認する。サーバーの一時停止中はサンプルが増えない場合がある。
@@ -25,6 +25,12 @@ Tested with Minecraft Java Edition **26.4.1**, **Java 25**, **Fabric Loader 0.20
 To remove Dust, stop the server, remove its JAR and restart.
 
 取り外すときはサーバーを停止して Dust の JAR を外し、再起動する。
+
+## `/dust biomes` · Biome generation / バイオーム生成
+
+Start with `/dust biomes verify` and generate new terrain. Run `/dust biomes` to check the number of blocks compared and any mismatches. Use `/dust biomes off` to stop. Read the [scope and tests](biomes.md) before trying `/dust biomes on`.
+
+`/dust biomes verify` で照合を開始し、未探索の地形を生成する。`/dust biomes` で照合したブロック数と不一致を確認し、`/dust biomes off` で停止する。`/dust biomes on` を使う前に[対象範囲と試験内容](biomes.md)を参照。
 
 ## `/dust loads` · Empty chunk reads / 読み込み結果が空のとき
 
@@ -74,9 +80,9 @@ A full chunk can become available without a region read, and a save can involve 
 
 ## `/dust timings` · Optional profile / 詳細計測
 
-Run `/dust timings start`, perform one activity, then `/dust timings stop`. Use `/dust timings` to inspect current or frozen results. Recording stops after 1,200 tick ends. `/dust reset` clears the reports and both experiments' counters and stops timing capture. It preserves both modes.
+Run `/dust timings start`, perform one activity, then `/dust timings stop`. Use `/dust timings` to inspect current or frozen results. Recording stops after 1,200 tick ends. `/dust reset` clears the reports and all experiment counters and stops timing capture. It keeps each experiment in its current mode.
 
-`/dust timings start` を実行し、調べたい操作を一つ行ってから `/dust timings stop` で終了する。`/dust timings` で計測中・停止後の結果を確認できる。Tick 終了を 1,200 回観測すると自動停止する。`/dust reset` は詳細計測を止め、統計を消去する。どちらの試験機能もモードは変わらない。
+`/dust timings start` を実行し、調べたい操作を一つ行ってから `/dust timings stop` で終了する。`/dust timings` で計測中・停止後の結果を確認できる。Tick 終了を 1,200 回観測すると自動停止する。`/dust reset` は詳細計測を止め、統計を消去する。各試験機能のモードは変わらない。
 
 ## Build and test / ビルドとテスト
 

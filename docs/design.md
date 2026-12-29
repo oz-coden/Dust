@@ -9,9 +9,9 @@ Minecraft を最初の対象とし、ゲームを起動せずに制御判断を�
 
 ## Module boundaries / モジュールの責務
 
-Current Gradle projects and their direct dependencies. The [Fabric preview](fabric.md) packages core, monitor and two optimization classes for [empty loads](loads.md) and [send selection](selection.md) with the adapter. The policies, configuration and scheduling described below are design targets.
+Current Gradle projects and their direct dependencies. The [Fabric preview](fabric.md) packages core, monitor and three optimization classes for [biomes](biomes.md), [empty loads](loads.md) and [send selection](selection.md) with the adapter. The policies, configuration and scheduling described below are design targets.
 
-現在の Gradle プロジェクトと直接依存先を示す。[Fabric 試作版](fabric.md) は接続部分に Core、Monitor、最適化モジュールのうち[空の読み込み](loads.md)と[送信候補の絞り込み](selection.md)の 2 クラスを同梱する。後述の最適化方針、設定、スケジューリングは設計目標。
+現在の Gradle プロジェクトと直接依存先を示す。[Fabric 試作版](fabric.md) は接続部分に Core、Monitor、最適化モジュールのうち[バイオーム生成](biomes.md)・[空の読み込み](loads.md)・[送信候補の絞り込み](selection.md)の 3 クラスを同梱する。後述の最適化方針、設定、スケジューリングは設計目標。
 
 | Module | Responsibility / 責務 | Depends on |
 | --- | --- | --- |
@@ -74,6 +74,6 @@ The numbers above illustrate overrides. Each optimization has its own switch.
 - `observe` — Measure and simulate decisions without intervention / 計測と判断のみ
 - `disabled` — Stop Dust measurement and control / Dust の計測と制御を停止
 
-Keep bounded statistics in memory and reset on restart. No periodic statistics writes. Detailed logs require opt-in. The preview provides `/dust status`, `stats`, `chunks`, `timings`, `loads`, `selection` and `reset` (statistics only) for administrators and the console. Proposed additions include `resources`, `modules`, `diagnose` and `reload` (retain previous settings on error).
+Keep bounded statistics in memory and reset on restart. No periodic statistics writes. Detailed logs require opt-in. The preview provides `/dust status`, `stats`, `chunks`, `timings`, `biomes`, `loads`, `selection` and `reset` (statistics only) for administrators and the console. Proposed additions include `resources`, `modules`, `diagnose` and `reload` (retain previous settings on error).
 
-統計は上限付きでメモリに保持し、再起動時に初期化する。定期書き込みは行わず、詳細ログは明示指定時のみ出力する。試作版ではコンソールと管理者向けに `/dust` の `status`、`stats`、`chunks`、`timings`、`loads`、`selection`、`reset`（統計のみ初期化）を提供する。`resources`、`modules`、`diagnose`、`reload`（失敗時は設定を維持）は検討中。
+統計は上限付きでメモリに保持し、再起動時に初期化する。定期書き込みは行わず、詳細ログは明示指定時のみ出力する。試作版ではコンソールと管理者向けに `/dust` の `status`、`stats`、`chunks`、`timings`、`biomes`、`selection`、`reset`（統計のみ初期化）を提供する。`resources`、`modules`、`diagnose`、`reload`（失敗時は設定を維持）は検討中。

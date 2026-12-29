@@ -8,9 +8,9 @@
 
 ## Controls / 操作
 
-Use the console or an administrator on a disposable test server. These controls apply to all dimensions. Leave send selection off to isolate the effect.
+Use the console or an administrator on a disposable test server. These controls apply to all dimensions. Leave biome generation and send selection optimizations off to isolate the effect.
 
-検証用ワールドでコンソールまたは管理コマンド権限のあるプレイヤーが実行する。全ディメンションに適用される。単独で比較する場合は送信候補の最適化をオフにしておく。
+検証用ワールドでコンソールまたは管理コマンド権限のあるプレイヤーが実行する。全ディメンションに適用される。単独で比較する場合はバイオーム生成と送信候補の最適化をオフにしておく。
 
 | Command / コマンド | Effect / 動作 |
 | --- | --- |
@@ -53,9 +53,9 @@ An [unrestricted control run](https://github.com/oz-coden/Dust/actions/runs/5249
 
 [装飾順を指定しない比較](https://github.com/oz-coden/Dust/actions/runs/52493879047/job/162398586599)では、両方ともオフの対照群でも座標 (-6, 248) のチャンクで洞窟のツタを含む 202 ブロックが異なった。周囲のチャンクの装飾処理も同じチャンクに書き込むことがある。シードと座標を揃えるだけでは比較条件を固定できなかった。
 
-The [controlled test](https://github.com/oz-coden/Dust/actions/runs/52494315161/job/162400045277) uses separate dimensions with the normal Overworld generator, seed 0 and structures disabled. It requests the 3×3 neighborhood through `FEATURES` in row order, then requests the center at `FULL`. Only the test specifies this order. The center chunk's block states, biome cells, heightmaps and status matched at all five locations, including the observation warm-up. Two extra off runs at (-6, 248) also matched.
+The [controlled test](https://github.com/oz-coden/Dust/actions/runs/52494315161/job/162400045277) uses separate dimensions with the normal Overworld generator, seed 0 and structures disabled. It requests the 3×3 neighborhood through `FEATURES` in row order, then requests the center at `FULL`. Only the test specifies this order. The center chunk’s block states, 64 sampled biome positions per section, heightmaps and status matched at all five locations, including the observation warm-up. Two extra off runs at (-6, 248) also matched.
 
-[条件を揃えた試験](https://github.com/oz-coden/Dust/actions/runs/52494315161/job/162400045277)では、通常のオーバーワールドの生成器を使う独立したディメンションを用意した。シードは 0、構造物生成は無効。試験内でのみ、周囲を含む 3×3 チャンクを 1 行ずつ順に装飾段階（`FEATURES`）まで進めてから、中心を最後（`FULL`）まで生成した。観測モードでの準備を含む全 5 地点で、中心チャンクのブロック状態・バイオーム・高さマップ・生成段階が一致した。(-6, 248) では追加のオフ 2 回も一致した。
+[条件を揃えた試験](https://github.com/oz-coden/Dust/actions/runs/52494315161/job/162400045277)では、通常のオーバーワールドの生成器を使う独立したディメンションを用意した。シードは 0、構造物生成は無効。試験内でのみ、周囲を含む 3×3 チャンクを 1 行ずつ順に装飾段階（`FEATURES`）まで進めてから、中心を最後（`FULL`）まで生成した。観測モードでの準備を含む全 5 地点で、中心チャンクのブロック状態・各セクション 64 地点のバイオーム・高さマップ・生成段階が一致した。(-6, 248) では追加のオフ 2 回も一致した。
 
 | Chunk / チャンク | First / 先に実行 | Off (ms) | On (ms) |
 | --- | --- | ---: | ---: |
