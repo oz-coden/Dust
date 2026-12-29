@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component;
 /** Independent operator sessions. Only counters survive the call that records them. */
 public final class MobTrial {
     public static final MobTrial PATHS = new MobTrial("paths", "paths", "nodes");
+    public static final MobTrial WALK = new MobTrial("walk", "columns", "cells");
 
     enum Mode { OFF, VERIFY, ON }
 

@@ -1,20 +1,35 @@
-# Mob paths / Mob の経路復元
+# Mob paths / Mob の経路探索と復元
 
 [Fabric setup / 導入](fabric.md) · [Benchmark protocol / 性能検証手順](benchmarks.md)
 
-The `paths` experiment starts **off**. It targets Minecraft 26.4.1 and preserves AI frequency, search limits and save policy.
+The `walk` and `paths` experiments start **off** and operate independently. Both target Minecraft 26.4.1 and preserve AI frequency, search limits and save policy.
 
-`paths` は起動時に**無効**。Minecraft 26.4.1 を対象とし、AI の実行頻度、経路の探索上限、保存方針は変えない。
+`walk` と `paths` は個別に切り替えられ、起動時はどちらも**無効**。Minecraft 26.4.1 を対象とし、AI の実行頻度、経路の探索上限、保存方針は変えない。
 
 ## Controls / 操作
 
 | Command | Count / 集計 |
 | --- | --- |
+| `/dust walk` | Classified columns and cells on cache misses. / キャッシュにない位置で判定した列数とマス数。 |
 | `/dust paths` | Reconstructed paths and total nodes. / 復元した経路の本数とノードの合計数。 |
 
 Append `verify` to compare each eligible result while using Minecraft's answer. A mismatch stops that experiment and increments `mismatches`. Check for nonzero work, `mismatches=0` and the expected mode. Use `on` for a separate performance trial or `off` to stop. Each mode selection starts fresh counters. `fallback` counts calls delegated while enabled. `/dust reset` clears measurements and keeps the effective modes.
 
 末尾に `verify` を付けると、対象ごとに照合し、Minecraft の結果を使う。不一致を検出した機能は停止し、`mismatches` に記録する。処理件数が増え、`mismatches=0` で、照合モードが継続していることを確認する。性能測定は別に `on` で行い、停止は `off`。モード指定ごとに集計が始まる。`fallback` は有効中に元の処理に任せた回数。`/dust reset` は現在の動作モードを保ち、計測値を消去する。
+
+## Walking path search / 歩行経路の探索
+
+On a cache miss, Minecraft normally collects cell types into a set. When the standard `WalkNodeEvaluator` checks a 1×1 footprint one or two cells high, Dust can compare the types directly and reuse the foot cell. It preserves enum order, fence and rail precedence, negative costs, ties and the open-foot exception. Minecraft owns the cache and its lifetime. Dust retains no cell results between calls.
+
+Minecraft は未判定の位置で、Mob が占めるマスの種類を集合に集める。標準の `WalkNodeEvaluator` が底面 1×1、高さ 1〜2 マスを調べる場合、Dust は種類を直接比較して足元の判定を再利用する。列挙順、柵と通れないレールの優先順位、負のコスト、同点、足元が空いているときの例外を維持する。キャッシュとその破棄は Minecraft が管理し、Dust は次の呼び出しに判定結果を持ち越さない。
+
+Open doors, closed wooden doors and rails require extra checks. Dust delegates these columns and counts them in `fallback`. Other sizes, subclasses and coordinates that cannot round-trip through the packed key bypass the experiment entirely. Mods changing path costs, terrain queries or Minecraft's reducer may invalidate the shortcut. Leave it off with such mods. The checks cover Minecraft's standard behavior.
+
+開いたドア、閉じた木のドア、レールがあれば列全体を元の処理に任せ、`fallback` に数える。対象外の大きさ、派生クラス、圧縮キーから復元できない座標は集計対象外。通行コストや地形の取得、列の判定を書き換える Mod との併用では無効のまま使う。検証対象は Minecraft 標準の挙動。
+
+The GameTest checks every ordered pair of cell types for a cow with four door settings. It also compares pig and cow searches with one and two targets on open, obstructed and blocked routes, including combined use with `paths`. A forced discrepancy checks automatic shutdown. `Dust walk mob=` lines measure 16 whole 40-block searches per sample with `paths` off. Each layout uses six warm-up pairs followed by eight measured pairs in alternating order. Route comparisons run outside the timer.
+
+GameTest ではウシを使い、上下の全組み合わせをドアの設定 4 通りで検査する。ブタとウシが 1 または 2 地点を目標に直進・迂回・行き止まりの経路を探索し、`paths` との同時使用も照合する。意図的に不一致を起こして自動停止も確かめる。`Dust walk mob=` のログは `paths` を無効にし、40 ブロック先までの探索全体を 16 回ずつ測る。条件ごとに順番を交互に入れ替え、6 組予熱してから 8 組計測する。経路の照合時間は含まない。
 
 ## Paths / 経路復元
 
