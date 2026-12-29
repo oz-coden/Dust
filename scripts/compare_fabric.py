@@ -15,7 +15,7 @@ import xml.etree.ElementTree as ET
 
 BUILD = Path(__file__).resolve().parents[1] / "dust-fabric/build/comparison"
 DIMENSION = Path("world/dimensions/ozcoden_dust_test/terrain_a")
-SWITCHES = ("noise", "biomes", "loads", "selection", "palettes")
+SWITCHES = ("noise", "biomes", "loads", "selection", "palettes", "blend")
 MODES = ("fabric", "off", *SWITCHES, "all")
 CENTERS = ((-120, 450), (-63, 349), (-6, 248), (51, 147), (108, 46))
 ROUTE = tuple(f"{x},{z}" for x, z in CENTERS[1:])
@@ -94,11 +94,22 @@ def validate(mode, data):
     counts = {}
     for name, report in data["counters"].items():
         active = mode in (name, "all")
-        checking = mode == "verify" and name == "palettes"
+        checking = mode == "verify" and name in ("palettes", "blend")
         state = "verify" if checking else "on" if active else "off"
         prefix = f"Dust | {name} {state} | "
         require(report.startswith(prefix), report)
         rest = report[len(prefix):]
+        if name == "blend":
+            match = re.fullmatch(r"volumes=(\d+) skipped=(\d+) mismatches=0", rest)
+            require(match is not None, report)
+            volumes, skipped = map(int, match.groups())
+            if data["structures"] and (active or checking):
+                require(0 < volumes <= 100 and 0 < skipped <= volumes * 16 * 384 * 16 * 256, report)
+            else:
+                require(volumes == skipped == 0, report)
+            if active:
+                counts[name] = [volumes, skipped]
+            continue
         if name == "palettes":
             match = re.fullmatch(r"checked=(\d+) reused=(\d+) mismatches=0", rest)
             require(match is not None, report)

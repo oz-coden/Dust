@@ -21,9 +21,15 @@ public final class DustServer implements DedicatedServerModInitializer {
         ChunkObserver.register();
         ServerLifecycleEvents.SERVER_STARTING.register(server -> resetServer());
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> resetServer());
-        ServerTickEvents.START_SERVER_TICK.register(server -> window.begin(System.nanoTime()));
+        ServerTickEvents.START_SERVER_TICK.register(server -> {
+            long now = System.nanoTime();
+            window.begin(now);
+            if (ChunkProfile.TIMINGS.isActive()) ChunkProfile.TICKS.begin(now);
+        });
         ServerTickEvents.END_SERVER_TICK.register(server -> {
-            window.end(System.nanoTime(), server.tickRateManager().nanosecondsPerTick());
+            long now = System.nanoTime();
+            window.end(now, server.tickRateManager().nanosecondsPerTick());
+            if (ChunkProfile.TIMINGS.isActive()) ChunkProfile.TICKS.end(now);
             ChunkProfile.TIMINGS.tick();
         });
 
@@ -35,7 +41,8 @@ public final class DustServer implements DedicatedServerModInitializer {
                                     "Dust | samples=" + window.size() + "/" + CAPACITY
                                             + " | selection=" + ChunkSelection.modeName()
                                             + " | loads=" + ChunkLoads.modeName() + " | biomes=" + BiomeUpscale.modeName()
-                                            + " | noise=" + TerrainNoise.modeName() + " | palettes=" + SavePalettes.modeName()), false);
+                                            + " | noise=" + TerrainNoise.modeName() + " | palettes=" + SavePalettes.modeName()
+                                            + " | blend=" + StructureBlend.modeName()), false);
                             return 1;
                         }))
                         .then(Commands.literal("stats").executes(ctx -> {
@@ -49,6 +56,7 @@ public final class DustServer implements DedicatedServerModInitializer {
                         .then(BiomeUpscale.command())
                         .then(TerrainNoise.command())
                         .then(SavePalettes.command())
+                        .then(StructureBlend.command())
                         .then(Commands.literal("chunks").executes(ctx -> {
                             ctx.getSource().sendSuccess(() -> Component.literal(ChunkObserver.report()), false);
                             return 1;
@@ -66,6 +74,7 @@ public final class DustServer implements DedicatedServerModInitializer {
         BiomeUpscale.stop();
         TerrainNoise.stop();
         SavePalettes.stop();
+        StructureBlend.stop();
         reset();
     }
 
@@ -77,7 +86,9 @@ public final class DustServer implements DedicatedServerModInitializer {
         BiomeUpscale.clear();
         TerrainNoise.clear();
         SavePalettes.clear();
+        StructureBlend.clear();
         ChunkProfile.TIMINGS.clear();
+        ChunkProfile.TICKS.clear();
     }
 
     private static String format(TickWindow.Stats s) {

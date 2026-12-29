@@ -2,9 +2,9 @@
 
 [Server preview / サーバー試作版](fabric.md) · [Gameplay protocol / 実プレイ試験](benchmarks.md)
 
-Use this test to check whether the same work finishes with the same terrain across eight configurations. No players connect. It measures a scripted burst of new terrain, the work remaining at the end, and an isolated send queue. Player latency, sustained TPS, crash recovery and Raspberry Pi performance require separate tests.
+Use this test to check whether the same work finishes with the same terrain across nine configurations. No players connect. It measures a scripted burst of new terrain, the work remaining at the end, and an isolated send queue. Player latency, sustained TPS, crash recovery and Raspberry Pi performance require separate tests.
 
-同じ地形を生成して保存するまでの仕事量と結果を 8 構成で比較する。プレイヤー接続なしで、未生成地形の一括要求、残った仕事の完了、独立した送信待ち行列を測る。操作の遅延、継続的な TPS、障害復旧、Raspberry Pi での性能は別途実測する。
+同じ地形を生成して保存するまでの仕事量と結果を 9 構成で比較する。プレイヤー接続なしで、未生成地形の一括要求、残った仕事の完了、独立した送信待ち行列を測る。操作の遅延、継続的な TPS、障害復旧、Raspberry Pi での性能は別途実測する。
 
 ## Run / 実行方法
 
@@ -25,9 +25,13 @@ The default two rounds reverse the order. Subsequent pairs rotate the first case
 | Case / 構成 | Enabled / 有効な機能 |
 | --- | --- |
 | `fabric` | Fabric API and the comparison fixture only. Dust must be absent. / Fabric API と比較用 Mod のみ。Dust の混入は失敗。 |
-| `off` | Packaged Dust with all five switches off. / 配布用 JAR を読み込み、全機能をオフ。 |
-| `noise`, `biomes`, `loads`, `selection`, `palettes` | One switch per process. / 各機能を 1 つずつオン。 |
-| `all` | All five switches on. / 5 機能すべてオン。 |
+| `off` | Packaged Dust with all six switches off. / 配布用 JAR を読み込み、全機能をオフ。 |
+| `noise`, `biomes`, `loads`, `selection`, `palettes`, `blend` | One switch per process. / 各機能を 1 つずつオン。 |
+| `all` | All six switches on. / 6 機能すべてオン。 |
+
+With structures enabled, the blend-only and combined modes must cover the same eligible volumes and remove the same number of candidates. With structures disabled both counters must stay at zero.
+
+構造物を有効にした比較では、接合のみと全オンで対象領域数・除外した候補数の一致を確認する。構造物を無効にした対照試験では両方のカウンターが 0 のままであることを確認する。
 
 ## What each number covers / 各指標の範囲
 
@@ -42,9 +46,9 @@ The default two rounds reverse the order. Subsequent pairs rotate the first case
 
 ## Save audit / 保存内容の検査
 
-`check_saves.py` runs a separate control without structures. With structures enabled it tests Fabric alone, Dust verifying palette encodings, palette reuse alone and all switches on. It checks coordinates and groups early records by exact NBT equality after dropping only `xPos` and `zPos` on copies. It compares every saved section and the counts of generation stages, structure starts and structure reference keys across writers. Counts refer to the four measured neighborhoods and exclude warm-up.
+`check_saves.py` runs a separate control without structures. With structures enabled it tests Fabric alone, Dust verifying both [structure blending](blend.md) and palette encodings, palette reuse alone and all switches on. It checks coordinates and groups early records by exact NBT equality after dropping only `xPos` and `zPos` on copies. It compares every saved section and the counts of generation stages, structure starts and structure reference keys across writers. Counts refer to the four measured neighborhoods and exclude warm-up.
 
-`check_saves.py` は構造物なしの対照試験に加え、構造物ありで Fabric 単体・パレット照合・パレット再利用のみ・全機能オンを試す。座標を確認してから、生成初期のレコードの複製から `xPos` と `zPos` だけを外し、NBT の一致で分類する。全セクションの内容、生成段階別の件数、構造物の開始数・参照キー数を構成間で比較する。集計は計測 4 地点の周辺が対象で予熱地点を含まない。
+`check_saves.py` は構造物なしの対照試験に加え、構造物ありで Fabric 単体・[接合](blend.md)とパレットの照合・パレット再利用のみ・全機能オンを試す。座標を確認してから、生成初期のレコードの複製から `xPos` と `zPos` だけを外し、NBT の一致で分類する。全セクションの内容、生成段階別の件数、構造物の開始数・参照キー数を構成間で比較する。集計は計測 4 地点の周辺が対象で予熱地点を含まない。
 
 After normal shutdown, the test copies each structure-enabled dimension except the verification pass to a fresh Fabric process without Dust. Before loading the centers, this reader compares all 2,116 records against the original writer's post-flush SHA-256 digest, retaining coordinates and all fields. Compound keys are sorted. List order and tag types matter. The reader then checks the four gold markers and the loaded terrain. See the `dust-saved-terrain` CI artifact. This checks orderly shutdown only.
 

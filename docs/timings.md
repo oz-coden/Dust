@@ -12,7 +12,23 @@ On a test world, let startup work settle. Run `/dust timings start`, explore new
 - `start` opens a fresh capture. Repeating it while active preserves samples. `stop` freezes the results. The capture also stops automatically after 1,200 tick ends. / 開始時に前回の詳細計測を消去。計測中の再指定では消去しない。手動停止または Tick 終了 1,200 回で結果を確定。
 - `/dust reset` clears all Dust reports. A late callback cannot enter a later capture. The mod makes no periodic report writes. / 全統計を消去。前回の処理が遅れて完了しても新しい計測には混ざらない。定期的な統計の書き込みは行わない。
 
-## Reading the report / 指標の読み方
+## Locating a stall / 停止した区間を調べる
+
+During a capture Dust also samples the server thread at Fabric's start and end events. This keeps the longest tick, the longest gap and the longest complete cycle in memory. The first partial tick after starting and any incomplete cycle at the end are excluded from their respective measurements.
+
+詳細計測中は Fabric の開始・終了イベントでサーバースレッドも計測する。最長の Tick、最長の間隔、開始から次の開始までが最長の周期をメモリに保持する。開始時にすでに処理中の Tick と、次の開始を観測する前に計測が終わった周期は、それぞれの集計に含めない。
+
+| Row | Meaning / 読み方 |
+| --- | --- |
+| `tick` | Longest start-to-end time. / 開始から終了までが最長だった Tick。 |
+| `gap` | Longest end-to-next-start time, including scheduled sleep and work between callbacks. A long gap alone does not prove a stall. / 終了から次の開始までの最長時間。意図的な待機やイベント外の処理も含み、長さだけでは停止と判断できない。 |
+| `cycle` | Longest start-to-start time and its two actual parts. The two independent maxima above can come from different ticks. / 開始から次の開始までの最長時間と、その回の内訳。上の二つの最大値は別々の回に生じることがある。 |
+
+`#` numbers complete ticks within this capture. All times use milliseconds. For the two individual maxima, `cpu` measures server-thread CPU time and `gc` is the change in JVM-wide reported collection time. Missing or decreasing counters show `n/a`. Collection time can overlap application work or be reported late. Check GC logs to confirm a pause. Dust does not enable CPU tracking, change JVM settings or sample stacks.
+
+`#` は計測した Tick の通し番号。単位はミリ秒。`tick` と `gap` の `cpu` はサーバースレッドの CPU 時間、`gc` は JVM 全体の GC 累積時間の差。取得できない値や逆行した値は `n/a` になる。GC は処理と重なる場合や遅れて計上される場合がある。停止の確認には GC ログも使う。Dust は CPU 計測の有効化、JVM 設定の変更、スタックの記録を行わない。
+
+## Chunk stages / チャンクの処理段階
 
 Each row shows successful observations (`n`), the mean and maximum over the capture, and nearest-rank p95 over its latest 512 successes. Times are wall-clock milliseconds. Small samples can put p95 at the maximum. Rows can overlap across threads and nest inside one another. Adding them double-counts time.
 

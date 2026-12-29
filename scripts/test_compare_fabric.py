@@ -12,12 +12,13 @@ def sample(mode):
     if mode != "fabric":
         for name in compare.SWITCHES:
             on = mode in (name, "all")
-            checking = mode == "verify" and name == "palettes"
+            checking = mode == "verify" and name in ("palettes", "blend")
             state = "verify" if checking else "on" if on else "off"
             count = 10 if on else 0
             load = 2116 if on else 0
             stage = f"empty={load} inline={load} forwarded=0"
             fields = {
+                "blend": "volumes=0 skipped=0 mismatches=0",
                 "noise": f"plain={count} smeared={count} mismatches=0",
                 "biomes": f"cells={count} blocks={count} mismatches=0",
                 "loads": f"upgrade {stage} | parse {stage}",
@@ -76,6 +77,29 @@ class ComparisonTests(unittest.TestCase):
         row["counters"]["palettes"] = "Dust | palettes on | checked=0 reused=88319 mismatches=0"
         with self.assertRaises(ValueError):
             compare.validate("palettes", row)
+
+    def test_blend_requires_matching_work_on_natural_terrain(self):
+        for row in self.rows:
+            row["structures"] = True
+            if row["mode"] in ("all", "blend"):
+                row["counters"]["blend"] = "Dust | blend on | volumes=10 skipped=39 mismatches=0"
+        compare.check_round(self.rows)
+        for bad in ("volumes=0 skipped=0 mismatches=0", "volumes=10 skipped=39 mismatches=1",
+                    "volumes=10 skipped=40 mismatches=0", "volumes=101 skipped=39 mismatches=0"):
+            self.rows[-1]["counters"]["blend"] = "Dust | blend on | " + bad
+            with self.assertRaises(ValueError):
+                compare.check_round(self.rows)
+
+    def test_blend_verification_must_run_and_report_zero_mismatches(self):
+        row = sample("verify")
+        row["structures"] = True
+        with self.assertRaises(ValueError):
+            compare.validate("verify", row)
+        row["counters"]["blend"] = "Dust | blend verify | volumes=1 skipped=9 mismatches=0"
+        compare.validate("verify", row)
+        row["counters"]["blend"] = "Dust | blend verify | volumes=1 skipped=9 mismatches=1"
+        with self.assertRaises(ValueError):
+            compare.validate("verify", row)
 
     def test_save_audit_and_restart(self):
         import check_saves as saves
