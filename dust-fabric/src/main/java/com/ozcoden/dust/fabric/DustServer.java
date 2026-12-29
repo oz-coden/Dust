@@ -11,7 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
 
-/** Dedicated-server entry point. Candidate filtering starts disabled. */
+/** Dedicated-server entry point. Experiments start disabled. */
 public final class DustServer implements DedicatedServerModInitializer {
     private static final int CAPACITY = 1200;
     private final TickWindow window = new TickWindow(CAPACITY);
@@ -33,7 +33,8 @@ public final class DustServer implements DedicatedServerModInitializer {
                         .then(Commands.literal("status").executes(ctx -> {
                             ctx.getSource().sendSuccess(() -> Component.literal(
                                     "Dust | samples=" + window.size() + "/" + CAPACITY
-                                            + " | selection=" + ChunkSelection.modeName()), false);
+                                            + " | selection=" + ChunkSelection.modeName()
+                                            + " | loads=" + ChunkLoads.modeName()), false);
                             return 1;
                         }))
                         .then(Commands.literal("stats").executes(ctx -> {
@@ -43,6 +44,7 @@ public final class DustServer implements DedicatedServerModInitializer {
                         }))
                         .then(ChunkProfile.command())
                         .then(ChunkSelection.command())
+                        .then(ChunkLoads.command())
                         .then(Commands.literal("chunks").executes(ctx -> {
                             ctx.getSource().sendSuccess(() -> Component.literal(ChunkObserver.report()), false);
                             return 1;
@@ -56,6 +58,7 @@ public final class DustServer implements DedicatedServerModInitializer {
 
     private void resetServer() {
         ChunkSelection.stop();
+        ChunkLoads.stop();
         reset();
     }
 
@@ -63,6 +66,7 @@ public final class DustServer implements DedicatedServerModInitializer {
         window.clear();
         ChunkObserver.clear();
         ChunkSelection.clear();
+        ChunkLoads.clear();
         ChunkProfile.TIMINGS.clear();
     }
 
