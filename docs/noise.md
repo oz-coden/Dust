@@ -38,3 +38,21 @@ At this vertical scale the lattice coordinate advances by at most half a cell pe
 The Fabric GameTest compares all block states and biomes at 98,304 positions, heightmaps and chunk status at (51, 147) with noise off, verifying and on. Other switches stay off for this comparison. The test requests neighboring features in a fixed order, uses seed 0 with the normal Overworld generator and disables structures. It also exercises wrapped coordinates, the scale boundary, delegation and a forced sign-bit mismatch at the last sample.
 
 Fabric GameTest はチャンク (51, 147) を 3 モードで生成し、98,304 地点のブロック状態・バイオームと高さマップ・生成状態を照合する。他の試験機能は無効にし、近隣の装飾の要求順を固定する。シード 0、通常のオーバーワールド生成器で構造物は無効。遠方での座標の折り返し、倍率の境界、対象外の処理、最後の 1 点で符号ビットだけが異なる場合も調べる。
+
+## Layer CPU time / 各層の処理にかかった CPU 時間
+
+The test mod records the noise object, coordinates, scales, amplitude and starting accumulator for **every** 5 × 49 × 5 layer in chunks (-63, 349), (-6, 248), (51, 147) and (108, 46). The [first CI run](https://github.com/oz-coden/Dust/actions/runs/52509866051) captured 386 calls. With Dust on, 210 ordinary and 56 smeared layers took the new path. All 120 other calls stayed in the timing.
+
+テスト専用 Mod が 4 地点の 5 × 49 × 5 の全層について、ノイズのインスタンス、座標、倍率、振幅、加算前の値を記録する。[初回の CI](https://github.com/oz-coden/Dust/actions/runs/52509866051) では合計 386 回のうち通常の 210 回と高さ補正付きの 56 回で新しい処理を使った。元の処理を使った残り 120 回も計測に含めた。
+
+| Workload / 対象 | Off (ms) | On (ms) | Reduction / 短縮率 | On faster / 短縮した組 |
+| --- | ---: | ---: | ---: | ---: |
+| 386 layer calls / 386 回分の合計 | 7.518 | 5.434 | 27.7% | 8 / 8 |
+
+These are median thread CPU times with Dust installed, six warm-up pairs and eight measured pairs in alternating order. Each pair starts with identical input copies and checks all 472,850 output values bit for bit. The timer excludes copying and comparison. The checks fail on output or counter differences. Timing has no pass threshold.
+
+どちらも Dust を導入し、実行順を交互に入れ替えて 6 組の予熱後に 8 組を計測した。表は各モードのスレッド CPU 時間の中央値。毎回同じ入力を複製し、全 472,850 点の出力をビット単位で照合する。複製と照合は計測外。出力や処理件数が異なれば試験は失敗する。速度は合否の条件に含めない。
+
+This measures one part of terrain generation. The run does not establish an improvement in total chunk latency, tick time or Raspberry Pi performance. Use the [gameplay protocol](benchmarks.md) to compare against Fabric without Dust.
+
+測定対象は地形生成の一部。チャンク生成全体の待ち時間、Tick 時間、Raspberry Pi での改善幅は未測定。Dust を入れていない Fabric との比較には[実プレイ試験](benchmarks.md)を使う。
