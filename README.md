@@ -6,8 +6,9 @@ Dust is a server-side optimization project for small Minecraft: Java Edition ser
 
 **Fabric server preview.** Try the [server-only preview for Minecraft 26.4.1](docs/fabric.md) with Fabric API and Java 25. Operators can inspect tick timings with `/dust stats` and chunk activity with `/dust chunks`. Use `/dust timings start` for a short [stage profile](docs/timings.md). Players need no Dust installation.
 
-Eight independent experiments start disabled.
+Nine independent experiments start disabled.
 
+- [Walking path search](docs/mobs.md) classifies one or two cells without building a set. Use `/dust walk verify` to check each eligible column against Minecraft.
 - [Mob paths](docs/mobs.md) rebuild the chosen route in linear time. Use `/dust paths verify` to compare every node with Minecraft.
 - [Chunk ranges](docs/ranges.md) collect results from 3×3 and 5×5 neighborhoods in request order. Use `/dust ranges` to check coverage.
 - [Structure blending](docs/blend.md) narrows the pieces that can affect each region of a new chunk. Use `/dust blend verify` to compare every sampled value with the original.
@@ -41,7 +42,7 @@ The build runs deterministic checks via `:dust-benchmark:verifyScheduler`. No ga
 
 1. Implemented a deterministic Java scheduler simulation with a fake clock. Checks cover fairness, queue limits and cancellation.
 2. Connected tick, chunk and region storage observers. [Review of scheduling options](docs/timings.md) covers current limits and candidate tests. Measure overhead before enabling control.
-3. Added independent switches for route reconstruction, chunk ranges, structure blending, terrain noise, biome generation, empty load continuations, palette encoding and large send queues. Compare player experience and resource use against unmodified Fabric on the same route.
+3. Added independent switches for walking path search, route reconstruction, chunk ranges, structure blending, terrain noise, biome generation, empty load continuations, palette encoding and large send queues. Compare player experience and resource use against unmodified Fabric on the same route.
 4. Evaluate further optimizations independently. Publish regressions as well as wins.
 
 ## Distribution

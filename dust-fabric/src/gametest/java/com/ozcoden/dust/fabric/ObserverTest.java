@@ -40,7 +40,7 @@ public final class ObserverTest {
     public void observe(GameTestHelper test) {
         var admin = PermissionSet.ALL_PERMISSIONS;
         test.assertTrue(run(test, "status", admin).matches(
-                "Dust .+samples=.+selection=off .+loads=off .+biomes=off .+noise=off .+palettes=off .+blend=off .+ranges=off .+paths=off"), "Missing Dust status");
+                "Dust .+samples=.+selection=off .+loads=off .+biomes=off .+noise=off .+palettes=off .+blend=off .+ranges=off .+paths=off .+walk=off"), "Missing Dust status");
         test.assertTrue(run(test, "reset", admin).contains("samples cleared"), "Reset failed");
         test.assertTrue(run(test, "stats", admin).contains("no completed ticks"), "Reset left samples");
         test.assertTrue(run(test, "timings start", admin).contains("timings started"), "Tick capture failed");
@@ -63,6 +63,7 @@ public final class ObserverTest {
                 "noise", "noise off", "noise verify", "noise on",
                 "ranges", "ranges on", "ranges off",
                 "paths", "paths verify", "paths on", "paths off",
+                "walk", "walk verify", "walk on", "walk off",
                 "blend", "blend off", "blend verify", "blend on",
                 "palettes", "palettes off", "palettes verify", "palettes on",
                 "status", "stats", "chunks", "timings", "timings start",
@@ -167,6 +168,7 @@ public final class ObserverTest {
                     ChunkLoadTest.compare(test, cmd -> run(test, cmd, admin));
                     MobPathTest.check(test, cmd -> run(test, cmd, admin));
                     SpawnTest.check(test);
+                    WalkTest.check(test, cmd -> run(test, cmd, admin));
                 }).thenSucceed();
     }
 

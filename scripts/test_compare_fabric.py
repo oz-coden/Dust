@@ -12,12 +12,13 @@ def sample(mode):
     if mode != "fabric":
         for name in compare.CONTROLS:
             on = mode in (name, "all")
-            checking = mode == "verify" and name in ("palettes", "blend", "paths")
+            checking = mode == "verify" and name in ("palettes", "blend", "paths", "walk")
             state = "verify" if checking else "on" if on else "off"
             count = 10 if on else 0
             load = 2116 if on else 0
             stage = f"empty={load} inline={load} forwarded=0"
             fields = {
+                "walk": "columns=0 cells=0 fallback=0 mismatches=0",
                 "paths": "paths=0 nodes=0 fallback=0 mismatches=0",
                 "ranges": f"grid3={4 if on else 0} grid5=0 fallback=0",
                 "blend": "volumes=0 skipped=0 mismatches=0",
@@ -92,6 +93,11 @@ class ComparisonTests(unittest.TestCase):
             compare.validate("off", row)
 
     def test_empty_world_cannot_claim_mob_work(self):
+        for field in ("columns", "cells", "fallback", "mismatches"):
+            row = sample("verify")
+            row["counters"]["walk"] = row["counters"]["walk"].replace(f"{field}=0", f"{field}=1")
+            with self.assertRaises(ValueError):
+                compare.validate("verify", row)
         for bad in ("paths=1 nodes=3 fallback=0 mismatches=0", "paths=0 nodes=0 fallback=0 mismatches=1"):
             row = sample("all")
             row["counters"]["paths"] = f"Dust | paths on | {bad}"
