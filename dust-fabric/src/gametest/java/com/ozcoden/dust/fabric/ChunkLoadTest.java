@@ -1,6 +1,7 @@
 package com.ozcoden.dust.fabric;
 
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.UnaryOperator;
@@ -60,6 +61,7 @@ final class ChunkLoadTest {
         var c = dimension(test, "terrain_c");
         var d = dimension(test, "terrain_d");
         int differences = 0;
+        var samples = new ArrayList<BiomeTest.Sample>();
         // Warm both generators and compare fresh neighborhoods. Cross over both
         // the order and the dimension running with inline dispatch enabled.
         try {
@@ -67,7 +69,15 @@ final class ChunkLoadTest {
                 var pos = new ChunkPos(-120 + i * 57, 450 - i * 101);
                 String first = i == 0 ? "observe" : (i % 2 == 1 ? "off" : "on");
                 String second = i == 0 ? "observe" : (i % 2 == 1 ? "on" : "off");
-                var x = generate(test, command, i <= 2 ? a : b, pos, first);
+                var dimension = i <= 2 ? a : b;
+                LevelChunk x;
+                if (i == 0) {
+                    x = generate(test, command, dimension, pos, first);
+                } else {
+                    var sample = BiomeTest.sample(pos, () -> generate(test, command, dimension, pos, first));
+                    samples.add(sample);
+                    x = sample.chunk();
+                }
                 var y = generate(test, command, i <= 2 ? b : a, pos, second);
                 differences += checkTerrain(test, x, y, "pair" + i);
                 if (i == 1) {
@@ -93,6 +103,8 @@ final class ChunkLoadTest {
             }
             test.assertTrue(differences == 0, "Block differences: " + differences);
             System.out.println("GameTest paired terrain matched at 5 positions");
+            command.apply("loads off");
+            BiomeTest.replay(command, samples);
         } finally {
             command.apply("biomes off");
             command.apply("loads off");

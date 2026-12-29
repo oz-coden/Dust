@@ -4,23 +4,75 @@ import io.netty.buffer.Unpooled;
 import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntFunction;
+import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeResolver;
 import net.minecraft.world.level.biome.CachedChunkBiomeResolver;
 import net.minecraft.world.level.biome.NoiseBiomeResolver;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.PalettedContainer;
+import net.minecraft.world.level.chunk.PalettedContainerRO;
 
 /** Exercise Minecraft's section fill on new containers without editing the arena. */
-final class BiomeTest {
+public final class BiomeTest {
     private static final int SECTIONS = 96;
 
+    private static volatile Capture pending;
+
+    private static final class Capture {
+        final ChunkPos center;
+        volatile CachedChunkBiomeResolver resolver;
+
+        Capture(ChunkPos center) {
+            this.center = center;
+        }
+    }
+
+    record Sample(LevelChunk chunk, CachedChunkBiomeResolver resolver) {}
+
     private BiomeTest() {}
+
+    public static void capture(ChunkPos pos, BiomeResolver resolver) {
+        Capture request = pending;
+        if (request != null && request.center.equals(pos) && resolver instanceof CachedChunkBiomeResolver cached) {
+            request.resolver = cached;
+        }
+    }
+
+    static Sample sample(ChunkPos pos, Supplier<LevelChunk> generate) {
+        var request = new Capture(pos);
+        pending = request;
+        try {
+            var chunk = generate.get();
+            if (request.resolver == null) throw new AssertionError("Missing biome resolver at " + pos);
+            return new Sample(chunk, request.resolver);
+        } finally {
+            pending = null;
+        }
+    }
+
+    static void replay(UnaryOperator<String> command, List<Sample> inputs) {
+        if (inputs.size() != 4) throw new AssertionError("Expected four terrain samples");
+        command.apply("biomes off");
+        for (Sample input : inputs) {
+            if (input.chunk.getSections().length != 24) throw new AssertionError("Unexpected terrain height");
+            for (int i = 0; i < 24; i++) {
+                compare(input.chunk.getSection(i).getBiomes(), fill(input.chunk, input.resolver, i));
+            }
+        }
+        measure(command, "terrain", i -> {
+            Sample input = inputs.get(i / 24);
+            return fill(input.chunk, input.resolver, i % 24);
+        });
+    }
 
     static void check(GameTestHelper test, UnaryOperator<String> command) {
         var level = test.getLevel();
@@ -51,8 +103,10 @@ final class BiomeTest {
             fill(chunk, uniform, 0);
             test.assertTrue(command.apply("biomes").endsWith("cells=0 blocks=0 mismatches=0"), "Uniform section intercepted");
             checkMismatch(test, command, chunk, mixed);
-            measure(command, chunk, "split", split);
-            measure(command, chunk, "mixed", mixed);
+            var boundaryResolver = new CachedChunkBiomeResolver(chunk, split, 1789L);
+            var mixedResolver = new CachedChunkBiomeResolver(chunk, mixed, 1789L);
+            measure(command, "split", i -> fill(chunk, boundaryResolver, i));
+            measure(command, "mixed", i -> fill(chunk, mixedResolver, i));
         } finally {
             command.apply("biomes off");
         }
@@ -85,7 +139,7 @@ final class BiomeTest {
                 chunk.getMinY() + section * 16, chunk.getPos().getMinBlockZ());
     }
 
-    private static void compare(PalettedContainer<Holder<Biome>> expected, PalettedContainer<Holder<Biome>> actual) {
+    private static void compare(PalettedContainerRO<Holder<Biome>> expected, PalettedContainer<Holder<Biome>> actual) {
         var a = new FriendlyByteBuf(Unpooled.buffer());
         var b = new FriendlyByteBuf(Unpooled.buffer());
         try {
@@ -106,8 +160,8 @@ final class BiomeTest {
         }
     }
 
-    private static void measure(UnaryOperator<String> command, LevelChunk chunk, String label, NoiseBiomeResolver source) {
-        var resolver = new CachedChunkBiomeResolver(chunk, source, 1789L);
+    private static void measure(UnaryOperator<String> command, String label,
+                                IntFunction<PalettedContainer<Holder<Biome>>> fillSection) {
         var clock = ManagementFactory.getThreadMXBean();
         boolean cpu = clock.isCurrentThreadCpuTimeSupported() && clock.isThreadCpuTimeEnabled();
         for (int pair = -6; pair < 8; pair++) {
@@ -117,14 +171,20 @@ final class BiomeTest {
             for (var mode : List.of(first, second)) {
                 command.apply("biomes " + mode);
                 long start = cpu ? clock.getCurrentThreadCpuTime() : System.nanoTime();
-                for (int i = 0; i < SECTIONS; i++) results.add(fill(chunk, resolver, i));
+                for (int i = 0; i < SECTIONS; i++) results.add(fillSection.apply(i));
                 long elapsed = (cpu ? clock.getCurrentThreadCpuTime() : System.nanoTime()) - start;
                 String report = command.apply("biomes");
                 int cells = label.equals("mixed") ? 125 : 25;
                 int blocks = label.equals("mixed") ? 4096 : 1024;
                 int count = mode.equals("on") ? SECTIONS : 0;
-                if (!report.equals("Dust | biomes " + mode + " | cells=" + cells * count + " blocks="
-                        + blocks * count + " mismatches=0")) throw new AssertionError(report);
+                if (label.equals("terrain") && mode.equals("on")) {
+                    if (!report.matches("Dust .+biomes on .+cells=[1-9][0-9]* blocks=[1-9][0-9]* mismatches=0")) {
+                        throw new AssertionError(report);
+                    }
+                } else if (!report.equals("Dust | biomes " + mode + " | cells=" + cells * count + " blocks="
+                        + blocks * count + " mismatches=0")) {
+                    throw new AssertionError(report);
+                }
                 if (pair >= 0) {
                     System.out.println("GameTest biomes " + label + " pair=" + pair + " cpu=" + cpu
                             + " ns=" + elapsed + " " + report);
