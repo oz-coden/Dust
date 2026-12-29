@@ -43,7 +43,9 @@ public final class DustServer implements DedicatedServerModInitializer {
                                             + " | loads=" + ChunkLoads.modeName() + " | biomes=" + BiomeUpscale.modeName()
                                             + " | noise=" + TerrainNoise.modeName() + " | palettes=" + SavePalettes.modeName()
                                             + " | blend=" + StructureBlend.modeName()
-                                            + " | ranges=" + ChunkRanges.modeName()), false);
+                                            + " | ranges=" + ChunkRanges.modeName()
+                                            + " | paths=" + MobTrial.PATHS.modeName()
+                                            + " | spawning=" + MobTrial.SPAWNING.modeName()), false);
                             return 1;
                         }))
                         .then(Commands.literal("stats").executes(ctx -> {
@@ -59,6 +61,8 @@ public final class DustServer implements DedicatedServerModInitializer {
                         .then(SavePalettes.command())
                         .then(StructureBlend.command())
                         .then(ChunkRanges.command())
+                        .then(MobTrial.PATHS.command())
+                        .then(MobTrial.SPAWNING.command())
                         .then(Commands.literal("chunks").executes(ctx -> {
                             ctx.getSource().sendSuccess(() -> Component.literal(ChunkObserver.report()), false);
                             return 1;
@@ -78,6 +82,8 @@ public final class DustServer implements DedicatedServerModInitializer {
         SavePalettes.stop();
         StructureBlend.stop();
         ChunkRanges.stop();
+        MobTrial.PATHS.stop();
+        MobTrial.SPAWNING.stop();
         reset();
     }
 
@@ -91,6 +97,8 @@ public final class DustServer implements DedicatedServerModInitializer {
         SavePalettes.clear();
         StructureBlend.clear();
         ChunkRanges.clear();
+        MobTrial.PATHS.clear();
+        MobTrial.SPAWNING.clear();
         ChunkProfile.TIMINGS.clear();
         ChunkProfile.TICKS.clear();
     }

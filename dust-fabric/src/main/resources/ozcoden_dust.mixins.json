@@ -2,7 +2,7 @@
   "required": true,
   "package": "com.ozcoden.dust.fabric.mixin",
   "compatibilityLevel": "JAVA_25",
-  "server": ["RegionStorageMixin", "RegionWriteMixin", "ChunkStepMixin", "SaveRequestMixin", "SaveDataMixin", "ChunkSelectionMixin", "ChunkLoadMixin", "BiomeUpscaleMixin", "SmearAccess", "NoiseMixin", "BlendMixin", "HolderTimingMixin", "SubmitTimingMixin", "RangeMixin"],
+  "server": ["RegionStorageMixin", "RegionWriteMixin", "ChunkStepMixin", "SaveRequestMixin", "SaveDataMixin", "ChunkSelectionMixin", "ChunkLoadMixin", "BiomeUpscaleMixin", "SmearAccess", "NoiseMixin", "BlendMixin", "HolderTimingMixin", "SubmitTimingMixin", "RangeMixin", "PathMixin", "SpawnMixin"],
   "injectors": {
     "defaultRequire": 1
   }

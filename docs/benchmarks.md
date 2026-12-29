@@ -12,6 +12,10 @@ Run the [ten-case server workload](comparison.md) before a player trial. It chec
 
 実プレイの前に[サーバー 10 構成の自動比較](comparison.md)で生成結果と処理の完了を照合する。診断用の別試行で地形生成中の実行サンプルと処理段階別の時間を取得できる。
 
+The [mob tests](mobs.md) compare chosen paths and spawn candidate order on the game server. The terrain comparison has no players or moving mobs. Use the separate GameTest logs to assess allocation in these two operations.
+
+[Mob の試験](mobs.md)ではサーバー上で決定済みの経路と湧き候補の順序を照合する。地形比較にはプレイヤーも移動する Mob もいないため、この 2 操作のメモリ確保量は別の GameTest ログで確認する。
+
 ## Paired runs / 比較方法
 
 1. Record server build, Java version and flags, mods, hardware, cooling, storage, seed, distances, player routes and timing. Restore a fresh copy of the same world before each run. Use disposable copies for recovery tests.  

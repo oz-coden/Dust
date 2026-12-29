@@ -25,9 +25,9 @@ The default two rounds reverse the order. Subsequent pairs rotate the first case
 | Case / 構成 | Enabled / 有効な機能 |
 | --- | --- |
 | `fabric` | Fabric API and the comparison fixture only. Dust must be absent. / Fabric API と比較用 Mod のみ。Dust の混入は失敗。 |
-| `off` | Packaged Dust with all seven switches off. / 配布用 JAR を読み込み、全機能をオフ。 |
+| `off` | Packaged Dust with all nine switches off. / 配布用 JAR を読み込み、全機能をオフ。 |
 | `noise`, `biomes`, `loads`, `selection`, `palettes`, `blend`, `ranges` | One switch per process. / 各機能を 1 つずつオン。 |
-| `all` | All seven switches on. / 7 機能すべてオン。 |
+| `all` | All nine switches on. / 9 機能すべてオン。 |
 
 The [range experiment](ranges.md) must handle 3×3 requests. Its 3×3 and 5×5 counts must match those in the combined run, with no fallbacks. A run without a 5×5 request gives no coverage of that path.
 
@@ -36,6 +36,10 @@ The [range experiment](ranges.md) must handle 3×3 requests. Its 3×3 and 5×5 c
 With structures enabled, the blend-only and combined modes must cover the same eligible volumes and remove the same number of candidates. With structures disabled both counters must stay at zero.
 
 構造物を有効にした比較では、接合のみと全オンで対象領域数・除外した候補数の一致を確認する。構造物を無効にした対照試験では両方のカウンターが 0 のままであることを確認する。
+
+The combined run also enables [paths and spawning](mobs.md). This terrain workload has no players or navigating mobs. Both counters must stay at zero, including in the separate save verification. Their active checks run in the game tests.
+
+全オンでは[経路復元と湧き判定](mobs.md)も有効にする。地形比較と別枠の保存照合ではプレイヤーや経路探索する Mob がいないため、いずれも処理件数がゼロであることを確認する。実際に両処理を通すのは GameTest。
 
 ## What each number covers / 各指標の範囲
 
