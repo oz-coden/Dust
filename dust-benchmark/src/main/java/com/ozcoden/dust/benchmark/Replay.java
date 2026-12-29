@@ -25,6 +25,7 @@ public final class Replay {
         int tick = 0;
         long total = 0;
         while (tick < TICKS || queue.pending() > 0) {
+            queue.advanceTick();
             if (tick >= TICKS + 500) throw new IllegalStateException("Drain timed out");
             if (tick < TICKS) {
                 for (int i = 0; i < 8; i++) {
@@ -59,5 +60,7 @@ public final class Replay {
 
     public static void main(String[] args) {
         System.out.println(run());
+        System.out.println("Fixed    " + VariableReplay.run(false));
+        System.out.println("Adaptive " + VariableReplay.run(true));
     }
 }

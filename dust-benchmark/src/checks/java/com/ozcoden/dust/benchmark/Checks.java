@@ -65,6 +65,7 @@ public final class Checks {
 
     public static void main(String[] args) {
         budget();
+        AdaptiveChecks.run();
         sharing();
         rotation();
         Replay.Result r = Replay.run();
