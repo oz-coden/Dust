@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "package": "com.ozcoden.dust.fabric.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "server": ["RegionReadMixin", "RegionWriteMixin"],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

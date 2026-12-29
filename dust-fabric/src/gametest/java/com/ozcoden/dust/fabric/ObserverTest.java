@@ -1,10 +1,22 @@
 package com.ozcoden.dust.fabric;
 
+import java.io.IOException;
+import java.io.RandomAccessFile;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.util.concurrent.atomic.AtomicBoolean;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.commands.CommandSource;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.storage.RegionFileStorage;
+import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
+import net.minecraft.world.level.chunk.storage.SerializableChunkData;
 
 public final class ObserverTest {
     private static final class Sink implements CommandSource {
@@ -24,20 +36,102 @@ public final class ObserverTest {
         return sink.reply;
     }
 
-    @GameTest
+    @GameTest(maxTicks = 200)
     public void observe(GameTestHelper test) {
         var admin = PermissionSet.ALL_PERMISSIONS;
         test.assertTrue(run(test, "status", admin).startsWith("Dust | observe"), "Missing Dust status");
         test.assertTrue(run(test, "reset", admin).contains("samples cleared"), "Reset failed");
         test.assertTrue(run(test, "stats", admin).contains("no completed ticks"), "Reset left samples");
         test.runAfterDelay(6, () -> {
-            for (String cmd : new String[]{"status", "stats", "reset"}) {
+            for (String cmd : new String[]{"status", "stats", "chunks", "reset"}) {
                 test.assertTrue(!run(test, cmd, PermissionSet.NO_PERMISSIONS).startsWith("Dust |"),
                         "Unprivileged access to " + cmd);
             }
             String stats = run(test, "stats", admin);
             test.assertTrue(stats.matches("Dust .+samples=[1-9][0-9]* .+p95=.+estimated slack=.+"), stats);
-            test.succeed();
+            checkChunks(test, admin);
         });
+    }
+
+    private static void checkChunks(GameTestHelper test, PermissionSet admin) {
+        var level = test.getLevel();
+        var center = ChunkPos.containing(test.absolutePos(BlockPos.ZERO));
+        run(test, "reset", admin);
+        // Keep well outside the generation dependencies of the forced GameTest area.
+        var chunk = level.getChunk(center.x() + 32, center.z());
+        String loaded = run(test, "chunks", admin);
+        test.assertTrue(loaded.matches("Dust .+generated=[1-9][0-9]* .+"), loaded);
+
+        // Force a save only in the disposable GameTest world. Read the saved NBT via the I/O worker.
+        chunk.markUnsaved();
+        level.getServer().saveAllChunks(true, true, true);
+        var pos = chunk.getPos();
+        var saved = level.getChunkSource().chunkMap.read(pos).join().orElseThrow();
+        test.assertTrue(saved.getInt(SerializableChunkData.X_POS_TAG).orElseThrow() == pos.x()
+                && saved.getInt(SerializableChunkData.Z_POS_TAG).orElseThrow() == pos.z(), "Wrong saved chunk");
+        String report = run(test, "chunks", admin);
+        System.out.println("GameTest after generation and flush: " + report);
+        test.assertTrue(report.matches("Dust .+reads=[1-9][0-9]* .+writes=[1-9][0-9]* recordBytes=[1-9][0-9]* .+"
+                + "saves=1 flushes=1 last=.+"), report);
+        run(test, "reset", admin);
+        String cleared = run(test, "chunks", admin);
+        test.assertTrue(cleared.contains("generated=0 existing=0 unloaded=0")
+                && cleared.contains("writes=0 recordBytes=0") && cleared.endsWith("saves=0 flushes=0"), cleared);
+        try {
+            for (String type : new String[]{"entities", "poi", "chunk"}) checkRegion(test, admin, type);
+        } catch (IOException ex) {
+            throw new UncheckedIOException(ex);
+        }
+
+        // Wait for the game's temporary chunk ticket to expire before requesting the same chunk.
+        var unloaded = new AtomicBoolean();
+        ServerChunkEvents.CHUNK_UNLOAD.register((world, removed) -> {
+            if (pos.equals(removed.getPos())) unloaded.set(true);
+        });
+        // Give the accelerated test server time to drain the unload queue.
+        test.startSequence().thenIdle(6)
+                .thenWaitUntil(() -> {
+                    if (!unloaded.get()) level.getChunkSource().tick(() -> true, false);
+                    test.assertTrue(unloaded.get(), "Waiting for unload " + level.getChunkSource().getChunkDebugData(pos));
+                })
+                .thenExecute(() -> {
+                    String before = run(test, "chunks", admin);
+                    test.assertTrue(before.matches(".*unloaded=[1-9][0-9]* .+"), before);
+                    run(test, "reset", admin);
+                    level.getChunk(pos.x(), pos.z());
+                    String reloaded = run(test, "chunks", admin);
+                    System.out.println("GameTest after reload: " + reloaded);
+                    test.assertTrue(reloaded.matches(".*generated=0 existing=[1-9][0-9]* .+"), reloaded);
+                }).thenSucceed();
+    }
+
+    private static void checkRegion(GameTestHelper test, PermissionSet admin, String type) throws IOException {
+        var folder = Files.createTempDirectory("dust-region-");
+        var file = folder.resolve("r.0.0.mca");
+        var info = new RegionStorageInfo("test", test.getLevel().dimension(), type);
+        var pos = new ChunkPos(0, 0);
+        var tag = new CompoundTag();
+        tag.putInt("marker", 42);
+        try {
+            try (var storage = new RegionFileStorage(info, folder, false)) {
+                test.assertTrue(storage.read(pos) == null, "Expected empty region");
+                storage.write(pos, tag);
+                test.assertTrue(tag.equals(storage.read(pos)), "Region round trip failed");
+            }
+            // Compare against the independent, on-disk length of the first region record.
+            try (var region = new RandomAccessFile(file.toFile(), "r")) {
+                long sector = region.readInt() >>> 8;
+                region.seek(sector * 4096);
+                int bytes = region.readInt() + Integer.BYTES;
+                String stats = run(test, "chunks", admin);
+                String expected = type.equals("chunk")
+                        ? "reads=1 empty=1 writes=1 recordBytes=" + bytes + " "
+                        : "reads=0 empty=0 writes=0 recordBytes=0 ";
+                test.assertTrue(stats.contains(expected), type + " " + stats);
+            }
+        } finally {
+            Files.deleteIfExists(file);
+            Files.deleteIfExists(folder);
+        }
     }
 }

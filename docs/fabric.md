@@ -1,10 +1,10 @@
-# Fabric tick observer / Fabric での Tick 計測
+# Fabric observer / Fabric での Tick・チャンク計測
 
 [English overview](../README.md) · [日本語概要](../README.ja.md) · [Benchmark protocol / 性能検証](benchmarks.md)
 
-This preview measures dedicated server ticks. Minecraft retains control of chunk generation, loading, sending and saving. Dust keeps measurements in memory and does no periodic statistics writes. Normal server logs and world saves continue.
+This preview measures tick times and chunk activity on a dedicated server. Minecraft retains control of chunk generation, loading, sending and saving. Dust keeps measurements in memory and does no periodic statistics writes. Normal server logs and world saves continue.
 
-専用サーバーの Tick を計測する試作版。チャンクの生成・読み込み・送信・保存はすべて Minecraft に任せる。統計はメモリに保持し、定期書き込みは行わない。サーバー本来のログ出力とワールド保存は継続する。
+専用サーバーの Tick とチャンク処理を計測する試作版。チャンクの生成・読み込み・送信・保存はすべて Minecraft に任せる。統計はメモリに保持し、定期書き込みは行わない。サーバー本来のログ出力とワールド保存は継続する。
 
 ## Try it / 導入と確認
 
@@ -15,18 +15,18 @@ Tested with Minecraft Java Edition **26.4.1**, **Java 25**, **Fabric Loader 0.20
 1. Download the `dust-fabric-observer` ZIP from a successful [main workflow run](https://github.com/oz-coden/Dust/actions/workflows/ci.yml?query=branch%3Amain) while available, or build below.
 
    [main の CI](https://github.com/oz-coden/Dust/actions/workflows/ci.yml?query=branch%3Amain) で成功した実行の Artifacts から `dust-fabric-observer` を取得して展開する。保管期限後は下記の手順でビルドできる。
-2. With the server stopped, place `dust-0.1.0-alpha.1.jar` alongside Fabric API in the server's `mods/` directory. Start the server. No client installation or Dust configuration is required.
+2. With the server stopped, place `dust-0.1.0-alpha.2.jar` alongside Fabric API in the server's `mods/` directory. Remove any previous Dust JAR before starting the server. No client installation or Dust configuration is required.
 
-   サーバーを停止し、Fabric API が入っているサーバーの `mods/` に `dust-0.1.0-alpha.1.jar` を追加して起動する。クライアントへの導入や Dust の設定は不要。
-3. Use the console (omit the slash) or a player with admin command permission. Run `/dust status`, then `/dust reset`. Play for a few seconds and run `/dust stats`. A paused server may have no new samples.
+   サーバーを停止し、Fabric API が入っているサーバーの `mods/` に `dust-0.1.0-alpha.2.jar` を追加し、旧版の Dust があれば外してから起動する。クライアントへの導入や Dust の設定は不要。
+3. Use the console (omit the slash) or a player with admin command permission. Run `/dust status`, then `/dust reset`. Explore a few chunks, then run `/dust stats` and `/dust chunks`. A paused server may have no new samples.
 
-   コンソール（先頭の `/` は省略）か管理コマンド権限のあるプレイヤーで `/dust status`、`/dust reset` の順に実行する。数秒遊んでから `/dust stats` を確認する。サーバーの一時停止中はサンプルが増えない場合がある。
+   コンソール（先頭の `/` は省略）か管理コマンド権限のあるプレイヤーで `/dust status`、`/dust reset` の順に実行する。少し探索してから `/dust stats` と `/dust chunks` を確認する。サーバーの一時停止中はサンプルが増えない場合がある。
 
 To remove Dust, stop the server, remove its JAR and restart.
 
 取り外すときはサーバーを停止して Dust の JAR を外し、再起動する。
 
-## Read the results / 結果の読み方
+## `/dust stats` · Tick timings / Tick 処理時間
 
 | Field | Meaning / 意味 |
 | --- | --- |
@@ -39,6 +39,27 @@ Work outside the callbacks is excluded. These figures alone cannot establish ove
 
 コールバックの外で行う処理は計測に含まれない。この値だけでは TPS、実際の CPU の余力、プレイヤーの体感遅延、性能向上は判断できない。
 
+## `/dust chunks` · Chunk activity / チャンクの集計
+
+Counters cover all dimensions since server start or `/dust reset`. This command reads counters in memory. It never requests a chunk, triggers a save or scans files.
+
+全ディメンションのサーバー起動時または `/dust reset` 以降の累計。コマンドはメモリ内の統計を表示する。チャンクの要求、保存、ファイルの走査は行わない。
+
+| Field | What is counted / 集計対象 |
+| --- | --- |
+| `generated`, `existing`, `unloaded` | Fabric full-chunk load events split by the generated flag, plus unload events. Repeated visits can count again. / Fabric が新規生成・既存と判定したチャンクのロード回数とアンロード回数。同じ場所を複数回数える場合がある。 |
+| `reads`, `empty` | Region reads returning terrain NBT or null, respectively. Null alone cannot diagnose why data was unavailable. / 地形の読み込みで NBT データが返った回数と、データが返らなかった回数。空になった原因は特定できない。 |
+| `writes`, `recordBytes` | Normally returned terrain record writes and total encoded bytes, including each five-byte record header. / 正常に戻った地形レコード書き込みの回数と、各 5 バイトのヘッダーを含む符号化後の合計バイト数。 |
+| `saves`, `flushes`, `last`, `max` | Completed server save calls, how many requested a flush, and last/longest call times in ms. Timings appear after the first save. / サーバー全体の保存処理が戻った回数、うちフラッシュ要求付きの回数、直近・最長の経過時間（ミリ秒）。初回の保存後に時間を表示する。 |
+
+Two return hooks in Minecraft 26.4.1 observe `RegionFileStorage.read` and `RegionFile.write` for the `chunk` storage type. They omit entity and point-of-interest files, scans, deletions and calls that throw. A worker finishing after reset counts in the new interval. A server save spanning reset is discarded.
+
+Minecraft 26.4.1 の `RegionFileStorage.read` と `RegionFile.write` が戻るときに、種別が `chunk` のものだけを集計する。エンティティ・POI 用ファイル、走査、削除、例外終了は対象外。リセット後に完了した I/O は新しい区間に含める。リセットをまたいだサーバー全体の保存時間は除外する。
+
+A full chunk can become available without a region read, and a save can involve many records. `recordBytes` excludes filesystem overhead, padding and storage-controller behavior. It cannot establish physical SD-card writes, durability or wear. Generation time and I/O queue delay are still unmeasured.
+
+チャンクのロードとファイルの読み込みは一対一に対応しない。1 回の保存で複数レコードを書き込むこともある。`recordBytes` にはファイルシステムの処理、領域の余白、ストレージ内部の処理は含まれない。microSD の実書き込み量、永続化の完了、寿命は判定できない。生成時間と I/O の待ち時間は未計測。
+
 ## Build and test / ビルドとテスト
 
 From the repository root with JDK 25, Gradle 9.9.4 and Python 3. Loom downloads game dependencies for the server GameTest.
@@ -46,7 +67,7 @@ From the repository root with JDK 25, Gradle 9.9.4 and Python 3. Loom downloads 
 JDK 25、Gradle 9.9.4、Python 3 を用意し、リポジトリのルートで実行する。Loom がサーバーの GameTest 用にゲームの依存ファイルを取得する。
 
 ```sh
-gradle --no-daemon -Pfabric :dust-fabric:build
+gradle --no-daemon -Pfabric :dust-fabric:clean :dust-fabric:build
 python3 scripts/check_fabric.py
 ```
 

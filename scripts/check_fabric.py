@@ -21,12 +21,21 @@ with ZipFile(archive) as jar:
         raise SystemExit("Unexpected mod identity or environment")
     if archive.name != f"dust-{metadata['version']}.jar":
         raise SystemExit("JAR and mod versions differ")
-    for name in ("fabric/DustServer", "monitor/TickWindow", "core/TickBudget"):
+    config = "ozcoden_dust.mixins.json"
+    if metadata.get("mixins") != [config]:
+        raise SystemExit("Missing region observers")
+    mixins = json.loads(jar.read(config))
+    if (mixins["package"] != "com.ozcoden.dust.fabric.mixin"
+            or set(mixins["server"]) != {"RegionReadMixin", "RegionWriteMixin"}):
+        raise SystemExit("Unexpected region observers")
+    for name in ("fabric/DustServer", "fabric/ChunkObserver", "monitor/TickWindow",
+                 "monitor/ChunkActivity", "core/TickBudget", "fabric/mixin/RegionReadMixin",
+                 "fabric/mixin/RegionWriteMixin"):
         jar.getinfo(f"com/ozcoden/dust/{name}.class")
     for path in jar.namelist():
         if path.endswith("/") or path == "META-INF/MANIFEST.MF":
             continue
-        if path == "fabric.mod.json":
+        if path in ("fabric.mod.json", config):
             continue
         if (not path.startswith("com/ozcoden/dust/") or not path.endswith(".class")
                 or "ObserverTest" in path or "/benchmark/" in path or "/optimization/" in path):
