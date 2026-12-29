@@ -1,17 +1,22 @@
 package com.ozcoden.dust.fabric;
 
 import java.lang.reflect.Method;
-import java.util.List;
+import java.util.Arrays;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.UnaryOperator;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ChunkMap;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 
-/** Isolated inputs in the seed-zero flat GameTest dimension. */
+/** Load behavior in the test arena and paired generation in two test-only noise dimensions. */
 final class ChunkLoadTest {
     private ChunkLoadTest() {}
 
@@ -48,28 +53,51 @@ final class ChunkLoadTest {
         test.assertTrue(chunk.getBlockState(marker).is(Blocks.GOLD_BLOCK), "Saved marker lost");
     }
 
-    static void compare(GameTestHelper test, UnaryOperator<String> command, ChunkPos anchor) {
-        var level = test.getLevel();
-        LevelChunk baseline = null;
-        int offset = 0;
-        // Warm up in observation mode. Alternate both orders on non-overlapping fresh neighborhoods.
-        for (String mode : List.of("observe", "off", "on", "on", "off")) {
-            test.assertTrue(command.apply("loads " + mode).equals(expected(mode, 0, 0, 0)), "Stale load counters");
-            offset += 32;
-            long start = System.nanoTime();
-            var chunk = level.getChunk(anchor.x() + offset, anchor.z());
-            long elapsed = System.nanoTime() - start;
-            String report = command.apply("loads");
-            System.out.println("GameTest loads comparison ns=" + elapsed + " " + report);
-            String expected = switch (mode) {
-                case "on" -> expected("on", 529, 529, 0);
-                case "observe" -> expected("observe", 529, 0, 529);
-                default -> expected("off", 0, 0, 0);
-            };
-            test.assertTrue(report.equals(expected), report);
-            if (baseline == null) baseline = chunk;
-            else checkTerrain(test, baseline, chunk);
+    static void compare(GameTestHelper test, UnaryOperator<String> command) {
+        var a = dimension(test, "terrain_a");
+        var b = dimension(test, "terrain_b");
+        test.assertTrue(a != b && a.getSeed() == b.getSeed(), "Expected separate worlds with the same seed");
+        // Warm both generators and compare fresh neighborhoods. Cross over both
+        // the order and the dimension running with the filter enabled.
+        try {
+            for (int i = 0; i <= 4; i++) {
+                var pos = new ChunkPos(-120 + i * 57, 450 - i * 101);
+                String first = i == 0 ? "observe" : (i % 2 == 1 ? "off" : "on");
+                String second = i == 0 ? "observe" : (i % 2 == 1 ? "on" : "off");
+                var x = generate(test, command, i <= 2 ? a : b, pos, first);
+                var y = generate(test, command, i <= 2 ? b : a, pos, second);
+                checkTerrain(test, x, y);
+            }
+            System.out.println("GameTest paired terrain matched at 5 positions");
+        } finally {
+            command.apply("loads off");
         }
+    }
+
+    private static ServerLevel dimension(GameTestHelper test, String name) {
+        var id = Identifier.fromNamespaceAndPath("ozcoden_dust_test", name);
+        var level = test.getLevel().getServer().getLevel(ResourceKey.create(Registries.DIMENSION, id));
+        test.assertTrue(level != null && level.getChunkSource().getGenerator() instanceof NoiseBasedChunkGenerator,
+                "Missing test noise generator for " + name);
+        return level;
+    }
+
+    private static LevelChunk generate(GameTestHelper test, UnaryOperator<String> command, ServerLevel level,
+                                       ChunkPos pos, String mode) {
+        test.assertTrue(command.apply("loads " + mode).equals(expected(mode, 0, 0, 0)), "Stale load counters");
+        test.assertTrue(!level.getChunkSource().hasChunk(pos.x(), pos.z()), "Chunk was already loaded");
+        long start = System.nanoTime();
+        var chunk = level.getChunk(pos.x(), pos.z());
+        long elapsed = System.nanoTime() - start;
+        String report = command.apply("loads");
+        System.out.println("GameTest loads noise x=" + pos.x() + " z=" + pos.z() + " ns=" + elapsed + " " + report);
+        String expected = switch (mode) {
+            case "on" -> expected("on", 529, 529, 0);
+            case "observe" -> expected("observe", 529, 0, 529);
+            default -> expected("off", 0, 0, 0);
+        };
+        test.assertTrue(report.equals(expected), report);
+        return chunk;
     }
 
     private static String expected(String mode, int empty, int inline, int forwarded) {
@@ -78,6 +106,14 @@ final class ChunkLoadTest {
     }
 
     private static void checkTerrain(GameTestHelper test, LevelChunk reference, LevelChunk actual) {
+        test.assertTrue(reference.getPos().equals(actual.getPos()), "Different coordinates");
+        test.assertTrue(!reference.getHeightmaps().isEmpty() &&
+                reference.getHeightmaps().size() == actual.getHeightmaps().size(), "Different heightmap counts");
+        for (var entry : reference.getHeightmaps()) {
+            var other = actual.getHeightmap(entry.getKey());
+            test.assertTrue(other != null && Arrays.equals(entry.getValue().getRawData(), other.getRawData()),
+                    "Heightmap mismatch for " + entry.getKey());
+        }
         test.assertTrue(reference.getPersistedStatus() == actual.getPersistedStatus(), "Different chunk status");
         test.assertTrue(reference.getSections().length == actual.getSections().length, "Different section counts");
         for (int i = 0; i < actual.getSections().length; i++) {

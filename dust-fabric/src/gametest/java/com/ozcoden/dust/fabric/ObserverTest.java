@@ -134,7 +134,7 @@ public final class ObserverTest {
                     checkProfile(test, restore, "initial_load", "restore", "region_read");
                     test.assertTrue(!restore.contains("\nfull n="), restore);
                     ChunkLoadTest.checkRestore(test, cmd -> run(test, cmd, admin), restored, marker);
-                    ChunkLoadTest.compare(test, cmd -> run(test, cmd, admin), pos);
+                    ChunkLoadTest.compare(test, cmd -> run(test, cmd, admin));
                 }).thenSucceed();
     }
 
