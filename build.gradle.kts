@@ -5,7 +5,7 @@ val compilerVersion = if (providers.gradleProperty("fabric").isPresent) 25 else 
 subprojects {
     apply(plugin = "java-library")
     group = "com.ozcoden.dust"
-    version = "0.1.0-alpha.2"
+    version = "0.1.0-alpha.3"
     extensions.configure<JavaPluginExtension> {
         toolchain.languageVersion.set(JavaLanguageVersion.of(compilerVersion))
     }

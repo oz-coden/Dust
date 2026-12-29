@@ -2,7 +2,7 @@
   "required": true,
   "package": "com.ozcoden.dust.fabric.mixin",
   "compatibilityLevel": "JAVA_25",
-  "server": ["RegionReadMixin", "RegionWriteMixin"],
+  "server": ["RegionStorageMixin", "RegionWriteMixin", "ChunkStepMixin", "SaveRequestMixin", "SaveDataMixin"],
   "injectors": {
     "defaultRequire": 1
   }
