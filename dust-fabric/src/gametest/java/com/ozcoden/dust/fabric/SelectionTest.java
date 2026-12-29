@@ -1,0 +1,97 @@
+package com.ozcoden.dust.fabric;
+
+import com.google.common.collect.Comparators;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
+import java.util.Comparator;
+import java.util.List;
+import java.util.function.UnaryOperator;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ChunkMap;
+import net.minecraft.server.network.PlayerChunkSender;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.LevelChunk;
+
+/** Exercises the actual private selection step on isolated senders, without a network client. */
+final class SelectionTest {
+    private record Batch(List<?> ready, LongSet remaining) {}
+
+    private SelectionTest() {}
+
+    static void check(GameTestHelper test, UnaryOperator<String> command) {
+        var map = test.getLevel().getChunkSource().chunkMap;
+        var arena = ChunkPos.containing(test.absolutePos(BlockPos.ZERO));
+        var missing = new ChunkPos(arena.x() + 64, arena.z());
+        test.assertTrue(map.getChunkToSend(arena.pack()) != null, "Arena not ready to send");
+        test.assertTrue(map.getChunkToSend(missing.pack()) == null, "Expected an unavailable chunk");
+        test.assertTrue(command.apply("selection").startsWith("Dust | selection off"), "Selection on by default");
+        try {
+            Batch blocked = compare(test, command, map, arena, missing, 256, 1.75f, false);
+            test.assertTrue(blocked.ready.isEmpty() && blocked.remaining.size() == 256, "Backfilled a blocked slot");
+            Batch ready = compare(test, command, map, arena, arena, 256, 1, false);
+            test.assertTrue(ready.ready.size() == 1 && !ready.remaining.contains(arena.pack()), "Ready chunk retained");
+            compare(test, command, map, arena, arena, 288, 9.75f, false);
+            compare(test, command, map, arena, arena, 287, 9, false);
+            compare(test, command, map, arena, arena, 512, 10, false);
+            compare(test, command, map, arena, arena, 9, 9, false);
+            compare(test, command, map, arena, arena, 256, 1, true);
+            String report = command.apply("selection");
+            test.assertTrue(report.endsWith("checked=3 mismatches=0 applied=3"), report);
+            System.out.println("GameTest selection: " + report);
+            command.apply("reset");
+            test.assertTrue(command.apply("selection").equals("Dust | selection on | checked=0 mismatches=0 applied=0"),
+                    "Selection reset changed mode or retained samples");
+            checkMismatch(test, command, arena);
+        } catch (ReflectiveOperationException ex) {
+            throw new AssertionError("Sender contract changed", ex);
+        } finally {
+            command.apply("selection off");
+        }
+    }
+
+    private static void checkMismatch(GameTestHelper test, UnaryOperator<String> command, ChunkPos center) {
+        var pending = new LongOpenHashSet();
+        for (int i = 0; i < 128; i++) pending.add(new ChunkPos(i, i).pack());
+        var least = Comparators.least(1, Comparator.comparingInt((Long key) -> center.distanceSquared(key)));
+        command.apply("selection verify");
+        List<Long> different = List.of();
+        Object result = ChunkSelection.collect(pending, 1, center, pending.longStream().boxed(), least,
+                args -> different);
+        test.assertTrue(result == different, "Verification replaced the reference result");
+        test.assertTrue(command.apply("selection").equals("Dust | selection off | checked=1 mismatches=1 applied=0"),
+                "Mismatch failed to disable verification");
+    }
+
+    private static Batch compare(GameTestHelper test, UnaryOperator<String> command, ChunkMap map, ChunkPos arena,
+                                 ChunkPos center, int size, float quota, boolean memory) throws ReflectiveOperationException {
+        Batch expected = null;
+        for (String mode : List.of("off", "verify", "on")) {
+            test.assertTrue(command.apply("selection " + mode).startsWith("Dust | selection " + mode), mode);
+            var sender = new PlayerChunkSender(memory);
+            var pending = PlayerChunkSender.class.getDeclaredField("pendingChunks");
+            var budget = PlayerChunkSender.class.getDeclaredField("batchQuota");
+            var select = PlayerChunkSender.class.getDeclaredMethod("collectChunksToSend", ChunkMap.class, ChunkPos.class);
+            pending.setAccessible(true);
+            budget.setAccessible(true);
+            select.setAccessible(true);
+            var keys = (LongSet) pending.get(sender);
+            keys.add(arena.pack());
+            keys.add(new ChunkPos(arena.x() + 64, arena.z()).pack());
+            // Include ties near the arena and a distant unavailable key in every batch.
+            for (int i = 0; keys.size() < size; i++) {
+                keys.add(new ChunkPos(arena.x() + i % 17 - 8, arena.z() + i / 17 - 8).pack());
+            }
+            budget.setFloat(sender, quota);
+            var batch = new Batch((List<?>) select.invoke(sender, map, center), keys);
+            for (Object chunk : batch.ready) {
+                test.assertTrue(!sender.isPending(((LevelChunk) chunk).getPos().pack()), "Sent chunk still pending");
+            }
+            test.assertTrue(keys.size() + batch.ready.size() == size, "Missing pending chunk");
+            test.assertTrue(budget.getFloat(sender) == quota, "Modified send quota");
+            if (expected == null) expected = batch;
+            else test.assertTrue(expected.equals(batch), "Changed send selection in " + mode);
+        }
+        return expected;
+    }
+}

@@ -39,17 +39,19 @@ public final class ObserverTest {
     @GameTest(maxTicks = 200)
     public void observe(GameTestHelper test) {
         var admin = PermissionSet.ALL_PERMISSIONS;
-        test.assertTrue(run(test, "status", admin).startsWith("Dust | observe"), "Missing Dust status");
+        test.assertTrue(run(test, "status", admin).matches("Dust .+samples=.+selection=off"), "Missing Dust status");
         test.assertTrue(run(test, "reset", admin).contains("samples cleared"), "Reset failed");
         test.assertTrue(run(test, "stats", admin).contains("no completed ticks"), "Reset left samples");
         test.runAfterDelay(6, () -> {
-            for (String cmd : new String[]{"status", "stats", "chunks", "timings", "timings start",
+            for (String cmd : new String[]{"selection", "selection on", "selection off", "selection verify",
+                    "status", "stats", "chunks", "timings", "timings start",
                     "timings stop", "reset"}) {
                 test.assertTrue(!run(test, cmd, PermissionSet.NO_PERMISSIONS).startsWith("Dust |"),
                         "Unprivileged access to " + cmd);
             }
             String stats = run(test, "stats", admin);
             test.assertTrue(stats.matches("Dust .+samples=[1-9][0-9]* .+p95=.+estimated slack=.+"), stats);
+            SelectionTest.check(test, cmd -> run(test, cmd, admin));
             checkChunks(test, admin);
         });
     }
