@@ -1,11 +1,10 @@
-package com.ozcoden.dust.fabric.mixin;
+package com.ozcoden.dust.fabric.testmixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
-import com.ozcoden.dust.fabric.MobTrial;
 import com.ozcoden.dust.fabric.SpawnBatch;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.List;
@@ -35,7 +34,7 @@ abstract class SpawnMixin {
             target = "Lnet/minecraft/server/level/ChunkMap;anyPlayerCloseEnoughForSpawningInternal(Lnet/minecraft/world/level/ChunkPos;)Z"))
     private boolean dust$near(ChunkMap map, ChunkPos pos, Operation<Boolean> original,
                               @Share("dustBatch") LocalRef<SpawnBatch> ref, @Local(argsOnly = true) List<LevelChunk> out) {
-        var session = MobTrial.SPAWNING.active();
+        var session = SpawnBatch.TRIAL.active();
         if (session == null) return original.call(map, pos);
         var batch = ref.get();
         if (batch == null && out.getClass() == ObjectArrayList.class && level.getServer().isSameThread()) {

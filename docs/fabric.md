@@ -2,9 +2,9 @@
 
 [English overview](../README.md) · [日本語概要](../README.ja.md) · [Benchmark protocol / 性能検証](benchmarks.md)
 
-This preview measures tick times and chunk activity on a dedicated server. By default Minecraft handles all chunk work. The [route reconstruction and spawning](mobs.md), [chunk range](ranges.md), [structure blending](blend.md), [terrain noise](noise.md), [biome generation](biomes.md), [empty load](loads.md), [palette encoding](palettes.md) and [send selection](selection.md) switches are independent. Dust keeps measurements in memory and does no periodic statistics writes. Normal server logs and world saves continue.
+This preview measures tick times and chunk activity on a dedicated server. By default Minecraft handles all chunk work. The [route reconstruction](mobs.md), [chunk range](ranges.md), [structure blending](blend.md), [terrain noise](noise.md), [biome generation](biomes.md), [empty load](loads.md), [palette encoding](palettes.md) and [send selection](selection.md) switches are independent. Dust keeps measurements in memory and does no periodic statistics writes. Normal server logs and world saves continue.
 
-専用サーバーの Tick とチャンク処理を計測する試作版。既定ではすべてのチャンク処理を Minecraft に任せる。[経路復元と湧き判定](mobs.md)・[周辺チャンクの集約](ranges.md)・[構造物と地形の接合](blend.md)・[地形ノイズ](noise.md)・[バイオーム生成](biomes.md)・[読み込み結果が空のときの処理](loads.md)・[保存時のパレット変換](palettes.md)・[送信候補の選択](selection.md)を個別に切り替えられる。統計はメモリに保持し、定期書き込みは行わない。サーバー本来のログ出力とワールド保存は継続する。
+専用サーバーの Tick とチャンク処理を計測する試作版。既定ではすべてのチャンク処理を Minecraft に任せる。[経路復元](mobs.md)・[周辺チャンクの集約](ranges.md)・[構造物と地形の接合](blend.md)・[地形ノイズ](noise.md)・[バイオーム生成](biomes.md)・[読み込み結果が空のときの処理](loads.md)・[保存時のパレット変換](palettes.md)・[送信候補の選択](selection.md)を個別に切り替えられる。統計はメモリに保持し、定期書き込みは行わない。サーバー本来のログ出力とワールド保存は継続する。
 
 ## Try it / 導入と確認
 
@@ -26,11 +26,11 @@ To remove Dust, stop the server, remove its JAR and restart.
 
 取り外すときはサーバーを停止して Dust の JAR を外し、再起動する。
 
-## `/dust paths` · `/dust spawning`
+## `/dust paths` · Route reconstruction / 経路復元
 
-Use `/dust paths verify` near walking mobs or `/dust spawning verify` with players present. Run the same command without `verify` to check counts. [Review the scope](mobs.md) before trying `on`. Use `off` to stop either experiment.
+Use `/dust paths verify` near walking mobs. Run `/dust paths` to check counts. [Review the scope](mobs.md) before trying `/dust paths on`. Use `/dust paths off` to stop.
 
-歩行する Mob の近くで `/dust paths verify`、プレイヤーがいる状態で `/dust spawning verify` を試す。`verify` を外して集計を確認する。`on` を試す前に[対象条件](mobs.md)を確認し、終了時はそれぞれ `off` に戻す。
+歩行する Mob の近くで `/dust paths verify` を試し、`/dust paths` で集計を確認する。[対象条件](mobs.md)を確認してから `/dust paths on` を試し、終了時は `/dust paths off` に戻す。
 
 ## `/dust ranges` · Neighbor results / 周辺チャンクの結果
 

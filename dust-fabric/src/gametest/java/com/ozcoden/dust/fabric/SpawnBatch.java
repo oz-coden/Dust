@@ -5,6 +5,7 @@ import net.minecraft.server.level.ServerPlayer;
 
 /** One call to collectSpawningChunks. Retain player references only for this synchronous traversal. */
 public final class SpawnBatch {
+    public static final MobTrial TRIAL = new MobTrial("spawning", "batches", "checks");
     private static final int MAX_PLAYERS = 8;
     private final ServerPlayer[] players;
     private final MobTrial.Session owner;

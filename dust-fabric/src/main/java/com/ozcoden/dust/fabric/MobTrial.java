@@ -10,9 +10,8 @@ import net.minecraft.network.chat.Component;
 /** Independent operator sessions. Only counters survive the call that records them. */
 public final class MobTrial {
     public static final MobTrial PATHS = new MobTrial("paths", "paths", "nodes");
-    public static final MobTrial SPAWNING = new MobTrial("spawning", "batches", "checks");
 
-    private enum Mode { OFF, VERIFY, ON }
+    enum Mode { OFF, VERIFY, ON }
 
     public static final class Session {
         private final Mode requested;
@@ -46,7 +45,7 @@ public final class MobTrial {
     private final String work;
     private volatile Session current = new Session(Mode.OFF);
 
-    private MobTrial(String command, String groups, String work) {
+    MobTrial(String command, String groups, String work) {
         this.command = command;
         this.groups = groups;
         this.work = work;
@@ -58,14 +57,15 @@ public final class MobTrial {
     }
 
     void clear() { current = new Session(current.effective()); }
-    void stop() { current = new Session(Mode.OFF); }
+    void start(Mode mode) { current = new Session(mode); }
+    void stop() { start(Mode.OFF); }
     String modeName() { return current.effective().name().toLowerCase(Locale.ROOT); }
 
     LiteralArgumentBuilder<CommandSourceStack> command() {
         var root = Commands.literal(command).executes(ctx -> show(ctx.getSource()));
         for (Mode mode : Mode.values()) {
             root.then(Commands.literal(mode.name().toLowerCase(Locale.ROOT)).executes(ctx -> {
-                current = new Session(mode);
+                start(mode);
                 return show(ctx.getSource());
             }));
         }
@@ -73,11 +73,15 @@ public final class MobTrial {
     }
 
     private int show(CommandSourceStack source) {
+        source.sendSuccess(() -> Component.literal(report()), false);
+        return 1;
+    }
+
+    String report() {
         var session = current;
-        source.sendSuccess(() -> Component.literal("Dust | " + command + " "
+        return "Dust | " + command + " "
                 + session.effective().name().toLowerCase(Locale.ROOT)
                 + " | " + groups + "=" + session.groups.sum() + " " + work + "=" + session.work.sum()
-                + " fallback=" + session.fallback.sum() + " mismatches=" + session.mismatches.sum()), false);
-        return 1;
+                + " fallback=" + session.fallback.sum() + " mismatches=" + session.mismatches.sum();
     }
 }

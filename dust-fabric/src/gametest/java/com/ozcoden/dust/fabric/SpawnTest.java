@@ -7,7 +7,6 @@ import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
@@ -19,10 +18,13 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.chunk.LevelChunk;
 
+/** The prototype is deliberately limited to the GameTest mod. */
 final class SpawnTest {
+    private static final MobTrial TRIAL = SpawnBatch.TRIAL;
+
     private SpawnTest() {}
 
-    static void check(GameTestHelper test, Function<String, String> command) {
+    static void check(GameTestHelper test) {
         var level = test.getLevel();
         var map = level.getChunkSource().chunkMap;
         var anchor = ChunkPos.containing(test.absolutePos(BlockPos.ZERO));
@@ -44,16 +46,16 @@ final class SpawnTest {
                 p.setGameMode(GameType.CREATIVE);
                 p.snapTo(x + i, 100, z, 0, 0);
                 level.getChunkSource().move(p);
-                if (i == 0) checkOrder(test, command, map, anchor, true);
+                if (i == 0) checkOrder(test, map, anchor, true);
             }
-            var reference = checkOrder(test, command, map, anchor, true);
-            measure(map, reference, command);
+            var reference = checkOrder(test, map, anchor, true);
+            measure(map, reference);
 
             // A different output collection can have arbitrary callbacks. Keep the original traversal.
-            command.apply("spawning on");
+            TRIAL.start(MobTrial.Mode.ON);
             var other = new ArrayList<LevelChunk>();
             map.collectSpawningChunks(other);
-            String state = command.apply("spawning");
+            String state = TRIAL.report();
             test.assertTrue(same(reference, other)
                     && state.matches(".*on [|] batches=0 checks=0 fallback=[1-9][0-9]* mismatches=0"), state);
 
@@ -64,33 +66,40 @@ final class SpawnTest {
             }
             var first = players.getFirst();
             first.snapTo(x + 127.99, 100, z, 0, 0);
-            checkOrder(test, command, map, anchor, true);
+            checkOrder(test, map, anchor, true);
             first.snapTo(x + 128, 100, z, 0, 0);
-            checkOrder(test, command, map, anchor, false);
+            checkOrder(test, map, anchor, false);
             first.snapTo(x, 100, z, 0, 0);
-            checkOrder(test, command, map, anchor, true);
-            command.apply("reset");
-            test.assertTrue(command.apply("spawning").endsWith("on | batches=0 checks=0 fallback=0 mismatches=0"),
+            checkOrder(test, map, anchor, true);
+            first.setGameMode(GameType.SPECTATOR);
+            test.assertTrue(first.isSpectator(), "Last player still active");
+            var spectators = new ObjectArrayList<LevelChunk>();
+            map.collectSpawningChunks(spectators);
+            test.assertTrue(spectators.isEmpty(), "A spectator admitted a candidate");
+            first.setGameMode(GameType.CREATIVE);
+            checkOrder(test, map, anchor, true);
+            TRIAL.clear();
+            test.assertTrue(TRIAL.report().endsWith("on | batches=0 checks=0 fallback=0 mismatches=0"),
                     "Spawn counters after reset");
         } finally {
-            command.apply("spawning off");
+            TRIAL.stop();
             for (var player : players) server.getPlayerList().remove(player);
             for (var channel : channels) channel.finishAndReleaseAll();
         }
     }
 
-    private static List<LevelChunk> checkOrder(GameTestHelper test, Function<String, String> command,
+    private static List<LevelChunk> checkOrder(GameTestHelper test,
                                               ChunkMap map, ChunkPos anchor, boolean expected) {
-        command.apply("spawning off");
+        TRIAL.stop();
         var reference = new ObjectArrayList<LevelChunk>();
         map.collectSpawningChunks(reference);
         test.assertTrue(reference.stream().anyMatch(c -> c.getPos().equals(anchor)) == expected,
                 "Unexpected vanilla spawn candidate at " + anchor + " expected=" + expected + " count=" + reference.size());
         for (String mode : new String[]{"verify", "on"}) {
-            command.apply("spawning " + mode);
+            TRIAL.start(mode.equals("on") ? MobTrial.Mode.ON : MobTrial.Mode.VERIFY);
             var actual = new ObjectArrayList<LevelChunk>();
             map.collectSpawningChunks(actual);
-            String state = command.apply("spawning");
+            String state = TRIAL.report();
             test.assertTrue(same(reference, actual)
                     && state.matches(".*" + mode + " [|] batches=1 checks=[1-9][0-9]* fallback=0 mismatches=0"), state);
         }
@@ -103,7 +112,7 @@ final class SpawnTest {
         return true;
     }
 
-    private static void measure(ChunkMap map, List<LevelChunk> reference, Function<String, String> command) {
+    private static void measure(ChunkMap map, List<LevelChunk> reference) {
         if (!(ManagementFactory.getThreadMXBean() instanceof com.sun.management.ThreadMXBean bean)
                 || !bean.isThreadAllocatedMemoryEnabled() || !bean.isThreadCpuTimeEnabled()) return;
         long id = Thread.currentThread().threadId();
@@ -112,7 +121,7 @@ final class SpawnTest {
         for (int pair = -6; pair < 8; pair++) {
             for (int run = 0; run < 2; run++) {
                 String mode = ((pair + run) & 1) == 0 ? "off" : "on";
-                command.apply("spawning " + mode);
+                TRIAL.start(mode.equals("on") ? MobTrial.Mode.ON : MobTrial.Mode.OFF);
                 long bytes = bean.getThreadAllocatedBytes(id);
                 long start = bean.getCurrentThreadCpuTime();
                 for (int i = 0; i < count; i++) {
@@ -122,7 +131,7 @@ final class SpawnTest {
                 }
                 long cpu = bean.getCurrentThreadCpuTime() - start;
                 long allocated = bean.getThreadAllocatedBytes(id) - bytes;
-                if (mode.equals("on") && !command.apply("spawning").matches(".*on [|] batches=" + count
+                if (mode.equals("on") && !TRIAL.report().matches(".*on [|] batches=" + count
                         + " checks=[1-9][0-9]* fallback=0 mismatches=0")) throw new AssertionError("Spawn batch count");
                 if (pair >= 0) System.out.printf("Dust spawning size=%d pair=%d mode=%s count=%d cpuNs=%d bytes=%d%n",
                         reference.size(), pair, mode, count, cpu, allocated);

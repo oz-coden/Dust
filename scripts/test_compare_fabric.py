@@ -10,16 +10,15 @@ import compare_fabric as compare
 def sample(mode):
     counters = {}
     if mode != "fabric":
-        for name in compare.SWITCHES + compare.MOB_SWITCHES:
+        for name in compare.CONTROLS:
             on = mode in (name, "all")
-            checking = mode == "verify" and name in ("palettes", "blend", *compare.MOB_SWITCHES)
+            checking = mode == "verify" and name in ("palettes", "blend", "paths")
             state = "verify" if checking else "on" if on else "off"
             count = 10 if on else 0
             load = 2116 if on else 0
             stage = f"empty={load} inline={load} forwarded=0"
             fields = {
                 "paths": "paths=0 nodes=0 fallback=0 mismatches=0",
-                "spawning": "batches=0 checks=0 fallback=0 mismatches=0",
                 "ranges": f"grid3={4 if on else 0} grid5=0 fallback=0",
                 "blend": "volumes=0 skipped=0 mismatches=0",
                 "noise": f"plain={count} smeared={count} mismatches=0",
@@ -93,11 +92,10 @@ class ComparisonTests(unittest.TestCase):
             compare.validate("off", row)
 
     def test_empty_world_cannot_claim_mob_work(self):
-        for name, bad in (("paths", "paths=1 nodes=3 fallback=0 mismatches=0"),
-                          ("spawning", "batches=0 checks=0 fallback=0 mismatches=1")):
+        for bad in ("paths=1 nodes=3 fallback=0 mismatches=0", "paths=0 nodes=0 fallback=0 mismatches=1"):
             row = sample("all")
-            row["counters"][name] = f"Dust | {name} on | {bad}"
-            with self.subTest(name=name), self.assertRaises(ValueError):
+            row["counters"]["paths"] = f"Dust | paths on | {bad}"
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
                 compare.validate("all", row)
 
     def test_blend_requires_matching_work_on_natural_terrain(self):

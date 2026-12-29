@@ -16,7 +16,7 @@ import xml.etree.ElementTree as ET
 BUILD = Path(__file__).resolve().parents[1] / "dust-fabric/build/comparison"
 DIMENSION = Path("world/dimensions/ozcoden_dust_test/terrain_a")
 SWITCHES = ("noise", "biomes", "loads", "selection", "palettes", "blend", "ranges")
-MOB_SWITCHES = ("paths", "spawning")
+CONTROLS = (*SWITCHES, "paths")
 # This workload has no players or mob navigation. Exercise the mob switches in the server GameTest.
 MODES = ("fabric", "off", *SWITCHES, "all")
 CENTERS = ((-120, 450), (-63, 349), (-6, 248), (51, 147), (108, 46))
@@ -89,21 +89,20 @@ def validate(mode, data):
     require(len(durations) == len(ROUTE) and all(n > 0 for n in durations), "Missing generation times")
     require(data["throughFlushNs"] >= sum(durations) + data["drainNs"] and data["drainNs"] > 0, "Invalid flush")
     require(data["batches"] == 256 and data["sendNs"] > 0, "Incomplete sender workload")
-    require(set(data["counters"]) == (set() if mode == "fabric" else set(SWITCHES + MOB_SWITCHES)), "Missing controls")
+    require(set(data["counters"]) == (set() if mode == "fabric" else set(CONTROLS)), "Missing controls")
     if mode != "fabric":
         require(re.search(r"generated=4 existing=0 unloaded=4 \| region reads=4 empty=2116 writes=2116 recordBytes=[1-9]",
                           data["chunks"]), data["chunks"])
     counts = {}
     for name, report in data["counters"].items():
         active = mode in (name, "all")
-        checking = mode == "verify" and name in ("palettes", "blend", *MOB_SWITCHES)
+        checking = mode == "verify" and name in ("palettes", "blend", "paths")
         state = "verify" if checking else "on" if active else "off"
         prefix = f"Dust | {name} {state} | "
         require(report.startswith(prefix), report)
         rest = report[len(prefix):]
-        if name in MOB_SWITCHES:
-            fields = "paths=0 nodes=0" if name == "paths" else "batches=0 checks=0"
-            require(rest == fields + " fallback=0 mismatches=0", report)
+        if name == "paths":
+            require(rest == "paths=0 nodes=0 fallback=0 mismatches=0", report)
             continue
         if name == "ranges":
             match = re.fullmatch(r"grid3=(\d+) grid5=(\d+) fallback=0", rest)
