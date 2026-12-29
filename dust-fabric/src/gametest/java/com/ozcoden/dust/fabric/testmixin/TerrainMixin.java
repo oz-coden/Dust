@@ -26,7 +26,7 @@ abstract class TerrainMixin {
         var dimensions = new LinkedHashMap<>(flat.dimensions());
         var normal = WorldPresets.getNormalOverworld(context.datapackWorldRegistries());
         var template = (NoiseBasedChunkGenerator) normal.generator();
-        for (String name : new String[]{"terrain_a", "terrain_b"}) {
+        for (String name : new String[]{"terrain_a", "terrain_b", "terrain_c", "terrain_d"}) {
             var id = Identifier.fromNamespaceAndPath("ozcoden_dust_test", name);
             var generator = new NoiseBasedChunkGenerator(template.getBiomeSource(), template.generatorSettings());
             dimensions.put(ResourceKey.create(Registries.LEVEL_STEM, id), new LevelStem(normal.type(), generator));

@@ -56,6 +56,9 @@ final class ChunkLoadTest {
     static void compare(GameTestHelper test, UnaryOperator<String> command) {
         var a = dimension(test, "terrain_a");
         var b = dimension(test, "terrain_b");
+        var c = dimension(test, "terrain_c");
+        var d = dimension(test, "terrain_d");
+        int differences = 0;
         test.assertTrue(a != b && a.getSeed() == b.getSeed(), "Expected separate worlds with the same seed");
         // Warm both generators and compare fresh neighborhoods. Cross over both
         // the order and the dimension running with the filter enabled.
@@ -66,8 +69,14 @@ final class ChunkLoadTest {
                 String second = i == 0 ? "observe" : (i % 2 == 1 ? "on" : "off");
                 var x = generate(test, command, i <= 2 ? a : b, pos, first);
                 var y = generate(test, command, i <= 2 ? b : a, pos, second);
-                checkTerrain(test, x, y);
+                var z = generate(test, command, c, pos, "off");
+                var w = generate(test, command, d, pos, "off");
+                var off = first.equals("on") ? y : x;
+                differences += checkTerrain(test, x, y, "pair" + i);
+                differences += checkTerrain(test, z, w, "off-off" + i);
+                differences += checkTerrain(test, off, z, "control" + i);
             }
+            test.assertTrue(differences == 0, "Block differences: " + differences);
             System.out.println("GameTest paired terrain matched at 5 positions");
         } finally {
             command.apply("loads off");
@@ -105,7 +114,8 @@ final class ChunkLoadTest {
         return "Dust | loads " + mode + " | upgrade" + counts + " | parse" + counts;
     }
 
-    private static void checkTerrain(GameTestHelper test, LevelChunk reference, LevelChunk actual) {
+    private static int checkTerrain(GameTestHelper test, LevelChunk reference, LevelChunk actual, String name) {
+        int count = 0;
         test.assertTrue(reference.getPos().equals(actual.getPos()), "Different coordinates");
         test.assertTrue(!reference.getHeightmaps().isEmpty() &&
                 reference.getHeightmaps().size() == actual.getHeightmaps().size(), "Different heightmap counts");
@@ -124,7 +134,10 @@ final class ChunkLoadTest {
                 int z = (j >> 4) & 15;
                 int y = j >> 8;
                 if (a.getBlockState(x, y, z) != b.getBlockState(x, y, z)) {
-                    throw new AssertionError("Block mismatch in section " + i + " at " + j);
+                    if (++count <= 3) {
+                        System.out.println("Block mismatch " + name + " section " + i + " at " + j + " "
+                                + a.getBlockState(x, y, z) + " / " + b.getBlockState(x, y, z));
+                    }
                 }
             }
             for (int j = 0; j < 64; j++) {
@@ -136,5 +149,7 @@ final class ChunkLoadTest {
                 }
             }
         }
+        System.out.println("GameTest terrain " + name + " discrepancies=" + count);
+        return count;
     }
 }
