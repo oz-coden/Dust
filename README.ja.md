@@ -4,7 +4,9 @@
 
 Dust は少人数で遊ぶ Minecraft Java 版サーバー向けの軽量化プロジェクトです。最初の検証環境は Raspberry Pi 4（8 GiB）です。5 人のうち 1 人が未生成の地形を探索しても、拠点にいる 4 人が快適に遊び続けられることを目指します。
 
-**Phase 2 では Fabric 上で Tick とチャンク処理を計測できます。** [サーバー専用の試作版](docs/fabric.md) は Minecraft 26.4.1、Fabric API、Java 25 で動作します。管理者は `/dust stats` で Tick 処理時間、`/dust chunks` でチャンクの生成・読み込み・保存の状況を確認できます。処理別の所要時間は [詳細計測](docs/timings.md) を `/dust timings start` で開始すると確認できます。プレイヤー側の導入は不要です。スケジューラーはシミュレーター内でのみ動作します。Raspberry Pi での性能と Geyser・Floodgate との併用は未検証です。
+**Fabric 上で Tick とチャンク処理を計測できます。** [サーバー専用の試作版](docs/fabric.md) は Minecraft 26.4.1、Fabric API、Java 25 で動作します。管理者は `/dust stats` で Tick 処理時間、`/dust chunks` でチャンクの生成・読み込み・保存の状況を確認できます。処理別の所要時間は [詳細計測](docs/timings.md) を `/dust timings start` で開始すると確認できます。プレイヤー側の導入は不要です。
+
+[チャンク送信候補の最適化](docs/selection.md) は初期状態では無効です。`/dust selection verify` で Minecraft 本来の結果を使いながら、候補と順番を照合できます。スケジューラーはシミュレーター内でのみ動作します。Raspberry Pi での性能と Geyser・Floodgate との併用は未検証です。
 
 ## 何をもって軽くなったと判断するか
 
@@ -27,7 +29,7 @@ gradle clean build :dust-benchmark:simulate
 
 1. Java で時刻を制御できるシミュレーターを作り、公平性、待ち行列の上限、キャンセルを検証する（試作済み）。
 2. Tick、チャンク、リージョンファイルの処理に観測専用で接続した。[処理ごとの制約と調整候補](docs/timings.md) を整理し、制御の導入前に計測負荷を検証する。
-3. 任意のチャンク処理の制御を切り替え可能にし、同じ負荷で Dust 未導入の Fabric と比較する。
+3. 送信待ちが多いときの候補選択を切り替え可能にした。同じ経路で Dust 未導入の Fabric と体感・負荷を比較する。
 4. 以降の最適化は個別に検証し、悪化した結果も公開する。
 
 ## 配布方針

@@ -23,23 +23,27 @@ with ZipFile(archive) as jar:
         raise SystemExit("JAR and mod versions differ")
     config = "ozcoden_dust.mixins.json"
     if metadata.get("mixins") != [config]:
-        raise SystemExit("Missing observer configuration")
+        raise SystemExit("Missing mixin configuration")
     mixins = json.loads(jar.read(config))
-    hooks = {"RegionStorageMixin", "RegionWriteMixin", "ChunkStepMixin", "SaveRequestMixin", "SaveDataMixin"}
+    hooks = {"RegionStorageMixin", "RegionWriteMixin", "ChunkStepMixin", "SaveRequestMixin", "SaveDataMixin",
+             "ChunkSelectionMixin"}
     if (mixins["package"] != "com.ozcoden.dust.fabric.mixin"
             or set(mixins["server"]) != hooks):
-        raise SystemExit("Unexpected server observers")
+        raise SystemExit("Unexpected server hooks")
     for hook in hooks:
         jar.getinfo(f"com/ozcoden/dust/fabric/mixin/{hook}.class")
-    for name in ("fabric/DustServer", "fabric/ChunkObserver", "fabric/ChunkProfile",
+    for name in ("fabric/DustServer", "fabric/ChunkObserver", "fabric/ChunkProfile", "fabric/ChunkSelection",
                  "monitor/TickWindow", "monitor/ChunkTimings", "monitor/ChunkActivity", "core/TickBudget"):
         jar.getinfo(f"com/ozcoden/dust/{name}.class")
+    selection = "com/ozcoden/dust/optimization/CandidateFilter.class"
+    jar.getinfo(selection)
     for path in jar.namelist():
         if path.endswith("/") or path == "META-INF/MANIFEST.MF":
             continue
-        if path in ("fabric.mod.json", config):
+        if path in ("fabric.mod.json", config, selection):
             continue
         if (not path.startswith("com/ozcoden/dust/") or not path.endswith(".class")
-                or "ObserverTest" in path or "/benchmark/" in path or "/optimization/" in path):
+                or any(test in path for test in ("ObserverTest", "SelectionTest", "SelectionChecks"))
+                or "/benchmark/" in path or "/optimization/" in path):
             raise SystemExit(f"Unexpected archive entry: {path}")
 print(f"Verified {len(tests)} game tests and {archive}")

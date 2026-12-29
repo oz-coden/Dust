@@ -11,7 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
 
-/** Passive observer. Never schedules, delays or cancels game work. */
+/** Dedicated-server entry point. Candidate filtering starts disabled. */
 public final class DustServer implements DedicatedServerModInitializer {
     private static final int CAPACITY = 1200;
     private final TickWindow window = new TickWindow(CAPACITY);
@@ -19,8 +19,8 @@ public final class DustServer implements DedicatedServerModInitializer {
     @Override
     public void onInitializeServer() {
         ChunkObserver.register();
-        ServerLifecycleEvents.SERVER_STARTING.register(server -> reset());
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> reset());
+        ServerLifecycleEvents.SERVER_STARTING.register(server -> resetServer());
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> resetServer());
         ServerTickEvents.START_SERVER_TICK.register(server -> window.begin(System.nanoTime()));
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             window.end(System.nanoTime(), server.tickRateManager().nanosecondsPerTick());
@@ -32,7 +32,8 @@ public final class DustServer implements DedicatedServerModInitializer {
                         .requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_ADMIN)))
                         .then(Commands.literal("status").executes(ctx -> {
                             ctx.getSource().sendSuccess(() -> Component.literal(
-                                    "Dust | observe | samples=" + window.size() + "/" + CAPACITY), false);
+                                    "Dust | samples=" + window.size() + "/" + CAPACITY
+                                            + " | selection=" + ChunkSelection.modeName()), false);
                             return 1;
                         }))
                         .then(Commands.literal("stats").executes(ctx -> {
@@ -41,6 +42,7 @@ public final class DustServer implements DedicatedServerModInitializer {
                             return 1;
                         }))
                         .then(ChunkProfile.command())
+                        .then(ChunkSelection.command())
                         .then(Commands.literal("chunks").executes(ctx -> {
                             ctx.getSource().sendSuccess(() -> Component.literal(ChunkObserver.report()), false);
                             return 1;
@@ -52,9 +54,15 @@ public final class DustServer implements DedicatedServerModInitializer {
                         }))));
     }
 
+    private void resetServer() {
+        ChunkSelection.stop();
+        reset();
+    }
+
     private void reset() {
         window.clear();
         ChunkObserver.clear();
+        ChunkSelection.clear();
         ChunkProfile.TIMINGS.clear();
     }
 
