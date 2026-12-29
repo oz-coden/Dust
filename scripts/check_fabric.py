@@ -24,11 +24,11 @@ with ZipFile(archive) as jar:
     for name in ("fabric/DustServer", "monitor/TickWindow", "core/TickBudget"):
         jar.getinfo(f"com/ozcoden/dust/{name}.class")
     for path in jar.namelist():
-        if path.endswith("/") or path.startswith("META-INF/") and not path.endswith(".jar"):
+        if path.endswith("/") or path == "META-INF/MANIFEST.MF":
             continue
         if path == "fabric.mod.json":
             continue
         if (not path.startswith("com/ozcoden/dust/") or not path.endswith(".class")
-                or "ObserverTest" in path or "/benchmark/" in path):
+                or "ObserverTest" in path or "/benchmark/" in path or "/optimization/" in path):
             raise SystemExit(f"Unexpected archive entry: {path}")
 print(f"Verified {len(tests)} game tests and {archive}")
