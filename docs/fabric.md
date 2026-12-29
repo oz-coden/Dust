@@ -2,9 +2,9 @@
 
 [English overview](../README.md) · [日本語概要](../README.ja.md) · [Benchmark protocol / 性能検証](benchmarks.md)
 
-This preview measures tick times and chunk activity on a dedicated server. By default Minecraft handles all chunk work. The optional [send selection filter](selection.md) affects candidate selection only. Dust keeps measurements in memory and does no periodic statistics writes. Normal server logs and world saves continue.
+This preview measures tick times and chunk activity on a dedicated server. By default Minecraft handles all chunk work. The [empty load](loads.md) and [send selection](selection.md) switches are independent. Dust keeps measurements in memory and does no periodic statistics writes. Normal server logs and world saves continue.
 
-専用サーバーの Tick とチャンク処理を計測する試作版。既定ではすべてのチャンク処理を Minecraft に任せる。[送信候補の最適化](selection.md)を有効にすると、候補の絞り込みだけが変わる。統計はメモリに保持し、定期書き込みは行わない。サーバー本来のログ出力とワールド保存は継続する。
+専用サーバーの Tick とチャンク処理を計測する試作版。既定ではすべてのチャンク処理を Minecraft に任せる。[読み込み結果が空のときの処理](loads.md)と[送信候補の選択](selection.md)を個別に切り替えられる。統計はメモリに保持し、定期書き込みは行わない。サーバー本来のログ出力とワールド保存は継続する。
 
 ## Try it / 導入と確認
 
@@ -25,6 +25,12 @@ Tested with Minecraft Java Edition **26.4.1**, **Java 25**, **Fabric Loader 0.20
 To remove Dust, stop the server, remove its JAR and restart.
 
 取り外すときはサーバーを停止して Dust の JAR を外し、再起動する。
+
+## `/dust loads` · Empty chunk reads / 読み込み結果が空のとき
+
+Use `/dust loads observe` before exploring new terrain. Read the two counters with `/dust loads` and test `/dust loads on` on a comparable unexplored route. The server starts in `off` mode. See [dispatch and measurement details](loads.md).
+
+未探索の場所へ移動する前に `/dust loads observe` を実行する。`/dust loads` で 2 段階の集計を確認し、別の同条件の未探索経路で `/dust loads on` を試す。起動時は `off`。[処理範囲と測定方法](loads.md)も参照。
 
 ## `/dust selection` · Send experiment / 送信候補の比較
 
@@ -68,9 +74,9 @@ A full chunk can become available without a region read, and a save can involve 
 
 ## `/dust timings` · Optional profile / 詳細計測
 
-Run `/dust timings start`, perform one activity, then `/dust timings stop`. Use `/dust timings` to inspect current or frozen results. Recording stops after 1,200 tick ends. `/dust reset` clears the reports and selection counters and stops timing capture. It preserves the selection mode.
+Run `/dust timings start`, perform one activity, then `/dust timings stop`. Use `/dust timings` to inspect current or frozen results. Recording stops after 1,200 tick ends. `/dust reset` clears the reports and both experiments' counters and stops timing capture. It preserves both modes.
 
-`/dust timings start` を実行し、調べたい操作を一つ行ってから `/dust timings stop` で終了する。`/dust timings` で計測中・停止後の結果を確認できる。Tick 終了を 1,200 回観測すると自動停止する。`/dust reset` は詳細計測を止め、統計を消去する。送信候補のモードは変わらない。
+`/dust timings start` を実行し、調べたい操作を一つ行ってから `/dust timings stop` で終了する。`/dust timings` で計測中・停止後の結果を確認できる。Tick 終了を 1,200 回観測すると自動停止する。`/dust reset` は詳細計測を止め、統計を消去する。どちらの試験機能もモードは変わらない。
 
 ## Build and test / ビルドとテスト
 

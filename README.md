@@ -6,7 +6,12 @@ Dust is a server-side optimization project for small Minecraft: Java Edition ser
 
 **Fabric server preview.** Try the [server-only preview for Minecraft 26.4.1](docs/fabric.md) with Fabric API and Java 25. Operators can inspect tick timings with `/dust stats` and chunk activity with `/dust chunks`. Use `/dust timings start` for a short [stage profile](docs/timings.md). Players need no Dust installation.
 
-The [chunk send experiment](docs/selection.md) is disabled by default. Use `/dust selection verify` to compare candidate order while Minecraft keeps its original result. The scheduler still runs only in simulation. Performance on Raspberry Pi and compatibility with Geyser and Floodgate remain untested.
+Two optional experiments start disabled.
+
+- [Empty chunk loads](docs/loads.md) can avoid sending empty data to a worker. Use `/dust loads observe` to count opportunities with the original dispatch.
+- [Send selection](docs/selection.md) can reduce temporary allocations in large queues. Use `/dust selection verify` to compare candidate order while keeping the original result.
+
+The scheduler still runs only in simulation. Performance on Raspberry Pi and compatibility with Geyser and Floodgate remain untested.
 
 ## What counts as faster?
 
@@ -29,7 +34,7 @@ The build runs deterministic checks via `:dust-benchmark:verifyScheduler`. No ga
 
 1. Implemented a deterministic Java scheduler simulation with a fake clock. Checks cover fairness, queue limits and cancellation.
 2. Connected tick, chunk and region storage observers. [Review of scheduling options](docs/timings.md) covers current limits and candidate tests. Measure overhead before enabling control.
-3. Added a switchable filter for large send queues. Compare player experience and resource use against unmodified Fabric on the same route.
+3. Added independent switches for empty load continuations and large send queues. Compare player experience and resource use against unmodified Fabric on the same route.
 4. Evaluate further optimizations independently. Publish regressions as well as wins.
 
 ## Distribution

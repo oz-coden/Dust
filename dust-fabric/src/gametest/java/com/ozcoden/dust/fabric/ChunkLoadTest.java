@@ -17,7 +17,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 
-/** Load behavior in the test arena and paired generation in two test-only noise dimensions. */
+/** Load behavior in the test arena and paired generation with two extra control dimensions. */
 final class ChunkLoadTest {
     private ChunkLoadTest() {}
 
@@ -60,9 +60,8 @@ final class ChunkLoadTest {
         var c = dimension(test, "terrain_c");
         var d = dimension(test, "terrain_d");
         int differences = 0;
-        test.assertTrue(a != b && a.getSeed() == b.getSeed(), "Expected separate worlds with the same seed");
         // Warm both generators and compare fresh neighborhoods. Cross over both
-        // the order and the dimension running with the filter enabled.
+        // the order and the dimension running with inline dispatch enabled.
         try {
             for (int i = 0; i <= 4; i++) {
                 var pos = new ChunkPos(-120 + i * 57, 450 - i * 101);
@@ -91,6 +90,8 @@ final class ChunkLoadTest {
         var level = test.getLevel().getServer().getLevel(ResourceKey.create(Registries.DIMENSION, id));
         test.assertTrue(level != null && level.getChunkSource().getGenerator() instanceof NoiseBasedChunkGenerator,
                 "Missing test noise generator for " + name);
+        test.assertTrue(level.dimension().identifier().equals(id) && level.getSeed() == 0L,
+                "Unexpected dimension or test seed for " + name);
         return level;
     }
 

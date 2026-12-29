@@ -53,5 +53,6 @@ The separate save interval saw one 584-byte terrain record. The write request to
 ## Scheduling review for 26.4.1 / 制御候補の検討
 
 - **Generation and loading.** `ChunkGenerationTask` requests neighbors to satisfy dependencies. Distance alone cannot classify those requests as optional. Preserve the existing ticket priorities and cancellation paths. / 周辺チャンクが手元の地形生成に必要なことがある。距離だけで延期対象を選ばず、既存のチケット優先度とキャンセル経路を維持する。
+- **Empty reads.** [Load dispatch](loads.md) tests the overhead of submitting upgrade and parse tasks for absent data. It preserves the original reads, dependencies and generation work. / [読み込み処理の試験](loads.md)ではデータがない場合の変換・解析の実行方法を切り替える。元の読み込み、依存関係、地形生成を維持する。
 - **Saving.** `IOWorker` can merge pending stores and serve reads from pending data. A separate write buffer would have to preserve read-after-write, errors, explicit flush and shutdown. A high `save_request` time alone cannot isolate queue delay or justify buffering. / 保存待ちの統合と未書き込みデータの読み戻しは既に存在する。追加のバッファには読み戻し、エラー、明示フラッシュ、終了順序の検証が必要。依頼時間だけでは待ち時間を特定できない。
 - **Sending.** The [candidate filter](selection.md) can compare ordered selections before activation. Minecraft retains readiness checks, pending-set updates, quotas and batch acknowledgments. The experiment is disabled by default. / [送信候補の絞り込み](selection.md)は、有効化前に順序まで照合できる。送信可否の判定、待ち集合の更新、送信枠、受信確認は Minecraft に任せる。初期状態では無効。
