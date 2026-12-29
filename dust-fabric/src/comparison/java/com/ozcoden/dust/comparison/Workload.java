@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.lang.management.ManagementFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -16,6 +17,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerChunkCache;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
@@ -68,6 +70,11 @@ public final class Workload {
         result.put("dust", dust);
         result.put("java", Runtime.version().toString());
         result.put("arch", System.getProperty("os.arch"));
+        result.put("processors", Runtime.getRuntime().availableProcessors());
+        result.put("maxHeap", Runtime.getRuntime().maxMemory());
+        for (String mod : List.of("minecraft", "fabricloader", "fabric-api")) {
+            result.put(mod, loader.getModContainer(mod).orElseThrow().getMetadata().getVersion().getFriendlyString());
+        }
         var id = Identifier.fromNamespaceAndPath("ozcoden_dust_test", "terrain_a");
         var level = test.getLevel().getServer().getLevel(ResourceKey.create(Registries.DIMENSION, id));
         if (level == null || level.getSeed() != 0L || !(level.getChunkSource().getGenerator() instanceof NoiseBasedChunkGenerator)) {
@@ -86,46 +93,18 @@ public final class Workload {
         Terrain.generate(level, new ChunkPos(-120, 450));
         drain(source);
         if (dust) run(test, "reset");
-        if ("profile".equals(mode)) run(test, "timings start");
-
-        // The same requests in every fresh JVM. No hashing, reporting or queue probes before flush.
+        boolean profile = "profile".equals(mode);
         var route = List.of(new ChunkPos(-63, 349), new ChunkPos(-6, 248),
                 new ChunkPos(51, 147), new ChunkPos(108, 46));
         var chunks = new LevelChunk[route.size()];
-        long[] generation = new long[chunks.length];
-        int[] originals = new int[chunks.length];
-        for (var pos : route) {
-            if (source.hasChunk(pos.x(), pos.z())) throw new AssertionError("Already loaded " + pos);
+        try (var samples = profile ? new GenerationSamples() : null) {
+            if (profile) run(test, "timings start");
+            runRoute(level, route, chunks, samples, result);
+            if (profile) {
+                result.put("stages", run(test, "timings stop"));
+                result.put("execution", samples.report());
+            }
         }
-        var os = (com.sun.management.OperatingSystemMXBean) ManagementFactory.getOperatingSystemMXBean();
-        long writes = writtenBytes();
-        long gc = gcMillis();
-        long cpu = os.getProcessCpuTime();
-        long start = System.nanoTime();
-        for (int i = 0; i < chunks.length; i++) {
-            long before = System.nanoTime();
-            chunks[i] = Terrain.generate(level, route.get(i));
-            generation[i] = System.nanoTime() - before;
-        }
-        for (int i = 0; i < chunks.length; i++) {
-            var chunk = chunks[i];
-            if (!chunk.getPos().equals(route.get(i))) throw new AssertionError("Wrong center");
-            originals[i] = Block.getId(chunk.getBlockState(Terrain.marker(chunk)));
-            Terrain.mark(chunk);
-        }
-        long flush = System.nanoTime();
-        drain(source);
-        long end = System.nanoTime();
-        cpu = os.getProcessCpuTime() - cpu;
-        gc = gcMillis() - gc;
-        long after = writtenBytes();
-        result.put("generationNs", generation);
-        result.put("drainNs", end - flush);
-        result.put("throughFlushNs", end - start);
-        result.put("cpuNs", cpu);
-        result.put("gcMillis", gc);
-        if (writes >= 0 && after >= writes) result.put("writeBytes", after - writes);
-        if ("profile".equals(mode)) result.put("stages", run(test, "timings stop"));
 
         var hashes = new LinkedHashMap<String, String>();
         for (var chunk : chunks) {
@@ -134,7 +113,6 @@ public final class Workload {
             hashes.put(pos.x() + "," + pos.z(), Terrain.fingerprint(level, chunk));
         }
         result.put("terrain", hashes);
-        result.put("originals", originals);
         result.put("readbacks", hashes.size());
         result.put("sendNs", SendQueue.measure(test));
         result.put("batches", SendQueue.BATCHES);
@@ -145,6 +123,54 @@ public final class Workload {
         }
         result.put("counters", counters);
         Files.writeString(Path.of("workload.json"), new Gson().toJson(result));
+    }
+
+    // No hashing, reporting or queue probes before the final flush.
+    private static void runRoute(ServerLevel level, List<ChunkPos> route,
+                                 LevelChunk[] chunks, GenerationSamples samples, LinkedHashMap<String, Object> result) {
+        var source = level.getChunkSource();
+        long[] generation = new long[chunks.length];
+        int[] originals = new int[chunks.length];
+        for (var pos : route) {
+            if (source.hasChunk(pos.x(), pos.z())) throw new AssertionError("Already loaded " + pos);
+        }
+        var os = (com.sun.management.OperatingSystemMXBean) ManagementFactory.getOperatingSystemMXBean();
+        long writes = writtenBytes();
+        long gc = gcMillis();
+        long cpu = os.getProcessCpuTime();
+        // Only the diagnostic pass splits the save burst. Its observer tracks at most
+        // 2,048 outstanding callbacks, while four disjoint neighborhoods contain 2,116 chunks.
+        int interval = samples != null ? 2 : chunks.length;
+        long drainNanos = 0;
+        long start = System.nanoTime();
+        for (int i = 0; i < chunks.length; i++) {
+            Instant begin = samples == null ? null : Instant.now();
+            long before = System.nanoTime();
+            var chunk = Terrain.generate(level, route.get(i));
+            generation[i] = System.nanoTime() - before;
+            if (samples != null) samples.requestedSince(begin);
+            if (!chunk.getPos().equals(route.get(i))) throw new AssertionError("Wrong center");
+            chunks[i] = chunk;
+            originals[i] = Block.getId(chunk.getBlockState(Terrain.marker(chunk)));
+            Terrain.mark(chunk);
+            if ((i + 1) % interval == 0) {
+                long flush = System.nanoTime();
+                drain(source);
+                drainNanos += System.nanoTime() - flush;
+            }
+        }
+        long end = System.nanoTime();
+        cpu = os.getProcessCpuTime() - cpu;
+        gc = gcMillis() - gc;
+        long after = writtenBytes();
+        result.put("generationNs", generation);
+        result.put("originals", originals);
+        result.put("drainNs", drainNanos);
+        result.put("drainInterval", interval);
+        result.put("throughFlushNs", end - start);
+        result.put("cpuNs", cpu);
+        result.put("gcMillis", gc);
+        if (writes >= 0 && after >= writes) result.put("writeBytes", after - writes);
     }
 
     // A save alone can leave partially generated neighbors queued until shutdown.

@@ -37,7 +37,7 @@ jobs:
       - name: Check GameTest execution and server JAR contents
         run: python3 scripts/check_fabric.py
       - name: Compare fresh GameTest processes and verify saved terrain
-        run: python3 scripts/compare_fabric.py --rounds 1 --profile --output dust-fabric/build/comparison/report
+        run: python3 scripts/compare_fabric.py --rounds 2 --profile --output dust-fabric/build/comparison/report
       - uses: actions/upload-artifact@v6
         with:
           name: dust-fabric-comparison

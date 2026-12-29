@@ -20,6 +20,8 @@ CENTERS = ((-120, 450), (-63, 349), (-6, 248), (51, 147), (108, 46))
 ROUTE = tuple(f"{x},{z}" for x, z in CENTERS[1:])
 EXPECTED = {(x + i, z + j) for x, z in CENTERS for i in range(-11, 12) for j in range(-11, 12)}
 TEST = "ozcoden_dust_compare:workload_compare"
+ENVIRONMENT = ("java", "arch", "processors", "maxHeap", "minecraft", "fabricloader", "fabric-api")
+INVARIANTS = ("terrain", "originals", *ENVIRONMENT)
 
 
 def require(condition, message):
@@ -75,6 +77,7 @@ def check_regions(folder):
 
 def validate(mode, data):
     require(data["mode"] == mode and data["dust"] is (mode != "fabric"), f"Wrong setup for {mode}")
+    require(data["drainInterval"] == (2 if mode == "profile" else len(ROUTE)), "Wrong drain schedule")
     require(data["records"] == len(EXPECTED) and data["recordBytes"] > 0, "Incomplete region files")
     require(tuple(data["terrain"]) == ROUTE and data["readbacks"] == len(ROUTE), "Incomplete route")
     require(all(re.fullmatch("[0-9a-f]{64}", h) for h in data["terrain"].values()), "Invalid terrain digest")
@@ -84,6 +87,9 @@ def validate(mode, data):
     require(data["throughFlushNs"] >= sum(durations) + data["drainNs"] and data["drainNs"] > 0, "Invalid flush")
     require(data["batches"] == 256 and data["sendNs"] > 0, "Incomplete sender workload")
     require(set(data["counters"]) == (set() if mode == "fabric" else set(SWITCHES)), "Missing controls")
+    if mode != "fabric":
+        require(re.search(r"generated=4 existing=0 unloaded=4 \| region reads=4 empty=2116 writes=2116 recordBytes=[1-9]",
+                          data["chunks"]), data["chunks"])
     counts = {}
     for name, report in data["counters"].items():
         active = mode in (name, "all")
@@ -106,10 +112,18 @@ def validate(mode, data):
         if active:
             if name == "selection":
                 require(values == [320], report)
+            if name == "loads":
+                require(values == [2116], report)
             counts[name] = values
     if mode == "profile":
-        require("pending=0 failed=0 skipped=0" in data["stages"] and "\nterrain n=" in data["stages"],
-                data["stages"])
+        sample = data["execution"]
+        require(0 <= sum(sample["top"].values()) <= sample["worldgen"] <= sample["samples"],
+                "Inconsistent execution sample counts")
+        stages = data["stages"]
+        require("pending=0 failed=0 skipped=0" in stages, stages)
+        for stage, count in (("initial_load", 2116), ("terrain", 100), ("full", 4),
+                             ("save_request", 2116), ("region_write", 2116)):
+            require(f"\n{stage} n={count} " in stages, stages)
     return counts
 
 
@@ -120,7 +134,7 @@ def check_round(rows):
     for row in rows:
         mode = row["mode"]
         counts[mode] = validate(mode, row)
-        for field in ("terrain", "originals", "java", "arch"):
+        for field in INVARIANTS:
             require(row[field] == reference[field], f"{mode} differs from Fabric in {field}")
     for name in SWITCHES:
         require(counts[name][name] == counts["all"][name], f"Work count changed for {name}")
@@ -158,6 +172,7 @@ def run(runtime, mode, timeout):
 
 def summary(rounds):
     lines = ["## Fabric workload", "",
+             "Every process completed four center readbacks, 2,645 region records including warm-up, and 256 measured batches.",
              f"Median milliseconds across {len(rounds)} run(s) per mode. Each process generates four fresh centers.",
              "Through flush includes all four requests, marker edits, unloads and the final save. Send covers 256 queue calls separately.",
              "", "| Mode | Generation | Drain + flush | Through flush | CPU | GC | Send |",
@@ -168,7 +183,16 @@ def summary(rounds):
         for field in ("drainNs", "throughFlushNs", "cpuNs", "gcMillis", "sendNs"):
             metrics.append(statistics.median(r[field] for r in rows) / (1 if field == "gcMillis" else 1e6))
         lines.append("| " + mode + " | " + " | ".join(f"{v:.2f}" for v in metrics) + " |")
-    lines.extend(["", "Correctness checks passed. No timing threshold. This test has no connected players."])
+    lines.extend(["", "Correctness checks passed. No timing threshold. This test has no connected players.",
+                  "The selection-only case exercises its switch after the terrain interval.",
+                  "", "### Individual runs through flush (ms)", "",
+                  "| Round | " + " | ".join(MODES) + " |", "| --- |" + " ---: |" * len(MODES)])
+    for i, rows in enumerate(rounds, 1):
+        times = {r["mode"]: r["throughFlushNs"] / 1e6 for r in rows}
+        lines.append(f"| {i} | " + " | ".join(f"{times[m]:.2f}" for m in MODES) + " |")
+    lines.append("")
+    if len(rounds) < 2:
+        lines.append("This single pass checks coverage only. Repeat with reversed order to compare performance.")
     return "\n".join(lines) + "\n"
 
 
@@ -200,14 +224,15 @@ def main():
             rows.append(row)
         check_round(rows)
         if rounds:
-            require(rows[0]["terrain"] == rounds[0][0]["terrain"] and rows[0]["originals"] == rounds[0][0]["originals"],
+            require(all(rows[0][k] == rounds[0][0][k] for k in INVARIANTS),
                     "Terrain differs across rounds")
         rounds.append(rows)
     if args.profile:
         profile = run(runtime, "profile", args.timeout)
-        require(all(profile[k] == rounds[0][0][k] for k in ("terrain", "originals")), "Profile changed terrain")
+        require(all(profile[k] == rounds[0][0][k] for k in INVARIANTS), "Profile changed terrain")
         (output / "profile.json").write_text(json.dumps(profile, indent=2) + "\n")
         print(profile["stages"])
+        print("Generation sample counts", json.dumps(profile["execution"]))
     report = summary(rounds)
     report += f"\nDust JAR SHA-256: `{hashlib.sha256((runtime / 'dust.jar').read_bytes()).hexdigest()}`\n"
     (output / "summary.md").write_text(report)

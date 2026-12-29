@@ -14,7 +14,8 @@ def sample(mode):
             on = mode in (name, "all")
             state = "on" if on else "off"
             count = 10 if on else 0
-            stage = f"empty={count} inline={count} forwarded=0"
+            load = 2116 if on else 0
+            stage = f"empty={load} inline={load} forwarded=0"
             fields = {
                 "noise": f"plain={count} smeared={count} mismatches=0",
                 "biomes": f"cells={count} blocks={count} mismatches=0",
@@ -22,7 +23,9 @@ def sample(mode):
                 "selection": f"checked=0 mismatches=0 applied={320 if on else 0}",
             }
             counters[name] = f"Dust | {name} {state} | {fields[name]}"
-    return dict(mode=mode, dust=mode != "fabric", java="25", arch="test", terrain=dict.fromkeys(compare.ROUTE, "0" * 64),
+    return dict(mode=mode, dust=mode != "fabric", terrain=dict.fromkeys(compare.ROUTE, "0" * 64),
+                **dict.fromkeys(compare.ENVIRONMENT, "test"), drainInterval=2 if mode == "profile" else 4,
+                chunks="generated=4 existing=0 unloaded=4 | region reads=4 empty=2116 writes=2116 recordBytes=12345",
                 originals=[1, 2, 3, 4], readbacks=4, generationNs=[1, 2, 3, 4], drainNs=10, throughFlushNs=21,
                 records=len(compare.EXPECTED), recordBytes=98765, batches=256, sendNs=5, counters=counters, gcMillis=0, cpuNs=30)
 
@@ -58,6 +61,31 @@ class ComparisonTests(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 counters["noise"] = original.replace("mismatches=0" if bad.startswith("mismatches") else "plain=10", bad)
                 compare.check_round(self.rows)
+
+    def test_incomplete_drain_and_profiler_overflow(self):
+        row = sample("off")
+        row["chunks"] = row["chunks"].replace("writes=2116", "writes=113")
+        with self.assertRaises(ValueError):
+            compare.validate("off", row)
+        profile = sample("profile")
+        profile["execution"] = {"samples": 1, "worldgen": 0, "top": {}}
+        profile["stages"] = "pending=0 failed=0 skipped=0\n" + "\n".join(
+            f"{key} n={count} " for key, count in (("initial_load", 2116), ("terrain", 100),
+                                                   ("full", 4), ("save_request", 2116), ("region_write", 2116)))
+        compare.validate("profile", profile)
+        profile["stages"] = profile["stages"].replace("skipped=0", "skipped=67")
+        with self.assertRaises(ValueError):
+            compare.validate("profile", profile)
+
+    def test_bad_region_location_and_missing_neighbors(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            with self.assertRaises(ValueError):
+                compare.check_regions(folder)
+            path = folder / "r.0.0.mca"
+            path.write_bytes(bytes([0, 0, 1, 1]) + bytes(8192))
+            with self.assertRaisesRegex(ValueError, "Invalid location"):
+                compare.check_regions(folder)
 
     def test_missing_skipped_and_failed_reports(self):
         with tempfile.TemporaryDirectory() as directory:

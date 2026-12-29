@@ -101,6 +101,10 @@ gradle --no-daemon -Pfabric :dust-fabric:clean :dust-fabric:build
 python3 scripts/check_fabric.py
 ```
 
+To compare the packaged JAR against Fabric alone, follow the [workload instructions](comparison.md). The comparison fixture is a separate test mod.
+
+配布用 JAR と Fabric 単体を比べる場合は[比較試験の手順](comparison.md)を参照。比較用コードは別のテスト専用 Mod に入る。
+
 The check requires the Dust GameTest to run and pass, then inspects the mod in `dust-fabric/build/libs/`. Minecraft and Fabric API are separate dependencies.
 
 Dust の GameTest が実行されて合格したことと、`dust-fabric/build/libs/` に出力された JAR の内容を検査する。Minecraft と Fabric API は別途必要。
