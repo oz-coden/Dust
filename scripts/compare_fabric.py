@@ -15,14 +15,14 @@ import xml.etree.ElementTree as ET
 
 BUILD = Path(__file__).resolve().parents[1] / "dust-fabric/build/comparison"
 DIMENSION = Path("world/dimensions/ozcoden_dust_test/terrain_a")
-SWITCHES = ("noise", "biomes", "loads", "selection")
+SWITCHES = ("noise", "biomes", "loads", "selection", "palettes")
 MODES = ("fabric", "off", *SWITCHES, "all")
 CENTERS = ((-120, 450), (-63, 349), (-6, 248), (51, 147), (108, 46))
 ROUTE = tuple(f"{x},{z}" for x, z in CENTERS[1:])
 EXPECTED = {(x + i, z + j) for x, z in CENTERS for i in range(-11, 12) for j in range(-11, 12)}
 TEST = "ozcoden_dust_compare:workload_compare"
 ENVIRONMENT = ("java", "arch", "processors", "maxHeap", "minecraft", "fabricloader", "fabric-api")
-INVARIANTS = ("terrain", "originals", *ENVIRONMENT)
+INVARIANTS = ("structures", "terrain", "originals", *ENVIRONMENT)
 
 
 def require(condition, message):
@@ -94,10 +94,22 @@ def validate(mode, data):
     counts = {}
     for name, report in data["counters"].items():
         active = mode in (name, "all")
-        state = "on" if active else "off"
+        checking = mode == "verify" and name == "palettes"
+        state = "verify" if checking else "on" if active else "off"
         prefix = f"Dust | {name} {state} | "
         require(report.startswith(prefix), report)
         rest = report[len(prefix):]
+        if name == "palettes":
+            match = re.fullmatch(r"checked=(\d+) reused=(\d+) mismatches=0", rest)
+            require(match is not None, report)
+            checked, reused = map(int, match.groups())
+            # Each of 1,920 early neighbors has 24 uniform sections and two eligible palettes.
+            # Seed the first pair independently for every save.
+            expected = 1920 * 23 * 2
+            require(checked == (expected if checking else 0) and reused == (expected if active else 0), report)
+            if active:
+                counts[name] = [reused]
+            continue
         if name == "loads":
             stages = re.fullmatch(r"upgrade empty=(\d+) inline=(\d+) forwarded=0 \| parse empty=(\d+) inline=(\d+) forwarded=0", rest)
             require(stages and len(set(stages.groups())) == 1, report)
@@ -141,7 +153,7 @@ def check_round(rows):
         require(counts[name][name] == counts["all"][name], f"Work count changed for {name}")
 
 
-def launch(runtime, root, mode, timeout, *, structures=False, audit=False, reopen=False, verify=False):
+def launch(runtime, root, mode, timeout, *, structures=False, audit=False, reopen=False):
     """Start a new JVM. On reopen only the closed dimension is carried across."""
     mods = root / "mods"
     shutil.copytree(runtime / "mods", mods)
@@ -152,7 +164,7 @@ def launch(runtime, root, mode, timeout, *, structures=False, audit=False, reope
                "-Dfabric-api.gametest", f"-Dfabric-api.gametest.report-file={root / 'results.xml'}",
                f"-Ddust.compare={mode}", f"-Ddust.compare.structures={str(structures).lower()}",
                f"-Ddust.compare.audit={str(audit).lower()}", f"-Ddust.compare.reopen={str(reopen).lower()}",
-               f"-Ddust.compare.verify={str(verify).lower()}", "-cp", (runtime / "classpath.txt").read_text().strip(),
+               "-cp", (runtime / "classpath.txt").read_text().strip(),
                "net.fabricmc.loader.impl.launch.knot.KnotServer", "nogui"]
     log = root / "server.log"
     start = time.monotonic()
@@ -174,13 +186,14 @@ def launch(runtime, root, mode, timeout, *, structures=False, audit=False, reope
     return row
 
 
-def run(runtime, mode, timeout):
+def run(runtime, mode, timeout, *, structures=False):
     with tempfile.TemporaryDirectory(prefix="dust-compare-") as directory:
-        return launch(runtime, Path(directory), mode, timeout)
+        return launch(runtime, Path(directory), mode, timeout, structures=structures)
 
 
 def summary(rounds):
     lines = ["## Fabric workload", "",
+             f"Structure generation: {rounds[0][0]['structures']}.",
              "Every process completed four center readbacks, 2,645 region records including warm-up, and 256 measured batches.",
              f"Median milliseconds across {len(rounds)} run(s) per mode. Each process generates four fresh centers.",
              "Through flush includes all four requests, marker edits, unloads and the final save. Send covers 256 queue calls separately.",
@@ -209,6 +222,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rounds", type=int, default=2, help="reverse order on alternate rounds")
     parser.add_argument("--timeout", type=int, default=300, help="seconds per JVM including shutdown")
+    parser.add_argument("--structures", action="store_true", help="generate natural structures on the same route")
     parser.add_argument("--profile", action="store_true", help="run a separate stage timing pass")
     parser.add_argument("--output", type=Path, help="new directory for results")
     args = parser.parse_args()
@@ -228,7 +242,7 @@ def main():
         rows = []
         for mode in order(index):
             print(f"Round {index + 1} starting {mode}", flush=True)
-            row = run(runtime, mode, args.timeout)
+            row = run(runtime, mode, args.timeout, structures=args.structures)
             (output / f"{index + 1:02}-{mode}.json").write_text(json.dumps(row, indent=2) + "\n")
             rows.append(row)
         check_round(rows)
@@ -237,7 +251,7 @@ def main():
                     "Terrain differs across rounds")
         rounds.append(rows)
     if args.profile:
-        profile = run(runtime, "profile", args.timeout)
+        profile = run(runtime, "profile", args.timeout, structures=args.structures)
         require(all(profile[k] == rounds[0][0][k] for k in INVARIANTS), "Profile changed terrain")
         (output / "profile.json").write_text(json.dumps(profile, indent=2) + "\n")
         print(profile["stages"])

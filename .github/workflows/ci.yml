@@ -41,11 +41,11 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: dust-saved-terrain
-          path: dust-fabric/build/comparison/saves-*/
+          path: dust-fabric/build/comparison/saves-*/*
           if-no-files-found: error
           retention-days: 7
       - name: Compare fresh GameTest processes and verify saved terrain
-        run: python3 scripts/compare_fabric.py --rounds 2 --profile --output dust-fabric/build/comparison/report
+        run: python3 scripts/compare_fabric.py --rounds 2 --structures --profile --output dust-fabric/build/comparison/report
       - uses: actions/upload-artifact@v6
         with:
           name: dust-fabric-comparison

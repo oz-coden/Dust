@@ -63,8 +63,11 @@ def main():
     print(f"Report directory: {output}", flush=True)
     rows = {"no-structures": run("fabric", False, False),
             "fabric": run("fabric", True, True),
+            "verify": run("verify", True, False),
+            "palettes": run("palettes", True, True),
             "all": run("all", True, True)}
-    compare(rows["fabric"], rows["all"])
+    for name in ("verify", "palettes", "all"):
+        compare(rows["fabric"], rows[name])
     lines = ["## Saved terrain", "",
              "Seed 0, four fresh centers, 2,116 records excluding warm-up. The group excludes only xPos and zPos.",
              "The cold reader runs without Dust and compares all records before loading the four edited centers.", "",
