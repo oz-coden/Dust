@@ -9,16 +9,16 @@ Minecraft を最初の対象とし、ゲームを起動せずに制御判断を�
 
 ## Module boundaries / モジュールの責務
 
-Current Gradle projects and their direct dependencies. The [Fabric preview](fabric.md) packages core and monitor with the adapter. The policies, configuration and scheduling described below are design targets.
+Current Gradle projects and their direct dependencies. The [Fabric preview](fabric.md) packages core, monitor and only the [candidate filter](selection.md) from the optimization module with the adapter. The policies, configuration and scheduling described below are design targets.
 
-現在の Gradle プロジェクトと直接依存先を示す。[Fabric 試作版](fabric.md) は接続部分に Core と Monitor を同梱する。後述の最適化方針、設定、スケジューリングは設計目標。
+現在の Gradle プロジェクトと直接依存先を示す。[Fabric 試作版](fabric.md) は接続部分に Core、Monitor、最適化モジュールのうち[候補の絞り込み](selection.md)だけを同梱する。後述の最適化方針、設定、スケジューリングは設計目標。
 
 | Module | Responsibility / 責務 | Depends on |
 | --- | --- | --- |
 | dust-core | State, contracts and decisions / 状態・共通型・制御判断 | — |
 | dust-monitor | Tick, chunk and stage statistics / Tick、チャンク、処理段階別の統計 | dust-core |
 | dust-optimization | Independent policies / 機能別の最適化方針 | dust-core |
-| dust-fabric | Server events, storage hooks, commands and packaging / サーバーイベント、ストレージの観測、管理コマンド、配布用 JAR | dust-monitor, dust-core (packaging) |
+| dust-fabric | Server hooks, commands and packaging / サーバーへの接続、管理コマンド、配布用 JAR | dust-monitor, dust-optimization, dust-core (packaging) |
 | dust-benchmark | Replays and regression tests / 負荷の再現・回帰試験 | dust-optimization, dust-monitor |
 
 Only dust-fabric handles Minecraft and Fabric types. Core uses the JDK alone. The distribution excludes benchmarks. Internal interfaces may change. No public extension API or Paper adapter is planned for the first release.  
@@ -36,8 +36,8 @@ Minecraft・Fabric の型は dust-fabric に閉じ込める。Core は JDK の�
 Class C must stay within measured experience limits. A change to simulation outcomes belongs in D even if it starts as a view-distance adjustment. Overload never enables D.  
 C は体験への影響を測定し、許容範囲内に限る。表示距離の変更でもシミュレーション結果に影響する場合は D とする。過負荷時も D を自動で有効にしない。
 
-Investigate generation, loading, saving, sending, caches, entities, redstone and mob AI separately. Start with measurement. The first intervention covers only optional, unstarted chunk work with verified hooks.  
-チャンク生成・読み込み・保存・送信、キャッシュ、エンティティ、レッドストーン、Mob AI を個別に調査する。まず計測し、最初の制御は安全な接続点を確認できた未着手の任意チャンク処理に限る。
+Investigate generation, loading, saving, sending, caches, entities, redstone and mob AI separately. Start with measurement. The first experiment removes redundant comparisons and boxing during send selection. Scheduling changes require a separate validation of optional, unstarted work.  
+チャンク生成・読み込み・保存・送信、キャッシュ、エンティティ、レッドストーン、Mob AI を個別に調査する。最初の試験では送信候補の選択に伴う重複した比較とオブジェクト生成を減らす。実行順を変える場合は、未着手の任意処理と確認できることを別途検証する。
 
 ## Scheduling / スケジューリング
 
@@ -74,6 +74,6 @@ The numbers above illustrate overrides. Each optimization has its own switch.
 - `observe` — Measure and simulate decisions without intervention / 計測と判断のみ
 - `disabled` — Stop Dust measurement and control / Dust の計測と制御を停止
 
-Keep bounded statistics in memory and reset on restart. No periodic statistics writes. Detailed logs require opt-in. The preview provides `/dust status`, `stats`, `chunks`, `timings` and `reset` (statistics only) for administrators and the console. Proposed additions include `resources`, `modules`, `diagnose` and `reload` (retain previous settings on error).
+Keep bounded statistics in memory and reset on restart. No periodic statistics writes. Detailed logs require opt-in. The preview provides `/dust status`, `stats`, `chunks`, `timings`, `selection` and `reset` (statistics only) for administrators and the console. Proposed additions include `resources`, `modules`, `diagnose` and `reload` (retain previous settings on error).
 
-統計は上限付きでメモリに保持し、再起動時に初期化する。定期書き込みは行わず、詳細ログは明示指定時のみ出力する。試作版ではコンソールと管理者向けに `/dust` の `status`、`stats`、`chunks`、`timings`、`reset`（統計のみ初期化）を提供する。`resources`、`modules`、`diagnose`、`reload`（失敗時は設定を維持）は検討中。
+統計は上限付きでメモリに保持し、再起動時に初期化する。定期書き込みは行わず、詳細ログは明示指定時のみ出力する。試作版ではコンソールと管理者向けに `/dust` の `status`、`stats`、`chunks`、`timings`、`selection`、`reset`（統計のみ初期化）を提供する。`resources`、`modules`、`diagnose`、`reload`（失敗時は設定を維持）は検討中。

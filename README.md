@@ -4,7 +4,9 @@
 
 Dust is a server-side optimization project for small Minecraft: Java Edition servers. Its first test case is a group of five players on a Raspberry Pi 4 with 8 GiB of RAM. Can one player explore new terrain without interrupting the other four at their base?
 
-**Phase 2 · Fabric tick and chunk observer.** Try the [server-only preview for Minecraft 26.4.1](docs/fabric.md) with Fabric API and Java 25. Operators can inspect tick timings with `/dust stats` and chunk activity with `/dust chunks`. Use `/dust timings start` for a short [stage profile](docs/timings.md). Players need no Dust installation. The scheduler still runs only in simulation. Performance on Raspberry Pi and compatibility with Geyser and Floodgate remain untested.
+**Fabric server preview.** Try the [server-only preview for Minecraft 26.4.1](docs/fabric.md) with Fabric API and Java 25. Operators can inspect tick timings with `/dust stats` and chunk activity with `/dust chunks`. Use `/dust timings start` for a short [stage profile](docs/timings.md). Players need no Dust installation.
+
+The [chunk send experiment](docs/selection.md) is disabled by default. Use `/dust selection verify` to compare candidate order while Minecraft keeps its original result. The scheduler still runs only in simulation. Performance on Raspberry Pi and compatibility with Geyser and Floodgate remain untested.
 
 ## What counts as faster?
 
@@ -27,7 +29,7 @@ The build runs deterministic checks via `:dust-benchmark:verifyScheduler`. No ga
 
 1. Implemented a deterministic Java scheduler simulation with a fake clock. Checks cover fairness, queue limits and cancellation.
 2. Connected tick, chunk and region storage observers. [Review of scheduling options](docs/timings.md) covers current limits and candidate tests. Measure overhead before enabling control.
-3. Control optional chunk work behind a switch. Compare with the same workload on unmodified Fabric.
+3. Added a switchable filter for large send queues. Compare player experience and resource use against unmodified Fabric on the same route.
 4. Evaluate further optimizations independently. Publish regressions as well as wins.
 
 ## Distribution

@@ -2,7 +2,9 @@
 
 [English overview](../README.md) · [日本語概要](../README.ja.md) · [Design / 設計](design.md)
 
-**Provisional targets only. No runs published. / 以下は暫定目標であり、実測結果は未掲載。**
+**Gameplay targets remain provisional.** [Candidate selection measurements](selection.md) isolate one operation. Full gameplay comparisons are pending.
+
+**実プレイでの目標値は暫定。** [送信候補選択の実測](selection.md) は単一処理の比較であり、実プレイでの比較は未実施。
 
 ## Paired runs / 比較方法
 
