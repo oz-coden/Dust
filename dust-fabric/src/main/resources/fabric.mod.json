@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "id": "ozcoden_dust",
+  "id": "oz_coden_dust",
   "name": "Dust",
-  "version": "0.1.0-alpha.12",
+  "version": "0.1.0-alpha.13",
   "description": "Server tick and chunk observer with optional walking path classification, path reconstruction, terrain noise, structure blending, biome, chunk range, load, save and send optimizations. Unofficial Minecraft project, not approved by or associated with Mojang or Microsoft.",
   "environment": "server",
-  "mixins": ["ozcoden_dust.mixins.json"],
+  "mixins": ["oz_coden_dust.mixins.json"],
   "entrypoints": {
-    "server": ["com.ozcoden.dust.fabric.DustServer"]
+    "server": ["com.oz_coden.dust.fabric.DustServer"]
   },
   "depends": {
     "minecraft": "26.4.1",

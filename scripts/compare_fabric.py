@@ -14,7 +14,7 @@ import time
 import xml.etree.ElementTree as ET
 
 BUILD = Path(__file__).resolve().parents[1] / "dust-fabric/build/comparison"
-DIMENSION = Path("world/dimensions/ozcoden_dust_test/terrain_a")
+DIMENSION = Path("world/dimensions/oz_coden_dust_test/terrain_a")
 SWITCHES = ("noise", "biomes", "loads", "selection", "palettes", "blend", "ranges")
 CONTROLS = (*SWITCHES, "paths", "walk")
 # This workload has no players or mob navigation. Exercise the mob switches in the server GameTest.
@@ -22,7 +22,7 @@ MODES = ("fabric", "off", *SWITCHES, "all")
 CENTERS = ((-120, 450), (-63, 349), (-6, 248), (51, 147), (108, 46))
 ROUTE = tuple(f"{x},{z}" for x, z in CENTERS[1:])
 EXPECTED = {(x + i, z + j) for x, z in CENTERS for i in range(-11, 12) for j in range(-11, 12)}
-TEST = "ozcoden_dust_compare:workload_compare"
+TEST = "oz_coden_dust_compare:workload_compare"
 ENVIRONMENT = ("java", "arch", "processors", "maxHeap", "minecraft", "fabricloader", "fabric-api")
 INVARIANTS = ("structures", "terrain", "originals", *ENVIRONMENT)
 
