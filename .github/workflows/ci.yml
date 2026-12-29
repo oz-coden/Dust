@@ -1,4 +1,4 @@
-name: Scheduler
+name: Dust
 on:
   push:
     branches: [main]
@@ -11,12 +11,33 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '8.14.3'
       - run: gradle --no-daemon --warning-mode fail build :dust-benchmark:simulate
+  fabric:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '9.9.4'
+      - run: gradle --no-daemon -Pfabric :dust-fabric:build
+      - name: Check GameTest execution and server JAR contents
+        run: python3 scripts/check_fabric.py
+      - uses: actions/upload-artifact@v6
+        with:
+          name: dust-fabric-observer
+          path: dust-fabric/build/libs/dust-*.jar
+          if-no-files-found: error
+          retention-days: 7

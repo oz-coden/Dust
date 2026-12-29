@@ -1,0 +1,55 @@
+package com.ozcoden.dust.fabric;
+
+import com.ozcoden.dust.monitor.TickWindow;
+import java.util.Locale;
+import net.fabricmc.api.DedicatedServerModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.Permissions;
+
+/** Passive observer. Never schedules, delays or cancels game work. */
+public final class DustServer implements DedicatedServerModInitializer {
+    private static final int CAPACITY = 1200;
+    private final TickWindow window = new TickWindow(CAPACITY);
+
+    @Override
+    public void onInitializeServer() {
+        ServerLifecycleEvents.SERVER_STARTING.register(server -> window.clear());
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> window.clear());
+        ServerTickEvents.START_SERVER_TICK.register(server -> window.begin(System.nanoTime()));
+        ServerTickEvents.END_SERVER_TICK.register(server ->
+                window.end(System.nanoTime(), server.tickRateManager().nanosecondsPerTick()));
+
+        CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) ->
+                dispatcher.register(Commands.literal("dust")
+                        .requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_ADMIN)))
+                        .then(Commands.literal("status").executes(ctx -> {
+                            ctx.getSource().sendSuccess(() -> Component.literal(
+                                    "Dust | observe | samples=" + window.size() + "/" + CAPACITY), false);
+                            return 1;
+                        }))
+                        .then(Commands.literal("stats").executes(ctx -> {
+                            String report = format(window.snapshot());
+                            ctx.getSource().sendSuccess(() -> Component.literal(report), false);
+                            return 1;
+                        }))
+                        .then(Commands.literal("reset").executes(ctx -> {
+                            window.clear();
+                            ctx.getSource().sendSuccess(() -> Component.literal("Dust | samples cleared"), false);
+                            return 1;
+                        }))));
+    }
+
+    private static String format(TickWindow.Stats s) {
+        if (s.samples() == 0) return "Dust | no completed ticks";
+        return String.format(Locale.ROOT,
+                "Dust | samples=%d | ms p50=%.2f p95=%.2f p99=%.2f max=%.2f"
+                        + " | over-period=%d | last period=%.2f ms estimated slack=%.2f ms",
+                s.samples(), s.p50() / 1e6, s.p95() / 1e6, s.p99() / 1e6, s.max() / 1e6,
+                s.overPeriod(), s.period() / 1e6, s.lastHeadroom() / 1e6);
+    }
+}

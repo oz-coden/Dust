@@ -2,23 +2,24 @@
 
 [English overview](../README.md) · [日本語概要](../README.ja.md) · [Benchmarks / 性能検証](benchmarks.md)
 
-**Phase 0 · Proposal / 設計案**  
+**Design goals / 設計目標**
+
 Dust targets Minecraft first. Keep decisions testable without starting the game. Add abstractions only when a second use needs them.  
 Minecraft を最初の対象とし、ゲームを起動せずに制御判断を検証できる構成にする。別用途に向けた抽象化は実際に必要になってから追加する。
 
 ## Module boundaries / モジュールの責務
 
-Planned Java monorepo with Gradle Kotlin DSL. Dependencies point from each row to the last column.  
-Java と Gradle Kotlin DSL を使うモノレポを想定する。右端は Dust 内の直接依存先。
+Current Gradle projects and their direct dependencies. The [Fabric preview](fabric.md) packages core and monitor with the adapter. The policies, configuration and scheduling described below are design targets.
+
+現在の Gradle プロジェクトと直接依存先を示す。[Fabric 試作版](fabric.md) は接続部分に Core と Monitor を同梱する。後述の最適化方針、設定、スケジューリングは設計目標。
 
 | Module | Responsibility / 責務 | Depends on |
 | --- | --- | --- |
 | dust-core | State, contracts and decisions / 状態・共通型・制御判断 | — |
-| dust-monitor | Optional CPU, memory, I/O and thermal samples / 環境指標の取得 | dust-core |
+| dust-monitor | Bounded tick statistics / 上限付きの Tick 統計 | dust-core |
 | dust-optimization | Independent policies / 機能別の最適化方針 | dust-core |
-| dust-fabric | Game hooks, thread ownership and execution / ゲーム接続・実行スレッドの管理 | dust-core |
-| dust | Configuration, assembly and packaging / 設定・標準構成・配布 | dust-core, dust-monitor, dust-optimization, dust-fabric |
-| dust-benchmark | Replays and regression tests / 負荷の再現・回帰試験 | dust-core, dust-optimization |
+| dust-fabric | Server events, admin commands and packaging / サーバーイベント、管理コマンド、配布用 JAR | dust-monitor, dust-core (packaging) |
+| dust-benchmark | Replays and regression tests / 負荷の再現・回帰試験 | dust-optimization, dust-monitor |
 
 Only dust-fabric handles Minecraft and Fabric types. Core uses the JDK alone. The distribution excludes benchmarks. Internal interfaces may change. No public extension API or Paper adapter is planned for the first release.  
 Minecraft・Fabric の型は dust-fabric に閉じ込める。Core は JDK のみで動作し、配布物にベンチマークは含めない。内部インターフェースは変更可能とし、初版では外部拡張 API と Paper 接続を提供しない。

@@ -20,3 +20,4 @@ runServer/
 *.jfr
 *.hprof
 hs_err_pid*.log
+.local-fabric/
