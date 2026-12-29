@@ -26,24 +26,27 @@ with ZipFile(archive) as jar:
         raise SystemExit("Missing mixin configuration")
     mixins = json.loads(jar.read(config))
     hooks = {"RegionStorageMixin", "RegionWriteMixin", "ChunkStepMixin", "SaveRequestMixin", "SaveDataMixin",
-             "ChunkSelectionMixin"}
+             "ChunkSelectionMixin", "ChunkLoadMixin"}
     if (mixins["package"] != "com.ozcoden.dust.fabric.mixin"
             or set(mixins["server"]) != hooks):
         raise SystemExit("Unexpected server hooks")
     for hook in hooks:
         jar.getinfo(f"com/ozcoden/dust/fabric/mixin/{hook}.class")
     for name in ("fabric/DustServer", "fabric/ChunkObserver", "fabric/ChunkProfile", "fabric/ChunkSelection",
+                 "fabric/ChunkLoads",
                  "monitor/TickWindow", "monitor/ChunkTimings", "monitor/ChunkActivity", "core/TickBudget"):
         jar.getinfo(f"com/ozcoden/dust/{name}.class")
-    selection = "com/ozcoden/dust/optimization/CandidateFilter.class"
-    jar.getinfo(selection)
+    policies = {f"com/ozcoden/dust/optimization/{name}.class"
+                for name in ("CandidateFilter", "EmptyChunkDispatch")}
+    for policy in policies:
+        jar.getinfo(policy)
     for path in jar.namelist():
         if path.endswith("/") or path == "META-INF/MANIFEST.MF":
             continue
-        if path in ("fabric.mod.json", config, selection):
+        if path in ("fabric.mod.json", config) or path in policies:
             continue
         if (not path.startswith("com/ozcoden/dust/") or not path.endswith(".class")
-                or any(test in path for test in ("ObserverTest", "SelectionTest", "SelectionChecks"))
+                or any(test in path for test in ("ObserverTest", "SelectionTest", "SelectionChecks", "ChunkLoadTest"))
                 or "/benchmark/" in path or "/optimization/" in path):
             raise SystemExit(f"Unexpected archive entry: {path}")
 print(f"Verified {len(tests)} game tests and {archive}")

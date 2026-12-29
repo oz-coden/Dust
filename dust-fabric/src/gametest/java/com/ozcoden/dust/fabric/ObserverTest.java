@@ -39,11 +39,12 @@ public final class ObserverTest {
     @GameTest(maxTicks = 200)
     public void observe(GameTestHelper test) {
         var admin = PermissionSet.ALL_PERMISSIONS;
-        test.assertTrue(run(test, "status", admin).matches("Dust .+samples=.+selection=off"), "Missing Dust status");
+        test.assertTrue(run(test, "status", admin).matches("Dust .+samples=.+selection=off .+loads=off"), "Missing Dust status");
         test.assertTrue(run(test, "reset", admin).contains("samples cleared"), "Reset failed");
         test.assertTrue(run(test, "stats", admin).contains("no completed ticks"), "Reset left samples");
         test.runAfterDelay(6, () -> {
             for (String cmd : new String[]{"selection", "selection on", "selection off", "selection verify",
+                    "loads", "loads off", "loads observe", "loads on",
                     "status", "stats", "chunks", "timings", "timings start",
                     "timings stop", "reset"}) {
                 test.assertTrue(!run(test, cmd, PermissionSet.NO_PERMISSIONS).startsWith("Dust |"),
@@ -64,6 +65,7 @@ public final class ObserverTest {
         run(test, "reset", admin);
         test.assertTrue(run(test, "timings", admin).startsWith("Dust | timings stopped"), "Profiling on at reset");
         test.assertTrue(run(test, "timings start", admin).contains("timings started"), "Profile start failed");
+        test.assertTrue(run(test, "loads on", admin).startsWith("Dust | loads on"), "Load mode failed");
         // Keep well outside the generation dependencies of the forced GameTest area.
         long start = System.nanoTime();
         var chunk = level.getChunk(center.x() + 32, center.z());
@@ -74,8 +76,10 @@ public final class ObserverTest {
         System.out.println("GameTest fresh getChunk ns=" + fresh + "\n" + generation);
         checkProfile(test, generation, "initial_load", "terrain", "full", "region_empty");
 
+        ChunkLoadTest.checkFresh(test, cmd -> run(test, cmd, admin));
         // Force a save only in the disposable GameTest world. Read the saved NBT via the I/O worker.
         run(test, "timings start", admin);
+        var marker = ChunkLoadTest.mark(chunk);
         chunk.markUnsaved();
         level.getServer().saveAllChunks(true, true, true);
         var pos = chunk.getPos();
@@ -120,7 +124,7 @@ public final class ObserverTest {
                     run(test, "reset", admin);
                     run(test, "timings start", admin);
                     long reentry = System.nanoTime();
-                    level.getChunk(pos.x(), pos.z());
+                    var restored = level.getChunk(pos.x(), pos.z());
                     long revisit = System.nanoTime() - reentry;
                     String reloaded = run(test, "chunks", admin);
                     System.out.println("GameTest after reload: " + reloaded);
@@ -129,6 +133,8 @@ public final class ObserverTest {
                     System.out.println("GameTest revisit getChunk ns=" + revisit + "\n" + restore);
                     checkProfile(test, restore, "initial_load", "restore", "region_read");
                     test.assertTrue(!restore.contains("\nfull n="), restore);
+                    ChunkLoadTest.checkRestore(test, cmd -> run(test, cmd, admin), restored, marker);
+                    ChunkLoadTest.compare(test, cmd -> run(test, cmd, admin), pos);
                 }).thenSucceed();
     }
 

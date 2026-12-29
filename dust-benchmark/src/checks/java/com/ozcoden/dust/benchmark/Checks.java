@@ -69,6 +69,7 @@ public final class Checks {
         WindowChecks.run();
         ChunkActivityChecks.run();
         TimingChecks.run();
+        EmptyChunkDispatchChecks.run();
         sharing();
         rotation();
         Replay.Result r = Replay.run();
