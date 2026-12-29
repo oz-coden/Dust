@@ -6,6 +6,25 @@ The `walk` and `paths` experiments start **off** and operate independently. Both
 
 `walk` と `paths` は個別に切り替えられ、起動時はどちらも**無効**。Minecraft 26.4.1 を対象とし、AI の実行頻度、経路の探索上限、保存方針は変えない。
 
+## Entity activity / エンティティ処理
+
+`/dust entities start` starts an independent, server-thread capture. A second start during capture keeps the counts. Use `/dust entities` to read them. `/dust entities stop` or 1,200 tick ends freeze the report until a new capture. `/dust reset` and server restarts stop and erase it. A capture can include partial ticks. No samples are written to disk by Dust.
+
+`/dust entities start` でサーバースレッドの計測を開始。計測中の再実行では集計を維持する。`/dust entities` で表示し、`/dust entities stop` または 1,200 回目の Tick 終了で集計を確定。次の計測まで結果を保持する。`/dust reset` とサーバー再起動で計測を停止して結果を消去する。開始・終了時の Tick は一部だけを含む場合がある。Dust は計測データをディスクに書き込まない。
+
+| Field | What is counted | 集計対象 |
+| --- | --- | --- |
+| `ticks` | Server tick ends observed | 計測中に終了した Tick |
+| `scans` | Block updates that reached the navigation set after the collision shape check | 衝突形状の変化により Mob の走査に進んだブロック更新 |
+| `checks` / `matches` | Calls to `shouldRecomputePath` in those scans and true results, including requests that may be deferred | 走査中の経路再計算判定と、そのうち条件を満たした回数。再計算は延期される場合がある |
+| `aiSteps` | Entries into `Mob.serverAiStep` | Mob の AI 処理に入った回数 |
+| `mobReads` / `repeats` | Mob calls through `LivingEntity.getAttributeValue` and consecutive reads of the same Mob and attribute holder within one tick | Mob の属性参照と、同一 Tick の直前の Mob 参照と個体・属性の両方が一致した回数 |
+| `values` / `clean` | All `AttributeInstance.getValue` calls and those already clean, including non-Mob callers | Mob 以外も含む属性値取得と、Minecraft が計算済みの値を使えた回数 |
+
+A repeated lookup can cross an attribute mutation. Reusing a previous number would then be incorrect. These counters observe Minecraft’s own reads and decisions, including its dirty flag. They do not measure elapsed time or change AI frequency. The previous Mob and key are held for at most the current tick.
+
+同じ属性を続けて読んでも、途中で値が変わることがある。前回の数値をそのまま使うと誤るため、Minecraft の判定と属性の更新フラグを観測する。各値は回数であり、処理時間は示さない。AI の実行頻度は変えない。直前の Mob と属性への参照は最長でもその Tick の終了まで保持する。
+
 ## Controls / 操作
 
 | Command | Count / 集計 |

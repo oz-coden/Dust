@@ -31,6 +31,7 @@ public final class DustServer implements DedicatedServerModInitializer {
             window.end(now, server.tickRateManager().nanosecondsPerTick());
             if (ChunkProfile.TIMINGS.isActive()) ChunkProfile.TICKS.end(now);
             ChunkProfile.TIMINGS.tick();
+            EntityProfile.tick();
         });
 
         CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) ->
@@ -54,6 +55,7 @@ public final class DustServer implements DedicatedServerModInitializer {
                             return 1;
                         }))
                         .then(ChunkProfile.command())
+                        .then(EntityProfile.command())
                         .then(ChunkSelection.command())
                         .then(ChunkLoads.command())
                         .then(BiomeUpscale.command())
@@ -100,6 +102,7 @@ public final class DustServer implements DedicatedServerModInitializer {
         MobTrial.PATHS.clear();
         MobTrial.WALK.clear();
         ChunkProfile.TIMINGS.clear();
+        EntityProfile.clear();
         ChunkProfile.TICKS.clear();
     }
 

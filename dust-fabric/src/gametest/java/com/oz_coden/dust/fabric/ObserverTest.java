@@ -64,6 +64,7 @@ public final class ObserverTest {
                 "ranges", "ranges on", "ranges off",
                 "paths", "paths verify", "paths on", "paths off",
                 "walk", "walk verify", "walk on", "walk off",
+                "entities", "entities start", "entities stop",
                 "blend", "blend off", "blend verify", "blend on",
                 "palettes", "palettes off", "palettes verify", "palettes on",
                 "status", "stats", "chunks", "timings", "timings start",
@@ -169,6 +170,7 @@ public final class ObserverTest {
                     MobPathTest.check(test, cmd -> run(test, cmd, admin));
                     SpawnTest.check(test);
                     WalkTest.check(test, cmd -> run(test, cmd, admin));
+                    EntityTest.check(test, cmd -> run(test, cmd, admin));
                 }).thenSucceed();
     }
 
