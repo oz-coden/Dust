@@ -84,7 +84,12 @@ final class SaveAudit {
                     var entries = structures.getCompound("starts").orElseThrow();
                     for (String key : entries.keySet()) {
                         var start = entries.getCompound(key).orElseThrow();
-                        if (!"INVALID".equals(start.getString("id").orElseThrow())) {
+                        // 26.4.1 keys each start by structure ID. Pieces have their own IDs.
+                        if (!start.getListOrEmpty("Children").isEmpty()) {
+                            if (start.getInt("ChunkX").orElseThrow() != pos.x()
+                                    || start.getInt("ChunkZ").orElseThrow() != pos.z()) {
+                                throw new AssertionError("Misplaced structure " + key + " at " + pos);
+                            }
                             starts++;
                             if (early) earlyStarts++;
                         }
