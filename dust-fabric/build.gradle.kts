@@ -27,6 +27,7 @@ tasks.jar {
     from(project(":dust-optimization").extensions.getByType<SourceSetContainer>()["main"].output) {
         include("com/ozcoden/dust/optimization/CandidateFilter.class")
         include("com/ozcoden/dust/optimization/EmptyChunkDispatch.class")
+        include("com/ozcoden/dust/optimization/BiomeCell.class")
     }
     for (module in listOf(":dust-core", ":dust-monitor")) {
         from(project(module).extensions.getByType<SourceSetContainer>()["main"].output)

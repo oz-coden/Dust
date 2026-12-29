@@ -70,6 +70,7 @@ public final class Checks {
         ChunkActivityChecks.run();
         TimingChecks.run();
         EmptyChunkDispatchChecks.run();
+        BiomeCellChecks.run();
         sharing();
         rotation();
         Replay.Result r = Replay.run();
