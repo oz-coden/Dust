@@ -2,9 +2,9 @@
 
 [Server preview / サーバー試作版](fabric.md) · [Gameplay protocol / 実プレイ試験](benchmarks.md)
 
-Use this test to check whether the same work finishes with the same terrain across seven configurations. No players connect. It measures a scripted burst of new terrain, the work remaining at the end, and an isolated send queue. Player latency, sustained TPS, crash recovery and Raspberry Pi performance require separate tests.
+Use this test to check whether the same work finishes with the same terrain across eight configurations. No players connect. It measures a scripted burst of new terrain, the work remaining at the end, and an isolated send queue. Player latency, sustained TPS, crash recovery and Raspberry Pi performance require separate tests.
 
-同じ地形を生成して保存するまでの仕事量と結果を 7 構成で比較する。プレイヤー接続なしで、未生成地形の一括要求、残った仕事の完了、独立した送信待ち行列を測る。操作の遅延、継続的な TPS、障害復旧、Raspberry Pi での性能は別途実測する。
+同じ地形を生成して保存するまでの仕事量と結果を 8 構成で比較する。プレイヤー接続なしで、未生成地形の一括要求、残った仕事の完了、独立した送信待ち行列を測る。操作の遅延、継続的な TPS、障害復旧、Raspberry Pi での性能は別途実測する。
 
 ## Run / 実行方法
 
@@ -14,7 +14,8 @@ JDK 25、Gradle 9.9.4、Python 3.10 以降を用意し、リポジトリのル�
 
 ```sh
 gradle --no-daemon -Pfabric :dust-fabric:prepareComparison
-python3 scripts/compare_fabric.py --rounds 2 --profile
+python3 scripts/check_saves.py
+python3 scripts/compare_fabric.py --rounds 2 --structures --profile
 ```
 
 The default two rounds reverse the order. Subsequent pairs rotate the first case. Allow 300 seconds per process by default, including startup and shutdown. Use `--timeout` to adjust this limit in seconds. Run on an idle host with enough space for disposable worlds. The JVM sees three processors and uses a 512 MiB initial and 1,536 MiB maximum heap. This is a repeatable test budget. It does not emulate ARM hardware.
@@ -24,20 +25,30 @@ The default two rounds reverse the order. Subsequent pairs rotate the first case
 | Case / 構成 | Enabled / 有効な機能 |
 | --- | --- |
 | `fabric` | Fabric API and the comparison fixture only. Dust must be absent. / Fabric API と比較用 Mod のみ。Dust の混入は失敗。 |
-| `off` | Packaged Dust with all four switches off. / 配布用 JAR を読み込み、全機能をオフ。 |
-| `noise`, `biomes`, `loads`, `selection` | One switch per process. / 各機能を 1 つずつオン。 |
-| `all` | All four switches on. / 4 機能すべてオン。 |
+| `off` | Packaged Dust with all five switches off. / 配布用 JAR を読み込み、全機能をオフ。 |
+| `noise`, `biomes`, `loads`, `selection`, `palettes` | One switch per process. / 各機能を 1 つずつオン。 |
+| `all` | All five switches on. / 5 機能すべてオン。 |
 
 ## What each number covers / 各指標の範囲
 
-1. **Generation.** Use a normal Overworld dimension with seed 0 and structures disabled. Warm up at (-120, 450) and finish unloading it. Visit (-63, 349), (-6, 248), (51, 147) and (108, 46). At each center request the nine neighboring feature steps in a fixed order, then the full center chunk. Sum the four wall times.  
-   **地形生成。** シード 0、構造物なしの通常のオーバーワールドを使う。予熱地点をアンロードし、4 地点を順に要求する。各地点では中心を含む 3 × 3 の装飾処理を固定順で要求してから、中心の完成を待つ。4 地点の経過時間を合計する。
+1. **Generation.** Use a normal Overworld dimension with seed 0. CI uses `--structures` for natural structures. Omit it to repeat the structure-free control. Warm up at (-120, 450) and finish unloading it. Visit (-63, 349), (-6, 248), (51, 147) and (108, 46). At each center request the nine neighboring feature steps in a fixed order, then the full center chunk. Sum the four wall times.  
+   **地形生成。** シード 0 の通常のオーバーワールドを使う。CI は `--structures` で構造物を生成する。省略すると構造物なしの対照試験になる。予熱地点をアンロードし、4 地点を順に要求する。各地点では中心を含む 3 × 3 の装飾処理を固定順で要求してから、中心の完成を待つ。4 地点の経過時間を合計する。
 2. **Drain + flush.** Let temporary tickets expire by advancing only the test dimension's chunk manager. Process outstanding tasks, unload neighboring chunks and synchronize storage. This deliberately includes partially generated neighbors that could otherwise wait until shutdown.  
    **残件の処理と保存。** 試験用ディメンションのチャンク管理だけを進めて一時チケットを失効させ、未完了の仕事とアンロードを処理し、保存の同期を待つ。サーバー終了時まで残り得る、生成途中の周辺チャンクもここに含める。
 3. **Through flush.** Time the entire interval from the first measured request through the final flush, including marker edits. CPU is process CPU time and GC is the difference in collector-reported elapsed milliseconds. On Linux, `writeBytes` is the change in the process write counter during this interval. It cannot establish SD card wear.  
    **保存完了まで。** 最初の計測地点の要求から目印の設置を含め最後の同期までを連続計測する。CPU はプロセスの CPU 時間、GC はコレクターが報告した処理時間の差分。Linux の `writeBytes` は区間中のプロセス書き込み量の差分であり、SD カードの消耗量とは異なる。
 4. **Send.** Separately time 256 calls to Minecraft's candidate selection method after 64 warm-ups. Each input has 512 pending positions and quota one. Verify the returned chunk, remaining set and quota each time. This excludes packet transmission. The selection-only case is a control for terrain timing.  
    **送信候補。** 地形試験の後、送信候補を選ぶメソッドを 64 回予熱して 256 回測る。毎回 512 件待ち、送信枠 1 件で、返却されたチャンクと残りの集合、送信枠を確認する。通信は含まない。送信候補だけをオンにしたときの地形時間の差は、測定のばらつきを見る手掛かりになる。
+
+## Save audit / 保存内容の検査
+
+`check_saves.py` runs a separate control without structures. With structures enabled it tests Fabric alone, Dust verifying palette encodings, palette reuse alone and all switches on. It checks coordinates and groups early records by exact NBT equality after dropping only `xPos` and `zPos` on copies. It compares every saved section and the counts of generation stages, structure starts and structure reference keys across writers. Counts refer to the four measured neighborhoods and exclude warm-up.
+
+`check_saves.py` は構造物なしの対照試験に加え、構造物ありで Fabric 単体・パレット照合・パレット再利用のみ・全機能オンを試す。座標を確認してから、生成初期のレコードの複製から `xPos` と `zPos` だけを外し、NBT の一致で分類する。全セクションの内容、生成段階別の件数、構造物の開始数・参照キー数を構成間で比較する。集計は計測 4 地点の周辺が対象で予熱地点を含まない。
+
+After normal shutdown, the test copies each structure-enabled dimension except the verification pass to a fresh Fabric process without Dust. Before loading the centers, this reader compares all 2,116 records against the original writer's post-flush SHA-256 digest, retaining coordinates and all fields. Compound keys are sorted. List order and tag types matter. The reader then checks the four gold markers and the loaded terrain. See the `dust-saved-terrain` CI artifact. This checks orderly shutdown only.
+
+構造物ありの照合専用試行を除く 3 構成では、正常終了後にディメンションを複製し、Dust 未導入の Fabric で新たに起動する。中心のロード前に全 2,116 件を読み、座標も含む全フィールドの SHA-256 を各保存元の同期直後と照合する。複合タグのキーをソートし、リストの順序とタグ型を保持する。続いて中心 4 地点の金ブロックとロード後の地形を検査する。結果は CI の `dust-saved-terrain` に収録する。電源断からの復旧は対象外。
 
 ## Checks and reports / 検証と結果
 

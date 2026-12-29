@@ -12,7 +12,8 @@ def sample(mode):
     if mode != "fabric":
         for name in compare.SWITCHES:
             on = mode in (name, "all")
-            state = "on" if on else "off"
+            checking = mode == "verify" and name == "palettes"
+            state = "verify" if checking else "on" if on else "off"
             count = 10 if on else 0
             load = 2116 if on else 0
             stage = f"empty={load} inline={load} forwarded=0"
@@ -20,10 +21,11 @@ def sample(mode):
                 "noise": f"plain={count} smeared={count} mismatches=0",
                 "biomes": f"cells={count} blocks={count} mismatches=0",
                 "loads": f"upgrade {stage} | parse {stage}",
+                "palettes": f"checked={88320 if checking else 0} reused={88320 if on else 0} mismatches=0",
                 "selection": f"checked=0 mismatches=0 applied={320 if on else 0}",
             }
             counters[name] = f"Dust | {name} {state} | {fields[name]}"
-    return dict(mode=mode, dust=mode != "fabric", terrain=dict.fromkeys(compare.ROUTE, "0" * 64),
+    return dict(mode=mode, structures=False, dust=mode != "fabric", terrain=dict.fromkeys(compare.ROUTE, "0" * 64),
                 **dict.fromkeys(compare.ENVIRONMENT, "test"), drainInterval=2 if mode == "profile" else 4,
                 chunks="generated=4 existing=0 unloaded=4 | region reads=4 empty=2116 writes=2116 recordBytes=12345",
                 originals=[1, 2, 3, 4], readbacks=4, generationNs=[1, 2, 3, 4], drainNs=10, throughFlushNs=21,
@@ -61,6 +63,40 @@ class ComparisonTests(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 counters["noise"] = original.replace("mismatches=0" if bad.startswith("mismatches") else "plain=10", bad)
                 compare.check_round(self.rows)
+
+    def test_palette_verification_and_work(self):
+        row = sample("verify")
+        compare.validate("verify", row)
+        for report in ("checked=88319 reused=0 mismatches=0", "checked=88320 reused=1 mismatches=0",
+                       "checked=88320 reused=0 mismatches=1"):
+            row["counters"]["palettes"] = "Dust | palettes verify | " + report
+            with self.assertRaises(ValueError):
+                compare.validate("verify", row)
+        row = sample("palettes")
+        row["counters"]["palettes"] = "Dust | palettes on | checked=0 reused=88319 mismatches=0"
+        with self.assertRaises(ValueError):
+            compare.validate("palettes", row)
+
+    def test_save_audit_and_restart(self):
+        import check_saves as saves
+        row = sample("palettes")
+        row.update(structures=True, audit=dict(stages={"minecraft:structure_starts": 1920, "minecraft:full": 4,
+                                                      "minecraft:other": 192}, earlyShapes=2, largestGroup=1919,
+                                               earlyStarts=1, starts=2, references=1, contents="a"*64, sections="b"*64))
+        cold = {**row, "mode": "fabric", "dust": False}
+        saves.check_audit(row, True)
+        saves.check_reopen(row, cold)
+        saves.compare(row, cold)
+        for change in ({"earlyStarts": 0}, {"largestGroup": 1920}, {"stages": {"minecraft:full": 4}},
+                       {"contents": ""}, {"sections": "z" * 64}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                saves.check_audit({**row, "audit": {**row["audit"], **change}}, True)
+        for change in ({"dust": True}, {"mode": "all"}, {"structures": False}, {"terrain": {}},
+                       {"audit": {**row["audit"], "contents": "f" * 64}}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                saves.check_reopen(row, {**cold, **change})
+        with self.assertRaises(ValueError):
+            saves.compare(row, {**cold, "audit": {**row["audit"], "sections": "e" * 64}})
 
     def test_incomplete_drain_and_profiler_overflow(self):
         row = sample("off")
