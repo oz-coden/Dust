@@ -1,0 +1,164 @@
+package com.ozcoden.dust.comparison;
+
+import com.google.gson.Gson;
+import java.io.IOException;
+import java.lang.management.ManagementFactory;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.List;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.commands.CommandSource;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+
+/** Loaded in a separate GameTestServer for each case, including the no-Dust control. */
+public final class Workload {
+    private static final List<String> SWITCHES = List.of("noise", "biomes", "loads", "selection");
+
+    private static final class Sink implements CommandSource {
+        String reply = "";
+        @Override public void sendSystemMessage(Component message) { reply = message.getString(); }
+        @Override public boolean acceptsSuccess() { return true; }
+        @Override public boolean acceptsFailure() { return true; }
+        @Override public boolean shouldInformAdmins() { return false; }
+    }
+
+    private static String run(GameTestHelper test, String command) {
+        var server = test.getLevel().getServer();
+        var sink = new Sink();
+        var source = server.createCommandSourceStack().withSource(sink).withPermission(PermissionSet.ALL_PERMISSIONS);
+        server.getCommands().performPrefixedCommand(source, "dust " + command);
+        if (!sink.reply.startsWith("Dust |")) throw new AssertionError("Missing command " + command);
+        return sink.reply;
+    }
+
+    @GameTest(maxTicks = 200)
+    public void compare(GameTestHelper test) {
+        test.runAfterDelay(6, () -> {
+            try {
+                measure(test);
+                test.succeed();
+            } catch (IOException | ReflectiveOperationException ex) {
+                throw new AssertionError(ex);
+            }
+        });
+    }
+
+    private static void measure(GameTestHelper test) throws IOException, ReflectiveOperationException {
+        String mode = System.getProperty("dust.compare");
+        boolean dust = !"fabric".equals(mode);
+        var loader = FabricLoader.getInstance();
+        if (dust != loader.isModLoaded("ozcoden_dust") || loader.isModLoaded("ozcoden_dust_test")
+                || dust != (Workload.class.getResource("/com/ozcoden/dust/fabric/DustServer.class") != null)) {
+            throw new AssertionError("Unexpected mods for " + mode);
+        }
+        var result = new LinkedHashMap<String, Object>();
+        result.put("mode", mode);
+        result.put("dust", dust);
+        result.put("java", Runtime.version().toString());
+        result.put("arch", System.getProperty("os.arch"));
+        var id = Identifier.fromNamespaceAndPath("ozcoden_dust_test", "terrain_a");
+        var level = test.getLevel().getServer().getLevel(ResourceKey.create(Registries.DIMENSION, id));
+        if (level == null || level.getSeed() != 0L || !(level.getChunkSource().getGenerator() instanceof NoiseBasedChunkGenerator)) {
+            throw new AssertionError("Expected normal test terrain, seed 0");
+        }
+        if (dust) {
+            for (String name : SWITCHES) {
+                boolean on = mode.equals(name) || mode.equals("all");
+                String state = on ? "on" : "off";
+                if (!run(test, name + " " + state).startsWith("Dust | " + name + " " + state + " |")) {
+                    throw new AssertionError("Cannot configure " + name);
+                }
+            }
+        }
+        var source = level.getChunkSource();
+        Terrain.generate(level, new ChunkPos(-120, 450));
+        source.save(true);
+        if (dust) run(test, "reset");
+        if ("profile".equals(mode)) run(test, "timings start");
+
+        // The same requests in every fresh JVM. No hashing, reporting or queue probes before flush.
+        var route = List.of(new ChunkPos(-63, 349), new ChunkPos(-6, 248),
+                new ChunkPos(51, 147), new ChunkPos(108, 46));
+        var chunks = new LevelChunk[route.size()];
+        long[] generation = new long[chunks.length];
+        int[] originals = new int[chunks.length];
+        for (var pos : route) {
+            if (source.hasChunk(pos.x(), pos.z())) throw new AssertionError("Already loaded " + pos);
+        }
+        var os = (com.sun.management.OperatingSystemMXBean) ManagementFactory.getOperatingSystemMXBean();
+        long writes = writtenBytes();
+        long gc = gcMillis();
+        long cpu = os.getProcessCpuTime();
+        long start = System.nanoTime();
+        for (int i = 0; i < chunks.length; i++) {
+            long before = System.nanoTime();
+            chunks[i] = Terrain.generate(level, route.get(i));
+            generation[i] = System.nanoTime() - before;
+        }
+        for (int i = 0; i < chunks.length; i++) {
+            var chunk = chunks[i];
+            if (!chunk.getPos().equals(route.get(i))) throw new AssertionError("Wrong center");
+            originals[i] = Block.getId(chunk.getBlockState(Terrain.marker(chunk)));
+            Terrain.mark(chunk);
+        }
+        long flush = System.nanoTime();
+        source.save(true);
+        long end = System.nanoTime();
+        cpu = os.getProcessCpuTime() - cpu;
+        gc = gcMillis() - gc;
+        long after = writtenBytes();
+        result.put("generationNs", generation);
+        result.put("flushNs", end - flush);
+        result.put("throughFlushNs", end - start);
+        result.put("cpuNs", cpu);
+        result.put("gcMillis", gc);
+        if (writes >= 0 && after >= writes) result.put("writeBytes", after - writes);
+        if ("profile".equals(mode)) result.put("stages", run(test, "timings stop"));
+
+        var hashes = new LinkedHashMap<String, String>();
+        for (var chunk : chunks) {
+            Terrain.checkSaved(level, chunk);
+            var pos = chunk.getPos();
+            hashes.put(pos.x() + "," + pos.z(), Terrain.fingerprint(level, chunk));
+        }
+        result.put("terrain", hashes);
+        result.put("originals", originals);
+        result.put("readbacks", hashes.size());
+        result.put("sendNs", SendQueue.measure(test));
+        result.put("batches", SendQueue.BATCHES);
+        var counters = new LinkedHashMap<String, String>();
+        if (dust) {
+            for (String name : SWITCHES) counters.put(name, run(test, name));
+            result.put("chunks", run(test, "chunks"));
+        }
+        result.put("counters", counters);
+        Files.writeString(Path.of("workload.json"), new Gson().toJson(result));
+    }
+
+    private static long gcMillis() {
+        return ManagementFactory.getGarbageCollectorMXBeans().stream()
+                .mapToLong(bean -> Math.max(0L, bean.getCollectionTime())).sum();
+    }
+
+    private static long writtenBytes() {
+        try {
+            for (String line : Files.readAllLines(Path.of("/proc/self/io"))) {
+                if (line.startsWith("write_bytes:")) return Long.parseLong(line.substring(12).strip());
+            }
+        } catch (IOException ignored) {
+            // The process write counter is optional outside Linux.
+        }
+        return -1;
+    }
+}
