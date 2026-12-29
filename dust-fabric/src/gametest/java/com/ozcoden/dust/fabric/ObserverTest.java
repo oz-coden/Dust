@@ -40,14 +40,14 @@ public final class ObserverTest {
     public void observe(GameTestHelper test) {
         var admin = PermissionSet.ALL_PERMISSIONS;
         test.assertTrue(run(test, "status", admin).matches(
-                "Dust .+samples=.+selection=off .+loads=off .+biomes=off .+noise=off .+palettes=off .+blend=off"), "Missing Dust status");
+                "Dust .+samples=.+selection=off .+loads=off .+biomes=off .+noise=off .+palettes=off .+blend=off .+ranges=off"), "Missing Dust status");
         test.assertTrue(run(test, "reset", admin).contains("samples cleared"), "Reset failed");
         test.assertTrue(run(test, "stats", admin).contains("no completed ticks"), "Reset left samples");
         test.assertTrue(run(test, "timings start", admin).contains("timings started"), "Tick capture failed");
         test.runAfterDelay(6, () -> {
             test.assertTrue(run(test, "timings start", admin).contains("already active"), "Lost capture");
             String phases = run(test, "timings stop", admin);
-            test.assertTrue(phases.matches("(?s).*server cycles=[1-9][0-9]* .*tick #.+ cpu=.+ gc=.+gap #.+cycle #.+"),
+            test.assertTrue(phases.matches("(?s).*server cycles=[1-9][0-9]* .*tick #.+ cpu=.+ gc=.+ holders=.+gap #.+ submitMs=.+cycle #.+"),
                     phases);
             test.assertTrue(run(test, "timings", admin).equals(phases), "Tick report changed after stop");
             run(test, "reset", admin);
@@ -61,6 +61,7 @@ public final class ObserverTest {
                 "loads", "loads off", "loads observe", "loads on",
                 "biomes", "biomes off", "biomes verify", "biomes on",
                 "noise", "noise off", "noise verify", "noise on",
+                "ranges", "ranges on", "ranges off",
                 "blend", "blend off", "blend verify", "blend on",
                 "palettes", "palettes off", "palettes verify", "palettes on",
                 "status", "stats", "chunks", "timings", "timings start",
@@ -75,6 +76,7 @@ public final class ObserverTest {
         NoiseTest.check(test, cmd -> run(test, cmd, admin));
         BlendTest.check(test, cmd -> run(test, cmd, admin));
         PaletteTest.check(test, cmd -> run(test, cmd, admin));
+        RangeTest.check(test, cmd -> run(test, cmd, admin));
         checkChunks(test, admin);
     }
 
@@ -87,6 +89,7 @@ public final class ObserverTest {
         test.assertTrue(run(test, "timings", admin).startsWith("Dust | timings stopped"), "Profiling on at reset");
         test.assertTrue(run(test, "timings start", admin).contains("timings started"), "Profile start failed");
         test.assertTrue(run(test, "loads on", admin).startsWith("Dust | loads on"), "Load mode failed");
+        test.assertTrue(run(test, "ranges on", admin).contains("ranges on | grid3=0 grid5=0 fallback=0"), "Range mode");
         // Keep well outside the generation dependencies of the forced GameTest area.
         long start = System.nanoTime();
         var chunk = level.getChunk(center.x() + 32, center.z());
@@ -95,8 +98,13 @@ public final class ObserverTest {
         test.assertTrue(loaded.matches("Dust .+generated=[1-9][0-9]* .+"), loaded);
         String generation = run(test, "timings stop", admin);
         System.out.println("GameTest fresh getChunk ns=" + fresh + "\n" + generation);
+        test.assertTrue(generation.matches("(?s).*server chunks batches=[1-9][0-9]* holders=[1-9][0-9]* "
+                + "holderMs=.+ submits=[1-9][0-9]* submitMs=.+"), generation);
         checkProfile(test, generation, "initial_load", "terrain", "full", "region_empty");
 
+        String ranges = run(test, "ranges", admin);
+        test.assertTrue(ranges.matches("Dust .+ranges on .+grid3=[1-9][0-9]* grid5=[0-9]+ fallback=0"), ranges);
+        run(test, "ranges off", admin);
         ChunkLoadTest.checkFresh(test, cmd -> run(test, cmd, admin));
         // Force a save only in the disposable GameTest world. Read the saved NBT via the I/O worker.
         run(test, "timings start", admin);

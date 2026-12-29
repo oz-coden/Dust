@@ -4,6 +4,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.ozcoden.dust.monitor.ChunkTimings;
 import com.ozcoden.dust.monitor.ChunkTimings.Mark;
 import com.ozcoden.dust.monitor.ChunkTimings.Stage;
+import com.ozcoden.dust.monitor.TickPhases;
 import java.util.IdentityHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -22,6 +23,10 @@ public final class ChunkProfile {
     static final TickProbe TICKS = new TickProbe();
 
     private ChunkProfile() {}
+
+    public static TickPhases serverPhases() {
+        return TIMINGS.isActive() ? TICKS.current() : null;
+    }
 
     public static Mark begin() {
         return TIMINGS.begin();

@@ -11,10 +11,12 @@ import java.util.Locale;
 final class TickProbe {
     private final TickPhases phases = new TickPhases();
     private ThreadMXBean threads;
+    private Thread owner;
     private List<GarbageCollectorMXBean> collectors = List.of();
 
     void start() {
         phases.clear();
+        owner = Thread.currentThread();
         threads = ManagementFactory.getThreadMXBean();
         collectors = ManagementFactory.getGarbageCollectorMXBeans();
     }
@@ -37,9 +39,21 @@ final class TickProbe {
 
     void begin(long now) { phases.begin(now, cpu(), gc()); }
     void end(long now) { phases.end(now, cpu(), gc()); }
-    void clear() { phases.clear(); }
+    void clear() {
+        owner = null;
+        phases.clear();
+    }
+
+    TickPhases current() {
+        return owner == Thread.currentThread() ? phases : null;
+    }
 
     void appendTo(StringBuilder message) {
+        var totals = phases.totals();
+        if (totals.batches() > 0 || totals.submits() > 0) {
+            message.append("\nserver chunks");
+            appendWork(message, totals);
+        }
         if (phases.ticks() == 0) return;
         message.append("\nserver cycles=").append(phases.cycles()).append(" | ms");
         append(message, "tick", phases.longestWork());
@@ -54,5 +68,12 @@ final class TickProbe {
         message.append(String.format(Locale.ROOT, "\n%s #%d max=%.2f cpu=%s gc=%s", name, span.tick(),
                 span.nanos() / 1e6, span.cpuNanos() < 0 ? "n/a" : String.format(Locale.ROOT, "%.2f", span.cpuNanos() / 1e6),
                 span.gcMillis() < 0 ? "n/a" : Long.toString(span.gcMillis())));
+        appendWork(message, span.chunks());
+    }
+
+    private static void appendWork(StringBuilder message, TickPhases.Work work) {
+        message.append(String.format(Locale.ROOT,
+                " batches=%d holders=%d holderMs=%.2f submits=%d submitMs=%.2f",
+                work.batches(), work.holders(), work.holderNanos() / 1e6, work.submits(), work.submitNanos() / 1e6));
     }
 }
