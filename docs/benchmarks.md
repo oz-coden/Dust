@@ -6,6 +6,12 @@
 
 **実プレイでの目標値は暫定。** [地形ノイズの各層](noise.md)、[バイオームのセクション生成](biomes.md)、[送信候補の選択](selection.md)はそれぞれ単一処理の比較。[読み込みの試験](loads.md)ではワーカーへの依頼回数と生成順を揃えた地形の一致を検証した。実プレイでの比較は未実施。
 
+## Automated comparison / 自動比較
+
+Run the [seven-case server workload](comparison.md) before a player trial. It checks matching output and completed work on disposable test dimensions. The separate profiling run samples terrain generation and records stage timings.
+
+実プレイの前に[サーバー 7 構成の自動比較](comparison.md)で生成結果と処理の完了を照合する。診断用の別試行で地形生成中の実行サンプルと処理段階別の時間を取得できる。
+
 ## Paired runs / 比較方法
 
 1. Record server build, Java version and flags, mods, hardware, cooling, storage, seed, distances, player routes and timing. Restore a fresh copy of the same world before each run. Use disposable copies for recovery tests.  

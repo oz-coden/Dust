@@ -45,3 +45,44 @@ val selectionCheck = tasks.register<JavaExec>("checkSelection") {
 }
 
 tasks.named("check") { dependsOn(selectionCheck) }
+
+// Only the dimension fixture is shared. The comparison mod must run without Dust.
+val comparison = sourceSets.create("comparison") {
+    java.srcDir("src/gametest/java")
+    java.include("com/ozcoden/dust/comparison/**", "com/ozcoden/dust/fabric/testmixin/TerrainMixin.java")
+    compileClasspath = sourceSets["main"].compileClasspath
+}
+
+val comparisonJar = tasks.register<Jar>("comparisonJar") {
+    from(comparison.output)
+    destinationDirectory.set(layout.buildDirectory.dir("comparison/fixture"))
+    archiveFileName.set("comparison.jar")
+}
+
+val runtimeArtifacts = configurations["runtimeClasspath"].incoming
+val comparisonClasspath = runtimeArtifacts.artifactView {
+    componentFilter { id ->
+        id !is org.gradle.api.artifacts.component.ProjectComponentIdentifier &&
+            !(id is org.gradle.api.artifacts.component.ModuleComponentIdentifier && id.group == "net.fabricmc.fabric-api")
+    }
+}.files
+val comparisonMods = runtimeArtifacts.artifactView {
+    componentFilter { id ->
+        id is org.gradle.api.artifacts.component.ModuleComponentIdentifier &&
+            id.group == "net.fabricmc.fabric-api" && id.module in setOf("fabric-api", "fabric-gametest-api-v1")
+    }
+}.files
+
+tasks.register<Sync>("prepareComparison") {
+    group = "verification"
+    description = "Stage an isolated launcher, the workload fixture and the server mod for compare_fabric.py."
+    into(layout.buildDirectory.dir("comparison/runtime"))
+    from(comparisonJar)
+    from(tasks.jar) { rename { "dust.jar" } }
+    from(comparisonMods) { into("mods") }
+    inputs.files(comparisonClasspath)
+    doLast {
+        check(comparisonMods.files.size == 2) { "Expected Fabric API and the GameTest API" }
+        destinationDir.resolve("classpath.txt").writeText(comparisonClasspath.asPath)
+    }
+}

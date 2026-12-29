@@ -1,0 +1,246 @@
+"""Run the same server workload in fresh Fabric GameTest processes and check every result."""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import statistics
+import subprocess
+import tempfile
+import time
+import xml.etree.ElementTree as ET
+
+BUILD = Path(__file__).resolve().parents[1] / "dust-fabric/build/comparison"
+SWITCHES = ("noise", "biomes", "loads", "selection")
+MODES = ("fabric", "off", *SWITCHES, "all")
+CENTERS = ((-120, 450), (-63, 349), (-6, 248), (51, 147), (108, 46))
+ROUTE = tuple(f"{x},{z}" for x, z in CENTERS[1:])
+EXPECTED = {(x + i, z + j) for x, z in CENTERS for i in range(-11, 12) for j in range(-11, 12)}
+TEST = "ozcoden_dust_compare:workload_compare"
+ENVIRONMENT = ("java", "arch", "processors", "maxHeap", "minecraft", "fabricloader", "fabric-api")
+INVARIANTS = ("terrain", "originals", *ENVIRONMENT)
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def order(round_index):
+    # Reverse each pair. Rotate the starting case for subsequent pairs.
+    start = (round_index // 2) % len(MODES)
+    modes = MODES[start:] + MODES[:start]
+    return modes[::-1] if round_index % 2 else modes
+
+
+def check_xml(path):
+    tests = list(ET.parse(path).iter("testcase"))
+    require(sum(t.get("name") == TEST for t in tests) == 1, "Workload GameTest did not run exactly once")
+    for case in tests:
+        require(not any(case.find(tag) is not None for tag in ("failure", "error", "skipped")),
+                f"Unsuccessful test {case.attrib}")
+
+
+def check_regions(folder):
+    """Check the location table in each closed region. Count the warm-up neighborhood too."""
+    seen = set()
+    payload = 0
+    for path in folder.glob("r.*.*.mca"):
+        _, rx, rz, _ = path.name.split(".")
+        size = path.stat().st_size
+        with path.open("rb") as stream:
+            table = stream.read(4096)
+            require(len(table) == 4096, f"Truncated region {path.name}")
+            used = {0, 1}
+            for i in range(1024):
+                entry = int.from_bytes(table[4*i:4*i+4], "big")
+                if not entry:
+                    continue
+                start, sectors = divmod(entry, 256)
+                span = range(start, start + sectors)
+                require(sectors and used.isdisjoint(span) and (start + sectors) * 4096 <= size,
+                        f"Invalid location {path.name} at {i}")
+                used.update(span)
+                stream.seek(start * 4096)
+                length = int.from_bytes(stream.read(4), "big")
+                require(1 < length <= sectors * 4096 - 4, f"Invalid length {path.name} at {i}")
+                payload += length
+                pos = (int(rx) * 32 + i % 32, int(rz) * 32 + i // 32)
+                require(pos not in seen, f"Duplicate region record {pos}")
+                seen.add(pos)
+    require(seen == EXPECTED, f"Missing {len(EXPECTED - seen)} or extra {len(seen - EXPECTED)} terrain records")
+    return {"records": len(seen), "recordBytes": payload}
+
+
+def validate(mode, data):
+    require(data["mode"] == mode and data["dust"] is (mode != "fabric"), f"Wrong setup for {mode}")
+    require(data["drainInterval"] == (2 if mode == "profile" else len(ROUTE)), "Wrong drain schedule")
+    require(data["records"] == len(EXPECTED) and data["recordBytes"] > 0, "Incomplete region files")
+    require(tuple(data["terrain"]) == ROUTE and data["readbacks"] == len(ROUTE), "Incomplete route")
+    require(all(re.fullmatch("[0-9a-f]{64}", h) for h in data["terrain"].values()), "Invalid terrain digest")
+    require(len(data["originals"]) == len(ROUTE), "Missing original marker states")
+    durations = data["generationNs"]
+    require(len(durations) == len(ROUTE) and all(n > 0 for n in durations), "Missing generation times")
+    require(data["throughFlushNs"] >= sum(durations) + data["drainNs"] and data["drainNs"] > 0, "Invalid flush")
+    require(data["batches"] == 256 and data["sendNs"] > 0, "Incomplete sender workload")
+    require(set(data["counters"]) == (set() if mode == "fabric" else set(SWITCHES)), "Missing controls")
+    if mode != "fabric":
+        require(re.search(r"generated=4 existing=0 unloaded=4 \| region reads=4 empty=2116 writes=2116 recordBytes=[1-9]",
+                          data["chunks"]), data["chunks"])
+    counts = {}
+    for name, report in data["counters"].items():
+        active = mode in (name, "all")
+        state = "on" if active else "off"
+        prefix = f"Dust | {name} {state} | "
+        require(report.startswith(prefix), report)
+        rest = report[len(prefix):]
+        if name == "loads":
+            stages = re.fullmatch(r"upgrade empty=(\d+) inline=(\d+) forwarded=0 \| parse empty=(\d+) inline=(\d+) forwarded=0", rest)
+            require(stages and len(set(stages.groups())) == 1, report)
+            values = [int(stages[1])]
+        else:
+            pattern = {"noise": r"plain=(\d+) smeared=(\d+) mismatches=0",
+                       "biomes": r"cells=(\d+) blocks=(\d+) mismatches=0",
+                       "selection": r"checked=0 mismatches=0 applied=(\d+)"}[name]
+            match = re.fullmatch(pattern, rest)
+            require(match, report)
+            values = [int(v) for v in match.groups()]
+        require(all(v > 0 if active else v == 0 for v in values), report)
+        if active:
+            if name == "selection":
+                require(values == [320], report)
+            if name == "loads":
+                require(values == [2116], report)
+            counts[name] = values
+    if mode == "profile":
+        sample = data["execution"]
+        require(0 <= sum(sample["top"].values()) <= sample["worldgen"] <= sample["samples"],
+                "Inconsistent execution sample counts")
+        stages = data["stages"]
+        require("pending=0 failed=0 skipped=0" in stages, stages)
+        for stage, count in (("initial_load", 2116), ("terrain", 100), ("full", 4),
+                             ("save_request", 2116), ("region_write", 2116)):
+            require(f"\n{stage} n={count} " in stages, stages)
+    return counts
+
+
+def check_round(rows):
+    require(sorted(row["mode"] for row in rows) == sorted(MODES), "Missing or duplicated comparison case")
+    reference = next(row for row in rows if row["mode"] == "fabric")
+    counts = {}
+    for row in rows:
+        mode = row["mode"]
+        counts[mode] = validate(mode, row)
+        for field in INVARIANTS:
+            require(row[field] == reference[field], f"{mode} differs from Fabric in {field}")
+    for name in SWITCHES:
+        require(counts[name][name] == counts["all"][name], f"Work count changed for {name}")
+
+
+def run(runtime, mode, timeout):
+    with tempfile.TemporaryDirectory(prefix="dust-compare-") as directory:
+        root = Path(directory)
+        mods = root / "mods"
+        shutil.copytree(runtime / "mods", mods)
+        shutil.copy2(runtime / "comparison.jar", mods)
+        if mode != "fabric":
+            shutil.copy2(runtime / "dust.jar", mods)
+        command = ["java", "-XX:ActiveProcessorCount=3", "-Xms512m", "-Xmx1536m",
+                   "-Dfabric-api.gametest", f"-Dfabric-api.gametest.report-file={root / 'results.xml'}",
+                   f"-Ddust.compare={mode}", "-cp", (runtime / "classpath.txt").read_text().strip(),
+                   "net.fabricmc.loader.impl.launch.knot.KnotServer", "nogui"]
+        log = root / "server.log"
+        start = time.monotonic()
+        try:
+            with log.open("w") as stream:
+                proc = subprocess.run(command, cwd=root, stdout=stream, stderr=subprocess.STDOUT, timeout=timeout)
+            require(proc.returncode == 0, f"{mode}: GameTestServer exited with status {proc.returncode}")
+            check_xml(root / "results.xml")
+            row = json.loads((root / "workload.json").read_text())
+            row.update(check_regions(root / "world/dimensions/ozcoden_dust_test/terrain_a/region"))
+            validate(mode, row)
+        except Exception:
+            print(log.read_text(errors="replace")[-18000:])
+            raise
+        print(f"{mode:10} process {time.monotonic() - start:.1f}s, through flush {row['throughFlushNs']/1e6:.1f} ms",
+              flush=True)
+        return row
+
+
+def summary(rounds):
+    lines = ["## Fabric workload", "",
+             "Every process completed four center readbacks, 2,645 region records including warm-up, and 256 measured batches.",
+             f"Median milliseconds across {len(rounds)} run(s) per mode. Each process generates four fresh centers.",
+             "Through flush includes all four requests, marker edits, unloads and the final save. Send covers 256 queue calls separately.",
+             "", "| Mode | Generation | Drain + flush | Through flush | CPU | GC | Send |",
+             "| --- | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    for mode in MODES:
+        rows = [row for group in rounds for row in group if row["mode"] == mode]
+        metrics = [statistics.median(sum(r["generationNs"]) for r in rows) / 1e6]
+        for field in ("drainNs", "throughFlushNs", "cpuNs", "gcMillis", "sendNs"):
+            metrics.append(statistics.median(r[field] for r in rows) / (1 if field == "gcMillis" else 1e6))
+        lines.append("| " + mode + " | " + " | ".join(f"{v:.2f}" for v in metrics) + " |")
+    lines.extend(["", "Correctness checks passed. No timing threshold. This test has no connected players.",
+                  "The selection-only case exercises its switch after the terrain interval.",
+                  "", "### Individual runs through flush (ms)", "",
+                  "| Round | " + " | ".join(MODES) + " |", "| --- |" + " ---: |" * len(MODES)])
+    for i, rows in enumerate(rounds, 1):
+        times = {r["mode"]: r["throughFlushNs"] / 1e6 for r in rows}
+        lines.append(f"| {i} | " + " | ".join(f"{times[m]:.2f}" for m in MODES) + " |")
+    lines.append("")
+    if len(rounds) < 2:
+        lines.append("This single pass checks coverage only. Repeat with reversed order to compare performance.")
+    return "\n".join(lines) + "\n"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--rounds", type=int, default=2, help="reverse order on alternate rounds")
+    parser.add_argument("--timeout", type=int, default=300, help="seconds per JVM including shutdown")
+    parser.add_argument("--profile", action="store_true", help="run a separate stage timing pass")
+    parser.add_argument("--output", type=Path, help="new directory for results")
+    args = parser.parse_args()
+    if args.rounds < 1 or args.timeout < 1:
+        parser.error("rounds and timeout must be positive")
+    runtime = BUILD / "runtime"
+    if not (runtime / "classpath.txt").is_file():
+        parser.error("run gradle -Pfabric :dust-fabric:prepareComparison first")
+    if args.output:
+        output = args.output
+        output.mkdir(parents=True)
+    else:
+        output = Path(tempfile.mkdtemp(prefix="results-", dir=BUILD))
+    print(f"Report directory: {output}", flush=True)
+    rounds = []
+    for index in range(args.rounds):
+        rows = []
+        for mode in order(index):
+            print(f"Round {index + 1} starting {mode}", flush=True)
+            row = run(runtime, mode, args.timeout)
+            (output / f"{index + 1:02}-{mode}.json").write_text(json.dumps(row, indent=2) + "\n")
+            rows.append(row)
+        check_round(rows)
+        if rounds:
+            require(all(rows[0][k] == rounds[0][0][k] for k in INVARIANTS),
+                    "Terrain differs across rounds")
+        rounds.append(rows)
+    if args.profile:
+        profile = run(runtime, "profile", args.timeout)
+        require(all(profile[k] == rounds[0][0][k] for k in INVARIANTS), "Profile changed terrain")
+        (output / "profile.json").write_text(json.dumps(profile, indent=2) + "\n")
+        print(profile["stages"])
+        print("Generation sample counts", json.dumps(profile["execution"]))
+    report = summary(rounds)
+    report += f"\nDust JAR SHA-256: `{hashlib.sha256((runtime / 'dust.jar').read_bytes()).hexdigest()}`\n"
+    (output / "summary.md").write_text(report)
+    print(report)
+    if "GITHUB_STEP_SUMMARY" in os.environ:
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as stream:
+            stream.write(report)
+
+
+if __name__ == "__main__":
+    main()

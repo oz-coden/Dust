@@ -47,6 +47,6 @@ with ZipFile(archive) as jar:
             continue
         if (not path.startswith("com/ozcoden/dust/") or not path.endswith(".class")
                 or any(test in path for test in ("ObserverTest", "SelectionTest", "SelectionChecks", "ChunkLoadTest", "BiomeTest", "NoiseTest"))
-                or "/benchmark/" in path or "/optimization/" in path or "/testmixin/" in path):
+                or any(f"/{folder}/" in path for folder in ("benchmark", "comparison", "optimization", "testmixin"))):
             raise SystemExit(f"Unexpected archive entry: {path}")
 print(f"Verified {len(tests)} game tests and {archive}")

@@ -20,6 +20,7 @@ The scheduler still runs only in simulation. Performance on Raspberry Pi and com
 A steady tick rate means little if terrain never arrives. We measure tick delays alongside time to usable terrain, completed work, fairness and pending saves. Saving fewer bytes only counts if the same data survives a restart.
 
 - [Design and configuration](docs/design.md) covers the module boundaries, scheduling rules and operator controls.
+- [Fabric workload comparison](docs/comparison.md) runs seven isolated configurations, checks saved terrain and reports generation, queue and flush times.
 - [Benchmark protocol](docs/benchmarks.md) defines comparisons, failure conditions and provisional targets.
 
 ## Run the simulation
