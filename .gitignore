@@ -1,0 +1,22 @@
+# Gradle, Java and Fabric Loom
+.gradle/
+build/
+out/
+*.class
+run/
+runClient/
+runServer/
+
+# Local tools and configuration
+.idea/
+*.iml
+.DS_Store
+.env
+.env.local
+
+# Local benchmark data and server state
+/bench-runs/
+/server-local/
+*.jfr
+*.hprof
+hs_err_pid*.log
