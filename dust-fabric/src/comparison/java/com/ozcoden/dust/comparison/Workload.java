@@ -15,6 +15,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
@@ -83,7 +84,7 @@ public final class Workload {
         }
         var source = level.getChunkSource();
         Terrain.generate(level, new ChunkPos(-120, 450));
-        source.save(true);
+        drain(source);
         if (dust) run(test, "reset");
         if ("profile".equals(mode)) run(test, "timings start");
 
@@ -113,13 +114,13 @@ public final class Workload {
             Terrain.mark(chunk);
         }
         long flush = System.nanoTime();
-        source.save(true);
+        drain(source);
         long end = System.nanoTime();
         cpu = os.getProcessCpuTime() - cpu;
         gc = gcMillis() - gc;
         long after = writtenBytes();
         result.put("generationNs", generation);
-        result.put("flushNs", end - flush);
+        result.put("drainNs", end - flush);
         result.put("throughFlushNs", end - start);
         result.put("cpuNs", cpu);
         result.put("gcMillis", gc);
@@ -144,6 +145,26 @@ public final class Workload {
         }
         result.put("counters", counters);
         Files.writeString(Path.of("workload.json"), new Gson().toJson(result));
+    }
+
+    // A save alone can leave partially generated neighbors queued until shutdown.
+    // Advance only the disposable dimension's chunk manager until temporary tickets
+    // expire, then synchronize the region worker before stopping the clock.
+    private static void drain(ServerChunkCache source) {
+        long start = System.nanoTime();
+        do {
+            source.tick(() -> true, false);
+            for (int i = 0; i < 1024 && source.pollTask(); i++) {
+                // The chunk executor also processes completed worker callbacks.
+            }
+            if (System.nanoTime() - start > 120_000_000_000L) {
+                throw new AssertionError("Chunk drain timed out with " + source.getLoadedChunksCount() + " loaded");
+            }
+        } while (source.chunkMap.hasWork() || source.getPendingTasksCount() > 0);
+        source.save(true);
+        if (source.getLoadedChunksCount() != 0 || source.chunkMap.hasWork() || source.getPendingTasksCount() != 0) {
+            throw new AssertionError("Unfinished chunk work after flush");
+        }
     }
 
     private static long gcMillis() {

@@ -16,7 +16,9 @@ import xml.etree.ElementTree as ET
 BUILD = Path(__file__).resolve().parents[1] / "dust-fabric/build/comparison"
 SWITCHES = ("noise", "biomes", "loads", "selection")
 MODES = ("fabric", "off", *SWITCHES, "all")
-ROUTE = ("-63,349", "-6,248", "51,147", "108,46")
+CENTERS = ((-120, 450), (-63, 349), (-6, 248), (51, 147), (108, 46))
+ROUTE = tuple(f"{x},{z}" for x, z in CENTERS[1:])
+EXPECTED = {(x + i, z + j) for x, z in CENTERS for i in range(-11, 12) for j in range(-11, 12)}
 TEST = "ozcoden_dust_compare:workload_compare"
 
 
@@ -40,14 +42,46 @@ def check_xml(path):
                 f"Unsuccessful test {case.attrib}")
 
 
+def check_regions(folder):
+    """Check the location table in each closed region. Count the warm-up neighborhood too."""
+    seen = set()
+    payload = 0
+    for path in folder.glob("r.*.*.mca"):
+        _, rx, rz, _ = path.name.split(".")
+        size = path.stat().st_size
+        with path.open("rb") as stream:
+            table = stream.read(4096)
+            require(len(table) == 4096, f"Truncated region {path.name}")
+            used = {0, 1}
+            for i in range(1024):
+                entry = int.from_bytes(table[4*i:4*i+4], "big")
+                if not entry:
+                    continue
+                start, sectors = divmod(entry, 256)
+                span = range(start, start + sectors)
+                require(sectors and used.isdisjoint(span) and (start + sectors) * 4096 <= size,
+                        f"Invalid location {path.name} at {i}")
+                used.update(span)
+                stream.seek(start * 4096)
+                length = int.from_bytes(stream.read(4), "big")
+                require(1 < length <= sectors * 4096 - 4, f"Invalid length {path.name} at {i}")
+                payload += length
+                pos = (int(rx) * 32 + i % 32, int(rz) * 32 + i // 32)
+                require(pos not in seen, f"Duplicate region record {pos}")
+                seen.add(pos)
+    require(seen == EXPECTED, f"Missing {len(EXPECTED - seen)} or extra {len(seen - EXPECTED)} terrain records")
+    return {"records": len(seen), "recordBytes": payload}
+
+
 def validate(mode, data):
     require(data["mode"] == mode and data["dust"] is (mode != "fabric"), f"Wrong setup for {mode}")
+    require(data["records"] == len(EXPECTED) and data["recordBytes"] > 0, "Incomplete region files")
     require(tuple(data["terrain"]) == ROUTE and data["readbacks"] == len(ROUTE), "Incomplete route")
     require(all(re.fullmatch("[0-9a-f]{64}", h) for h in data["terrain"].values()), "Invalid terrain digest")
     require(len(data["originals"]) == len(ROUTE), "Missing original marker states")
     durations = data["generationNs"]
     require(len(durations) == len(ROUTE) and all(n > 0 for n in durations), "Missing generation times")
-    require(data["throughFlushNs"] >= sum(durations) + data["flushNs"] and data["flushNs"] > 0, "Invalid flush")
+    require(data["throughFlushNs"] >= sum(durations) + data["drainNs"] and data["drainNs"] > 0, "Invalid flush")
     require(data["batches"] == 256 and data["sendNs"] > 0, "Incomplete sender workload")
     require(set(data["counters"]) == (set() if mode == "fabric" else set(SWITCHES)), "Missing controls")
     counts = {}
@@ -101,19 +135,21 @@ def run(runtime, mode, timeout):
         if mode != "fabric":
             shutil.copy2(runtime / "dust.jar", mods)
         command = ["java", "-XX:ActiveProcessorCount=3", "-Xms512m", "-Xmx1536m",
-                   "-Dfabric-api.gametest", "-Dfabric-api.gametest.report-file=results.xml",
+                   "-Dfabric-api.gametest", f"-Dfabric-api.gametest.report-file={root / 'results.xml'}",
                    f"-Ddust.compare={mode}", "-cp", (runtime / "classpath.txt").read_text().strip(),
                    "net.fabricmc.loader.impl.launch.knot.KnotServer", "nogui"]
         log = root / "server.log"
         start = time.monotonic()
         try:
             with log.open("w") as stream:
-                subprocess.run(command, cwd=root, stdout=stream, stderr=subprocess.STDOUT, timeout=timeout, check=True)
+                proc = subprocess.run(command, cwd=root, stdout=stream, stderr=subprocess.STDOUT, timeout=timeout)
+            require(proc.returncode == 0, f"{mode}: GameTestServer exited with status {proc.returncode}")
             check_xml(root / "results.xml")
             row = json.loads((root / "workload.json").read_text())
+            row.update(check_regions(root / "world/dimensions/ozcoden_dust_test/terrain_a/region"))
             validate(mode, row)
         except Exception:
-            print(log.read_text(errors="replace")[-6000:])
+            print(log.read_text(errors="replace")[-18000:])
             raise
         print(f"{mode:10} process {time.monotonic() - start:.1f}s, through flush {row['throughFlushNs']/1e6:.1f} ms",
               flush=True)
@@ -123,13 +159,13 @@ def run(runtime, mode, timeout):
 def summary(rounds):
     lines = ["## Fabric workload", "",
              f"Median milliseconds across {len(rounds)} run(s) per mode. Each process generates four fresh centers.",
-             "Through flush includes all four requests, marker edits and the final save. Send covers 256 queue calls separately.",
-             "", "| Mode | Generation | Flush | Through flush | CPU | GC | Send |",
+             "Through flush includes all four requests, marker edits, unloads and the final save. Send covers 256 queue calls separately.",
+             "", "| Mode | Generation | Drain + flush | Through flush | CPU | GC | Send |",
              "| --- | ---: | ---: | ---: | ---: | ---: | ---: |"]
     for mode in MODES:
         rows = [row for group in rounds for row in group if row["mode"] == mode]
         metrics = [statistics.median(sum(r["generationNs"]) for r in rows) / 1e6]
-        for field in ("flushNs", "throughFlushNs", "cpuNs", "gcMillis", "sendNs"):
+        for field in ("drainNs", "throughFlushNs", "cpuNs", "gcMillis", "sendNs"):
             metrics.append(statistics.median(r[field] for r in rows) / (1 if field == "gcMillis" else 1e6))
         lines.append("| " + mode + " | " + " | ".join(f"{v:.2f}" for v in metrics) + " |")
     lines.extend(["", "Correctness checks passed. No timing threshold. This test has no connected players."])

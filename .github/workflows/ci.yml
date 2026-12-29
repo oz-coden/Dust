@@ -32,21 +32,21 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '9.9.4'
+      - run: python3 -B scripts/test_compare_fabric.py
       - run: gradle --no-daemon -Pfabric :dust-fabric:build :dust-fabric:prepareComparison :dust-fabric:checkSelection --args=measure
       - name: Check GameTest execution and server JAR contents
         run: python3 scripts/check_fabric.py
-      - uses: actions/upload-artifact@v6
-        with:
-          name: dust-fabric-observer
-          path: dust-fabric/build/libs/dust-*.jar
-          if-no-files-found: error
-          retention-days: 7
-
       - name: Compare fresh GameTest processes and verify saved terrain
         run: python3 scripts/compare_fabric.py --rounds 1 --profile --output dust-fabric/build/comparison/report
       - uses: actions/upload-artifact@v6
         with:
           name: dust-fabric-comparison
           path: dust-fabric/build/comparison/report/
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v6
+        with:
+          name: dust-fabric-observer
+          path: dust-fabric/build/libs/dust-*.jar
           if-no-files-found: error
           retention-days: 7
