@@ -2,9 +2,9 @@
 
 [Server preview / サーバー試作版](fabric.md) · [Gameplay protocol / 実プレイ試験](benchmarks.md)
 
-Use this test to check whether the same work finishes with the same terrain across nine configurations. No players connect. It measures a scripted burst of new terrain, the work remaining at the end, and an isolated send queue. Player latency, sustained TPS, crash recovery and Raspberry Pi performance require separate tests.
+Use this test to check whether the same work finishes with the same terrain across ten configurations. No players connect. It measures a scripted burst of new terrain, the work remaining at the end, and an isolated send queue. Player latency, sustained TPS, crash recovery and Raspberry Pi performance require separate tests.
 
-同じ地形を生成して保存するまでの仕事量と結果を 9 構成で比較する。プレイヤー接続なしで、未生成地形の一括要求、残った仕事の完了、独立した送信待ち行列を測る。操作の遅延、継続的な TPS、障害復旧、Raspberry Pi での性能は別途実測する。
+同じ地形を生成して保存するまでの仕事量と結果を 10 構成で比較する。プレイヤー接続なしで、未生成地形の一括要求、残った仕事の完了、独立した送信待ち行列を測る。操作の遅延、継続的な TPS、障害復旧、Raspberry Pi での性能は別途実測する。
 
 ## Run / 実行方法
 
@@ -25,9 +25,13 @@ The default two rounds reverse the order. Subsequent pairs rotate the first case
 | Case / 構成 | Enabled / 有効な機能 |
 | --- | --- |
 | `fabric` | Fabric API and the comparison fixture only. Dust must be absent. / Fabric API と比較用 Mod のみ。Dust の混入は失敗。 |
-| `off` | Packaged Dust with all six switches off. / 配布用 JAR を読み込み、全機能をオフ。 |
-| `noise`, `biomes`, `loads`, `selection`, `palettes`, `blend` | One switch per process. / 各機能を 1 つずつオン。 |
-| `all` | All six switches on. / 6 機能すべてオン。 |
+| `off` | Packaged Dust with all seven switches off. / 配布用 JAR を読み込み、全機能をオフ。 |
+| `noise`, `biomes`, `loads`, `selection`, `palettes`, `blend`, `ranges` | One switch per process. / 各機能を 1 つずつオン。 |
+| `all` | All seven switches on. / 7 機能すべてオン。 |
+
+The [range experiment](ranges.md) must handle 3×3 requests. Its 3×3 and 5×5 counts must match those in the combined run, with no fallbacks. A run without a 5×5 request gives no coverage of that path.
+
+[周辺チャンクの集約](ranges.md)では 3×3 の処理実績を必須とする。3×3・5×5 の件数が全オンと一致し、元の処理に戻った件数がゼロであることを確認する。5×5 の要求がない回では、その経路の実行は確認できない。
 
 With structures enabled, the blend-only and combined modes must cover the same eligible volumes and remove the same number of candidates. With structures disabled both counters must stay at zero.
 

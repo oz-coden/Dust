@@ -26,7 +26,7 @@ import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 
 /** Loaded in a separate GameTestServer for each case, including the no-Dust control. */
 public final class Workload {
-    private static final List<String> SWITCHES = List.of("noise", "biomes", "loads", "selection", "palettes", "blend");
+    private static final List<String> SWITCHES = List.of("noise", "biomes", "loads", "selection", "palettes", "blend", "ranges");
 
     private static final class Sink implements CommandSource {
         String reply = "";

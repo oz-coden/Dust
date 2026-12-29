@@ -15,7 +15,7 @@ import xml.etree.ElementTree as ET
 
 BUILD = Path(__file__).resolve().parents[1] / "dust-fabric/build/comparison"
 DIMENSION = Path("world/dimensions/ozcoden_dust_test/terrain_a")
-SWITCHES = ("noise", "biomes", "loads", "selection", "palettes", "blend")
+SWITCHES = ("noise", "biomes", "loads", "selection", "palettes", "blend", "ranges")
 MODES = ("fabric", "off", *SWITCHES, "all")
 CENTERS = ((-120, 450), (-63, 349), (-6, 248), (51, 147), (108, 46))
 ROUTE = tuple(f"{x},{z}" for x, z in CENTERS[1:])
@@ -99,6 +99,16 @@ def validate(mode, data):
         prefix = f"Dust | {name} {state} | "
         require(report.startswith(prefix), report)
         rest = report[len(prefix):]
+        if name == "ranges":
+            match = re.fullmatch(r"grid3=(\d+) grid5=(\d+) fallback=0", rest)
+            require(match is not None, report)
+            small, large = map(int, match.groups())
+            if active:
+                require(small > 0, report)
+                counts[name] = [small, large]
+            else:
+                require(small == large == 0, report)
+            continue
         if name == "blend":
             match = re.fullmatch(r"volumes=(\d+) skipped=(\d+) mismatches=0", rest)
             require(match is not None, report)

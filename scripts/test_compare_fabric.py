@@ -18,6 +18,7 @@ def sample(mode):
             load = 2116 if on else 0
             stage = f"empty={load} inline={load} forwarded=0"
             fields = {
+                "ranges": f"grid3={4 if on else 0} grid5=0 fallback=0",
                 "blend": "volumes=0 skipped=0 mismatches=0",
                 "noise": f"plain={count} smeared={count} mismatches=0",
                 "biomes": f"cells={count} blocks={count} mismatches=0",
@@ -77,6 +78,17 @@ class ComparisonTests(unittest.TestCase):
         row["counters"]["palettes"] = "Dust | palettes on | checked=0 reused=88319 mismatches=0"
         with self.assertRaises(ValueError):
             compare.validate("palettes", row)
+
+    def test_ranges_require_matching_group_counts_and_original_fallback(self):
+        compare.check_round(self.rows)
+        for bad in ("grid3=0 grid5=0 fallback=0", "grid3=4 grid5=1 fallback=0", "grid3=4 grid5=0 fallback=1"):
+            self.rows[-1]["counters"]["ranges"] = "Dust | ranges on | " + bad
+            with self.assertRaises(ValueError):
+                compare.check_round(self.rows)
+        row = sample("off")
+        row["counters"]["ranges"] = "Dust | ranges off | grid3=1 grid5=0 fallback=0"
+        with self.assertRaises(ValueError):
+            compare.validate("off", row)
 
     def test_blend_requires_matching_work_on_natural_terrain(self):
         for row in self.rows:

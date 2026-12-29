@@ -28,6 +28,21 @@ During a capture Dust also samples the server thread at Fabric's start and end e
 
 `#` は計測した Tick の通し番号。単位はミリ秒。`tick` と `gap` の `cpu` はサーバースレッドの CPU 時間、`gc` は JVM 全体の GC 累積時間の差。取得できない値や逆行した値は `n/a` になる。GC は処理と重なる場合や遅れて計上される場合がある。停止の確認には GC ログも使う。Dust は CPU 計測の有効化、JVM 設定の変更、スタックの記録を行わない。
 
+### Server chunk work / サーバースレッド上のチャンク処理
+
+When work is observed, `server chunks` shows totals for the capture, including the partial intervals at both ends. The `tick` and `gap` rows show work **inside their own longest interval**. The counters describe the server thread only.
+
+対象の処理があるとき、`server chunks` は計測開始・終了時の不完全な区間も含めた合計を示す。`tick` と `gap` にはそれぞれ最長だった区間内の値を示す。集計対象はサーバースレッドのみ。
+
+| Fields / 項目 | Meaning / 読み方 |
+| --- | --- |
+| `batches`, `holders`, `holderMs` | Nonempty update batches, sum of their initial set sizes and elapsed time across both passes over each set, including callbacks. A holder can occur in several batches. / 空でない更新の回数、各回開始時の対象チャンク数の合計、各集合を 2 回走査する時間の合計。コールバックを含み、同じチャンクが複数回登場することがある。 |
+| `submits`, `submitMs` | Calls to `ChunkMap.runGenerationTask` and time inside those calls. Work running later on workers is outside this measurement. / 生成タスクの投入回数と呼び出しにかかった時間。投入後のワーカー側の実行時間は含まない。 |
+
+Each timer counts nested calls of the same kind once for elapsed time. Different timers can overlap each other and GC. Empty queue checks do not start either timer.
+
+同種の呼び出しが入れ子になった場合、経過時間は一度だけ数える。異なる種類の計測時間や GC とは重なり得る。空のキューの確認だけでは計時を開始しない。
+
 ## Chunk stages / チャンクの処理段階
 
 Each row shows successful observations (`n`), the mean and maximum over the capture, and nearest-rank p95 over its latest 512 successes. Times are wall-clock milliseconds. Small samples can put p95 at the maximum. Rows can overlap across threads and nest inside one another. Adding them double-counts time.
