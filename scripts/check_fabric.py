@@ -8,7 +8,7 @@ from zipfile import ZipFile
 build = Path("dust-fabric/build")
 report = ET.parse(build / "run/gameTest/reports/dust-tests.xml")
 tests = list(report.iter("testcase"))
-if not any(case.get("name") == "ozcoden_dust_test:observer_test_observe" for case in tests):
+if not any(case.get("name") == "oz_coden_dust_test:observer_test_observe" for case in tests):
     raise SystemExit("Missing Dust observer test")
 for case in tests:
     if any(case.find(tag) is not None for tag in ("failure", "error", "skipped")):
@@ -17,28 +17,31 @@ for case in tests:
 archive, = (build / "libs").glob("dust-*.jar")
 with ZipFile(archive) as jar:
     metadata = json.loads(jar.read("fabric.mod.json"))
-    if metadata["id"] != "ozcoden_dust" or metadata["environment"] != "server":
+    if metadata["id"] != "oz_coden_dust" or metadata["environment"] != "server":
         raise SystemExit("Unexpected mod identity or environment")
+    if metadata.get("entrypoints") != {"server": ["com.oz_coden.dust.fabric.DustServer"]}:
+        raise SystemExit("Unexpected server entrypoint")
     if archive.name != f"dust-{metadata['version']}.jar":
         raise SystemExit("JAR and mod versions differ")
-    config = "ozcoden_dust.mixins.json"
+    config = "oz_coden_dust.mixins.json"
     if metadata.get("mixins") != [config]:
         raise SystemExit("Missing mixin configuration")
     mixins = json.loads(jar.read(config))
     hooks = {"RegionStorageMixin", "RegionWriteMixin", "ChunkStepMixin", "SaveRequestMixin", "SaveDataMixin",
              "ChunkSelectionMixin", "ChunkLoadMixin", "BiomeUpscaleMixin", "SmearAccess", "NoiseMixin", "BlendMixin",
-             "HolderTimingMixin", "SubmitTimingMixin", "RangeMixin", "PathMixin", "WalkMixin"}
-    if (mixins["package"] != "com.ozcoden.dust.fabric.mixin"
+             "HolderTimingMixin", "SubmitTimingMixin", "RangeMixin", "PathMixin", "WalkMixin",
+             "NavigationScanMixin", "MobAiMixin", "AttributeReadMixin", "AttributeValueMixin"}
+    if (mixins["package"] != "com.oz_coden.dust.fabric.mixin"
             or set(mixins["server"]) != hooks):
         raise SystemExit("Unexpected server hooks")
     for hook in hooks:
-        jar.getinfo(f"com/ozcoden/dust/fabric/mixin/{hook}.class")
+        jar.getinfo(f"com/oz_coden/dust/fabric/mixin/{hook}.class")
     for name in ("fabric/DustServer", "fabric/ChunkObserver", "fabric/ChunkProfile", "fabric/ChunkSelection",
                  "fabric/ChunkLoads", "fabric/BiomeUpscale", "fabric/TerrainNoise", "fabric/NoiseColumns", "fabric/SavePalettes",
-                 "fabric/MobTrial", "fabric/MobPaths", "fabric/WalkColumns", "fabric/ChunkRanges",
+                 "fabric/EntityProfile", "fabric/MobTrial", "fabric/MobPaths", "fabric/WalkColumns", "fabric/ChunkRanges",
                  "fabric/BlendTiles", "fabric/StructureBlend", "fabric/TickProbe", "monitor/TickPhases", "monitor/TickWindow", "monitor/ChunkTimings", "monitor/ChunkActivity", "core/TickBudget"):
-        jar.getinfo(f"com/ozcoden/dust/{name}.class")
-    policies = {f"com/ozcoden/dust/optimization/{name}.class"
+        jar.getinfo(f"com/oz_coden/dust/{name}.class")
+    policies = {f"com/oz_coden/dust/optimization/{name}.class"
                 for name in ("CandidateFilter", "EmptyChunkDispatch", "BiomeCell", "RangeResults")}
     for policy in policies:
         jar.getinfo(policy)
@@ -47,8 +50,8 @@ with ZipFile(archive) as jar:
             continue
         if path in ("fabric.mod.json", config) or path in policies:
             continue
-        if (not path.startswith("com/ozcoden/dust/") or not path.endswith(".class")
-                or any(test in path for test in ("ObserverTest", "SelectionTest", "SelectionChecks", "ChunkLoadTest", "BiomeTest", "NoiseTest", "PaletteTest", "BlendTest", "RangeTest", "SpawnTest", "SpawnBatch", "SpawnMixin", "MobPathTest", "WalkTest"))
+        if (not path.startswith("com/oz_coden/dust/") or not path.endswith(".class")
+                or any(test in path for test in ("ObserverTest", "SelectionTest", "SelectionChecks", "ChunkLoadTest", "BiomeTest", "NoiseTest", "PaletteTest", "BlendTest", "RangeTest", "SpawnTest", "SpawnBatch", "SpawnMixin", "MobPathTest", "WalkTest", "EntityTest"))
                 or any(f"/{folder}/" in path for folder in ("benchmark", "comparison", "optimization", "testmixin"))):
             raise SystemExit(f"Unexpected archive entry: {path}")
 print(f"Verified {len(tests)} game tests and {archive}")

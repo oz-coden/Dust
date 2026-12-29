@@ -1,9 +1,0 @@
-{
-  "required": true,
-  "package": "com.ozcoden.dust.fabric.testmixin",
-  "compatibilityLevel": "JAVA_25",
-  "server": ["TerrainMixin", "BiomeCaptureMixin", "NoiseCaptureMixin", "PathAccess", "SpawnMixin"],
-  "injectors": {
-    "defaultRequire": 1
-  }
-}

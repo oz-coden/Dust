@@ -17,7 +17,7 @@ dependencies {
 fabricApi {
     configureTests {
         createSourceSet.set(true)
-        modId.set("ozcoden_dust_test")
+        modId.set("oz_coden_dust_test")
         enableClientGameTests.set(false)
     }
 }
@@ -25,10 +25,10 @@ fabricApi {
 tasks.jar {
     archiveBaseName.set("dust")
     from(project(":dust-optimization").extensions.getByType<SourceSetContainer>()["main"].output) {
-        include("com/ozcoden/dust/optimization/CandidateFilter.class")
-        include("com/ozcoden/dust/optimization/EmptyChunkDispatch.class")
-        include("com/ozcoden/dust/optimization/BiomeCell.class")
-        include("com/ozcoden/dust/optimization/RangeResults.class")
+        include("com/oz_coden/dust/optimization/CandidateFilter.class")
+        include("com/oz_coden/dust/optimization/EmptyChunkDispatch.class")
+        include("com/oz_coden/dust/optimization/BiomeCell.class")
+        include("com/oz_coden/dust/optimization/RangeResults.class")
     }
     for (module in listOf(":dust-core", ":dust-monitor")) {
         from(project(module).extensions.getByType<SourceSetContainer>()["main"].output)
@@ -41,7 +41,7 @@ loom.runs.named("gameTest") {
 
 val selectionCheck = tasks.register<JavaExec>("checkSelection") {
     classpath = sourceSets["gametest"].runtimeClasspath
-    mainClass.set("com.ozcoden.dust.fabric.SelectionChecks")
+    mainClass.set("com.oz_coden.dust.fabric.SelectionChecks")
     maxHeapSize = "384m"
 }
 
@@ -50,7 +50,7 @@ tasks.named("check") { dependsOn(selectionCheck) }
 // Only the dimension fixture is shared. The comparison mod must run without Dust.
 val comparison = sourceSets.create("comparison") {
     java.srcDir("src/gametest/java")
-    java.include("com/ozcoden/dust/comparison/**", "com/ozcoden/dust/fabric/testmixin/TerrainMixin.java")
+    java.include("com/oz_coden/dust/comparison/**", "com/oz_coden/dust/fabric/testmixin/TerrainMixin.java")
     compileClasspath = sourceSets["main"].compileClasspath
 }
 

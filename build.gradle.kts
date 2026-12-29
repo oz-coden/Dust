@@ -4,8 +4,8 @@ val compilerVersion = if (providers.gradleProperty("fabric").isPresent) 25 else 
 
 subprojects {
     apply(plugin = "java-library")
-    group = "com.ozcoden.dust"
-    version = "0.1.0-alpha.12"
+    group = "com.oz_coden.dust"
+    version = "0.1.0-alpha.13"
     extensions.configure<JavaPluginExtension> {
         toolchain.languageVersion.set(JavaLanguageVersion.of(compilerVersion))
     }
@@ -34,12 +34,12 @@ project(":dust-benchmark") {
     }
     val verify = tasks.register<JavaExec>("verifyScheduler") {
         classpath = checks.runtimeClasspath
-        mainClass.set("com.ozcoden.dust.benchmark.Checks")
+        mainClass.set("com.oz_coden.dust.benchmark.Checks")
     }
     tasks.named("test") { dependsOn(verify) }
     tasks.register<JavaExec>("simulate") {
         classpath = sources["main"].runtimeClasspath
-        mainClass.set("com.ozcoden.dust.benchmark.Replay")
+        mainClass.set("com.oz_coden.dust.benchmark.Replay")
     }
 }
 
