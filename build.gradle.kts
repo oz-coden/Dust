@@ -20,11 +20,15 @@ project(":dust-optimization") {
 project(":dust-benchmark") {
     dependencies.add("implementation", project(":dust-optimization"))
     val sources = extensions.getByType<SourceSetContainer>()
+    val checks = sources.create("checks") {
+        compileClasspath += sources["main"].runtimeClasspath
+        runtimeClasspath += sources["main"].runtimeClasspath
+    }
     val verify = tasks.register<JavaExec>("verifyScheduler") {
-        classpath = sources["test"].runtimeClasspath
+        classpath = checks.runtimeClasspath
         mainClass.set("com.ozcoden.dust.benchmark.Checks")
     }
-    tasks.named("check") { dependsOn(verify) }
+    tasks.named("test") { dependsOn(verify) }
     tasks.register<JavaExec>("simulate") {
         classpath = sources["main"].runtimeClasspath
         mainClass.set("com.ozcoden.dust.benchmark.Replay")

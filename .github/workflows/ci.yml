@@ -1,7 +1,7 @@
 name: Scheduler
 on:
   push:
-    branches: [main, 'feat/**']
+    branches: [main]
   pull_request:
     branches: [main]
 permissions:
@@ -19,4 +19,4 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.14.3'
-      - run: gradle --no-daemon build :dust-benchmark:simulate
+      - run: gradle --no-daemon --warning-mode fail build :dust-benchmark:simulate
