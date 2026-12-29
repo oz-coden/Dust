@@ -49,7 +49,10 @@ final class WalkTest {
                 for (int z = -4; z <= 4; z++) {
                     boolean wall = layout.equals("blocked") || (layout.equals("detour") && Math.abs(z - gap) > 1);
                     for (int h = 0; h < 4; h++) {
-                        level.setBlock(origin.offset(x, h, z), wall ? stone : Blocks.AIR.defaultBlockState(), 2);
+                        var pos = origin.offset(x, h, z);
+                        level.setBlock(pos, wall ? stone : Blocks.AIR.defaultBlockState(), 2);
+                        // The test edits all three layouts synchronously, including outside the ticking area.
+                        level.getPathTypeCache().invalidate(pos);
                     }
                 }
             }
@@ -57,7 +60,12 @@ final class WalkTest {
                 for (var goals : Set.of(target, Set.of(origin.offset(18, 0, -1), origin.offset(32, 0, 1)))) {
                     command.apply("walk off");
                     var reference = finder.findPath(region, mob, goals, 110, 0, 1);
-                    test.assertTrue(reference != null && reference.canReach() != layout.equals("blocked"), layout);
+                    test.assertTrue(reference != null && reference.canReach() != layout.equals("blocked"),
+                            layout + " " + mob.getType() + " " + goals);
+                    if (layout.equals("detour")) checkGaps(reference, origin);
+                    if (layout.equals("blocked")) {
+                        test.assertTrue(reference.getEndNode().x < origin.getX() + 7, "Crossed a solid wall");
+                    }
                     for (String mode : new String[]{"verify", "on"}) {
                         command.apply("walk " + mode);
                         var path = finder.findPath(region, mob, goals, 110, 0, 1);
@@ -84,6 +92,18 @@ final class WalkTest {
         }
         types(test, region, cow, command);
         command.apply("walk off");
+    }
+
+    private static void checkGaps(Path path, BlockPos origin) {
+        for (int x = 7; x < path.getTarget().getX() - origin.getX(); x += 16) {
+            int gap = x % 32 == 7 ? 3 : -3;
+            boolean crossed = false;
+            for (int i = 0; i < path.getNodeCount(); i++) {
+                var node = path.getNode(i);
+                if (node.x == origin.getX() + x && Math.abs(node.z - origin.getZ() - gap) <= 1) crossed = true;
+            }
+            if (!crossed) throw new AssertionError("Missed opening at " + x);
+        }
     }
 
     private static void same(Path expected, Path actual) {

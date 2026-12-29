@@ -23,13 +23,13 @@ On a cache miss, Minecraft normally collects cell types into a set. When the sta
 
 Minecraft は未判定の位置で、Mob が占めるマスの種類を集合に集める。標準の `WalkNodeEvaluator` が底面 1×1、高さ 1〜2 マスを調べる場合、Dust は種類を直接比較して足元の判定を再利用する。列挙順、柵と通れないレールの優先順位、負のコスト、同点、足元が空いているときの例外を維持する。キャッシュとその破棄は Minecraft が管理し、Dust は次の呼び出しに判定結果を持ち越さない。
 
-Open doors, closed wooden doors and rails require extra checks. Dust delegates these columns and counts them in `fallback`. Other sizes, subclasses and coordinates that cannot round-trip through the packed key bypass the experiment entirely. Mods changing path costs, terrain queries or Minecraft's reducer may invalidate the shortcut. Leave it off with such mods. The checks cover Minecraft's standard behavior.
+Open doors, closed wooden doors and rails require extra checks. Dust delegates these columns and counts them in `fallback`. Other sizes and subclasses bypass the experiment. The adapter redirects one call in the 26.4.1 cache miss handler. A conflicting redirect from another mod can prevent startup even with this switch off. Mods changing path costs, terrain queries or Minecraft's reducer may invalidate the shortcut. Leave it off with such mods. The checks cover Minecraft's standard behavior.
 
-開いたドア、閉じた木のドア、レールがあれば列全体を元の処理に任せ、`fallback` に数える。対象外の大きさ、派生クラス、圧縮キーから復元できない座標は集計対象外。通行コストや地形の取得、列の判定を書き換える Mod との併用では無効のまま使う。検証対象は Minecraft 標準の挙動。
+開いたドア、閉じた木のドア、レールがあれば列全体を元の処理に任せ、`fallback` に数える。対象外の大きさと派生クラスは集計対象外。26.4.1 のキャッシュにない位置を処理するメソッドで、1 か所の呼び出しを差し替える。他の Mod が同じ呼び出しを差し替えると、無効時でも起動時に競合し得る。通行コストや地形の取得、列の判定を書き換える Mod との併用では無効のまま使う。検証対象は Minecraft 標準の挙動。
 
-The GameTest checks every ordered pair of cell types for a cow with four door settings. It also compares pig and cow searches with one and two targets on open, obstructed and blocked routes, including combined use with `paths`. A forced discrepancy checks automatic shutdown. `Dust walk mob=` lines measure 16 whole 40-block searches per sample with `paths` off. Each layout uses six warm-up pairs followed by eight measured pairs in alternating order. Route comparisons run outside the timer.
+The GameTest checks every ordered pair of cell types for a cow with four door settings. It also compares pig and cow searches with one and two targets on open, obstructed and blocked routes, including combined use with `paths`. When switching layouts within one tick, the test invalidates the changed cells in the level cache and checks every required opening. A forced discrepancy checks automatic shutdown. `Dust walk mob=` lines measure 16 whole 40-block searches per sample with `paths` off. Each layout uses six warm-up pairs followed by eight measured pairs in alternating order. Route comparisons run outside the timer.
 
-GameTest ではウシを使い、上下の全組み合わせをドアの設定 4 通りで検査する。ブタとウシが 1 または 2 地点を目標に直進・迂回・行き止まりの経路を探索し、`paths` との同時使用も照合する。意図的に不一致を起こして自動停止も確かめる。`Dust walk mob=` のログは `paths` を無効にし、40 ブロック先までの探索全体を 16 回ずつ測る。条件ごとに順番を交互に入れ替え、6 組予熱してから 8 組計測する。経路の照合時間は含まない。
+GameTest ではウシを使い、上下の全組み合わせをドアの設定 4 通りで検査する。ブタとウシが 1 または 2 地点を目標に直進・迂回・行き止まりの経路を探索し、`paths` との同時使用も照合する。試験中は同じ Tick 内で壁を作り替えるため、変更したマスのキャッシュを試験側で無効にし、迂回経路が各開口部を通ることも確かめる。意図的に不一致を起こして自動停止も確かめる。`Dust walk mob=` のログは `paths` を無効にし、40 ブロック先までの探索全体を 16 回ずつ測る。条件ごとに順番を交互に入れ替え、6 組予熱してから 8 組計測する。経路の照合時間は含まない。
 
 ## Paths / 経路復元
 
