@@ -1,0 +1,57 @@
+# Chunk timings / チャンク処理の詳細計測
+
+[Server setup / 導入](fabric.md) · [Benchmark protocol / 性能検証](benchmarks.md)
+
+## Capture one activity / 操作を一つずつ測る
+
+On a test world, let startup work settle. Run `/dust timings start`, explore new terrain, and run `/dust timings stop`. Repeat on a previously saved route after its chunks have unloaded. Keep the server, route, view distance and player count fixed. Record the elapsed time to usable terrain separately.
+
+テスト用ワールドで起動直後の処理が落ち着いたら、`/dust timings start` を実行する。未生成の地形を探索して `/dust timings stop` で終了する。保存済みの同じ経路でもアンロード後に試し、サーバー・経路・描画距離・人数を揃える。地形が実際に利用可能になるまでの時間は別途記録する。
+
+- `/dust timings` shows the current or frozen report. Only administrators and the console have access. / 計測中または停止後の結果を表示。管理者とコンソールが対象。
+- `start` opens a fresh capture. Repeating it while active preserves samples. `stop` freezes the results. The capture also stops automatically after 1,200 tick ends. / 開始時に前回の詳細計測を消去。計測中の再指定では消去しない。手動停止または Tick 終了 1,200 回で結果を確定。
+- `/dust reset` clears all Dust reports. A late callback cannot enter a later capture. The mod makes no periodic report writes. / 全統計を消去。前回の処理が遅れて完了しても新しい計測には混ざらない。定期的な統計の書き込みは行わない。
+
+## Reading the report / 指標の読み方
+
+Each row shows successful observations (`n`), the mean and maximum over the capture, and nearest-rank p95 over its latest 512 successes. Times are wall-clock milliseconds. Small samples can put p95 at the maximum. Rows can overlap across threads and nest inside one another. Adding them double-counts time.
+
+各行は正常に完了した観測件数（`n`）、区間全体の平均・最大、直近最大 512 件の p95（昇順で件数の 95% を切り上げた順位）を示す。単位は経過ミリ秒。件数が少ないと p95 が最大値になる。並列処理と入れ子の処理があるため、各行を足すと時間を重複して数える。
+
+| Row | Scope / 範囲 |
+| --- | --- |
+| `initial_load` | Initial EMPTY step, including region lookup, data preparation, point-of-interest work and return to the server thread. This also runs for new terrain. / 初期段階。リージョン検索、データ準備、POI 処理、サーバースレッドに戻るまでを含む。未生成地形でも実行される。 |
+| `restore` | Loading steps for already saved stages. / 保存済みの段階を復元した処理。 |
+| `structure_starts` … `full` | Individual generation steps including biomes, terrain, features and lighting. A request can require many neighboring steps. `other` covers unfamiliar steps. / バイオーム、地形、装飾、照明などの生成段階別。周辺チャンクの処理も含む。識別できない段階は `other`。 |
+| `region_read`, `region_empty` | Terrain storage read through NBT decode, split by data returned or empty. / 地形ストレージの読み込み。NBT の復号を含み、データの有無で分類。 |
+| `save_copy`, `save_tag` | Copying chunk state for a save and constructing its NBT representation. / 保存用の状態コピーと NBT データの組み立て。 |
+| `save_request` | From submission of a terrain write through completion of its future. Can overlap NBT construction and include queueing, merging and storage time. / 地形の書き込み依頼から完了通知まで。NBT の組み立てと重なる場合があり、待機、要求の統合、ストレージ処理を含み得る。 |
+| `region_write` | Non-deletion terrain write inside region storage, including encoding and stream close. / リージョンへの書き込み処理。符号化とストリームのクローズを含み、削除は除外。 |
+
+The observer follows completion without replacing the original future. `pending` counts callbacks still outstanding when read or stopped. `failed` counts exceptional or canceled futures. `skipped` includes unsupported futures, invalid elapsed times and observations beyond the global 2,048-callback cap. Only normally returning synchronous calls are measured. Failure inside the game may be handled before its future completes. A capture with unfinished or missing observations can understate long delays.
+
+元の Future をそのまま返し、完了を観測する。`pending` は表示時または停止時の完了待ち、`failed` は例外終了・キャンセル、`skipped` は未対応の Future、無効な経過時間、全区間共通の完了待ち上限 2,048 件を超えた観測を表す。同期処理は正常に戻った場合のみ記録する。ゲーム内で回復済みの失敗は検出できない。未完了や欠測があると長い遅延を過小評価し得る。
+
+## Example from the server test / サーバー試験での観測例
+
+[One Fabric GameTest run on GitHub Actions](https://github.com/oz-coden/Dust/actions/runs/52486033689/job/162372138916) requested a chunk 32 chunks from the test arena. It flushed saves, verified the stored coordinates, waited for unload, drained outstanding writes and requested the same chunk again.
+
+[GitHub Actions 上での Fabric GameTest 1 回分](https://github.com/oz-coden/Dust/actions/runs/52486033689/job/162372138916)。テスト会場から 32 チャンク先の地形を要求し、保存後に座標を照合した。アンロードと残りの保存を待ち、同じ場所を再度要求した。
+
+| Measurement / 計測対象 | First request / 初回 | Revisit / 再訪 |
+| --- | ---: | ---: |
+| Synchronous `getChunk` elapsed / 呼び出し時間 | 96.29 ms | 41.76 ms |
+| Initial load steps / 初期読み込み | 529 | 9 |
+| Region reads with data / データあり | 0 | 9 |
+| Region reads without data / データなし | 529 | 0 |
+| Terrain generation steps / 地形生成段階 | 25 | 0 |
+
+The separate save interval saw one 584-byte terrain record. The write request took 1.93 ms, including 1.22 ms in region storage. The whole server save call took 31.35 ms. The two visits perform different work on a test world. This single run does not estimate speedup or predict performance on a Raspberry Pi.
+
+別に測った保存区間では、地形レコード 1 件（584 バイト）を観測した。書き込み依頼から完了までは 1.93 ms、うちリージョン書き込みが 1.22 ms。サーバー全体の保存呼び出しは 31.35 ms だった。初回と再訪では仕事量が異なる。テスト用ワールドでの 1 試行から高速化率や Raspberry Pi の性能は推定できない。
+
+## Scheduling review for 26.4.1 / 制御候補の検討
+
+- **Generation and loading.** `ChunkGenerationTask` requests neighbors to satisfy dependencies. Distance alone cannot classify those requests as optional. Preserve the existing ticket priorities and cancellation paths. / 周辺チャンクが手元の地形生成に必要なことがある。距離だけで延期対象を選ばず、既存のチケット優先度とキャンセル経路を維持する。
+- **Saving.** `IOWorker` can merge pending stores and serve reads from pending data. A separate write buffer would have to preserve read-after-write, errors, explicit flush and shutdown. A high `save_request` time alone cannot isolate queue delay or justify buffering. / 保存待ちの統合と未書き込みデータの読み戻しは既に存在する。追加のバッファには読み戻し、エラー、明示フラッシュ、終了順序の検証が必要。依頼時間だけでは待ち時間を特定できない。
+- **Candidate for comparison.** Measure the CPU cost of selecting pending chunks in `PlayerChunkSender`. Compare candidate selection off the live path using the same ordered inputs. Require identical ordered outputs, including equal distances, unavailable chunks and quota boundaries. Keep batch acknowledgments, send quotas and pending-set updates under Minecraft control. No candidate is enabled. / 送信待ちの候補選択を次の比較対象とする。まず選択処理の CPU 負荷を測り、同じ順序の入力を使ってゲーム外で比較する。同距離・送信準備前・送信枠の境界でも結果と順序の完全一致を求める。受信確認、送信枠、待ち集合の更新は Minecraft に任せる。制御は未導入。

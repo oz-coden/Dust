@@ -56,9 +56,15 @@ Two return hooks in Minecraft 26.4.1 observe `RegionFileStorage.read` and `Regio
 
 Minecraft 26.4.1 の `RegionFileStorage.read` と `RegionFile.write` が戻るときに、種別が `chunk` のものだけを集計する。エンティティ・POI 用ファイル、走査、削除、例外終了は対象外。リセット後に完了した I/O は新しい区間に含める。リセットをまたいだサーバー全体の保存時間は除外する。
 
-A full chunk can become available without a region read, and a save can involve many records. `recordBytes` excludes filesystem overhead, padding and storage-controller behavior. It cannot establish physical SD-card writes, durability or wear. Generation time and I/O queue delay are still unmeasured.
+A full chunk can become available without a region read, and a save can involve many records. `recordBytes` excludes filesystem overhead, padding and storage-controller behavior. It cannot establish physical SD-card writes, durability or wear. For optional stage timings see [Profiling and intervention limits](timings.md).
 
-チャンクのロードとファイルの読み込みは一対一に対応しない。1 回の保存で複数レコードを書き込むこともある。`recordBytes` にはファイルシステムの処理、領域の余白、ストレージ内部の処理は含まれない。microSD の実書き込み量、永続化の完了、寿命は判定できない。生成時間と I/O の待ち時間は未計測。
+チャンクのロードとファイルの読み込みは一対一に対応しない。1 回の保存で複数レコードを書き込むこともある。`recordBytes` にはファイルシステムの処理、領域の余白、ストレージ内部の処理は含まれない。microSD の実書き込み量、永続化の完了、寿命は判定できない。生成などの処理時間については [詳細計測と制御の範囲](timings.md) を参照。
+
+## `/dust timings` · Optional profile / 詳細計測
+
+Run `/dust timings start`, perform one activity, then `/dust timings stop`. Use `/dust timings` to inspect current or frozen results. Recording stops after 1,200 tick ends. `/dust reset` clears all three reports and stops measurement.
+
+`/dust timings start` を実行し、調べたい操作を一つ行ってから `/dust timings stop` で終了する。`/dust timings` で計測中・停止後の結果を確認できる。Tick 終了を 1,200 回観測すると自動停止する。`/dust reset` は詳細計測を止め、すべての統計を消去する。
 
 ## Build and test / ビルドとテスト
 
