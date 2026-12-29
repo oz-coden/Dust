@@ -16,7 +16,7 @@ Current Gradle projects and their direct dependencies. The [Fabric preview](fabr
 | Module | Responsibility / 責務 | Depends on |
 | --- | --- | --- |
 | dust-core | State, contracts and decisions / 状態・共通型・制御判断 | — |
-| dust-monitor | Tick window and chunk counters / 直近の Tick 統計とチャンクの集計 | dust-core |
+| dust-monitor | Tick, chunk and stage statistics / Tick、チャンク、処理段階別の統計 | dust-core |
 | dust-optimization | Independent policies / 機能別の最適化方針 | dust-core |
 | dust-fabric | Server events, storage hooks, commands and packaging / サーバーイベント、ストレージの観測、管理コマンド、配布用 JAR | dust-monitor, dust-core (packaging) |
 | dust-benchmark | Replays and regression tests / 負荷の再現・回帰試験 | dust-optimization, dust-monitor |
@@ -74,6 +74,6 @@ The numbers above illustrate overrides. Each optimization has its own switch.
 - `observe` — Measure and simulate decisions without intervention / 計測と判断のみ
 - `disabled` — Stop Dust measurement and control / Dust の計測と制御を停止
 
-Keep bounded statistics in memory and reset on restart. No periodic statistics writes. Detailed logs require opt-in. The preview provides `/dust status`, `stats`, `chunks` and `reset` (statistics only) for administrators and the console. Proposed additions include `resources`, `modules`, `diagnose` and `reload` (retain previous settings on error).
+Keep bounded statistics in memory and reset on restart. No periodic statistics writes. Detailed logs require opt-in. The preview provides `/dust status`, `stats`, `chunks`, `timings` and `reset` (statistics only) for administrators and the console. Proposed additions include `resources`, `modules`, `diagnose` and `reload` (retain previous settings on error).
 
-統計は上限付きでメモリに保持し、再起動時に初期化する。定期書き込みは行わず、詳細ログは明示指定時のみ出力する。試作版ではコンソールと管理者向けに `/dust` の `status`、`stats`、`chunks`、`reset`（統計のみ初期化）を提供する。`resources`、`modules`、`diagnose`、`reload`（失敗時は設定を維持）は検討中。
+統計は上限付きでメモリに保持し、再起動時に初期化する。定期書き込みは行わず、詳細ログは明示指定時のみ出力する。試作版ではコンソールと管理者向けに `/dust` の `status`、`stats`、`chunks`、`timings`、`reset`（統計のみ初期化）を提供する。`resources`、`modules`、`diagnose`、`reload`（失敗時は設定を維持）は検討中。

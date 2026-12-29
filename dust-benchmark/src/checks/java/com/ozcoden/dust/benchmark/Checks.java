@@ -68,6 +68,7 @@ public final class Checks {
         AdaptiveChecks.run();
         WindowChecks.run();
         ChunkActivityChecks.run();
+        TimingChecks.run();
         sharing();
         rotation();
         Replay.Result r = Replay.run();

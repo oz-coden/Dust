@@ -43,7 +43,8 @@ public final class ObserverTest {
         test.assertTrue(run(test, "reset", admin).contains("samples cleared"), "Reset failed");
         test.assertTrue(run(test, "stats", admin).contains("no completed ticks"), "Reset left samples");
         test.runAfterDelay(6, () -> {
-            for (String cmd : new String[]{"status", "stats", "chunks", "reset"}) {
+            for (String cmd : new String[]{"status", "stats", "chunks", "timings", "timings start",
+                    "timings stop", "reset"}) {
                 test.assertTrue(!run(test, cmd, PermissionSet.NO_PERMISSIONS).startsWith("Dust |"),
                         "Unprivileged access to " + cmd);
             }
@@ -56,13 +57,23 @@ public final class ObserverTest {
     private static void checkChunks(GameTestHelper test, PermissionSet admin) {
         var level = test.getLevel();
         var center = ChunkPos.containing(test.absolutePos(BlockPos.ZERO));
+        // Exclude the initial test arena's outstanding saves from this workload.
+        level.getChunkSource().save(true);
         run(test, "reset", admin);
+        test.assertTrue(run(test, "timings", admin).startsWith("Dust | timings stopped"), "Profiling on at reset");
+        test.assertTrue(run(test, "timings start", admin).contains("timings started"), "Profile start failed");
         // Keep well outside the generation dependencies of the forced GameTest area.
+        long start = System.nanoTime();
         var chunk = level.getChunk(center.x() + 32, center.z());
+        long fresh = System.nanoTime() - start;
         String loaded = run(test, "chunks", admin);
         test.assertTrue(loaded.matches("Dust .+generated=[1-9][0-9]* .+"), loaded);
+        String generation = run(test, "timings stop", admin);
+        System.out.println("GameTest fresh getChunk ns=" + fresh + "\n" + generation);
+        checkProfile(test, generation, "initial_load", "terrain", "full", "region_empty");
 
         // Force a save only in the disposable GameTest world. Read the saved NBT via the I/O worker.
+        run(test, "timings start", admin);
         chunk.markUnsaved();
         level.getServer().saveAllChunks(true, true, true);
         var pos = chunk.getPos();
@@ -73,7 +84,12 @@ public final class ObserverTest {
         System.out.println("GameTest after generation and flush: " + report);
         test.assertTrue(report.matches("Dust .+reads=[1-9][0-9]* .+writes=[1-9][0-9]* recordBytes=[1-9][0-9]* .+"
                 + "saves=1 flushes=1 last=.+"), report);
+        String profile = run(test, "timings stop", admin);
+        System.out.println("GameTest flush and readback\n" + profile);
+        checkProfile(test, profile, "region_read", "save_copy", "save_tag", "save_request", "region_write");
+        test.assertTrue(run(test, "timings", admin).equals(profile), "Stopped timings changed");
         run(test, "reset", admin);
+        test.assertTrue(!run(test, "timings", admin).contains(" n="), "Stale timings after reset");
         String cleared = run(test, "chunks", admin);
         test.assertTrue(cleared.contains("generated=0 existing=0 unloaded=0")
                 && cleared.contains("writes=0 recordBytes=0") && cleared.endsWith("saves=0 flushes=0"), cleared);
@@ -97,12 +113,28 @@ public final class ObserverTest {
                 .thenExecute(() -> {
                     String before = run(test, "chunks", admin);
                     test.assertTrue(before.matches(".*unloaded=[1-9][0-9]* .+"), before);
+                    // Drain saves caused by unloading before timing the revisit.
+                    level.getChunkSource().save(true);
                     run(test, "reset", admin);
+                    run(test, "timings start", admin);
+                    long reentry = System.nanoTime();
                     level.getChunk(pos.x(), pos.z());
+                    long revisit = System.nanoTime() - reentry;
                     String reloaded = run(test, "chunks", admin);
                     System.out.println("GameTest after reload: " + reloaded);
                     test.assertTrue(reloaded.matches(".*generated=0 existing=[1-9][0-9]* .+"), reloaded);
+                    String restore = run(test, "timings stop", admin);
+                    System.out.println("GameTest revisit getChunk ns=" + revisit + "\n" + restore);
+                    checkProfile(test, restore, "initial_load", "restore", "region_read");
+                    test.assertTrue(!restore.contains("\nfull n="), restore);
                 }).thenSucceed();
+    }
+
+    private static void checkProfile(GameTestHelper test, String report, String... expected) {
+        test.assertTrue(report.startsWith("Dust | timings stopped") && report.contains("failed=0 skipped=0"), report);
+        for (String stage : expected) {
+            test.assertTrue(report.contains("\n" + stage + " n="), "Missing " + stage + " in " + report);
+        }
     }
 
     private static void checkRegion(GameTestHelper test, PermissionSet admin, String type) throws IOException {

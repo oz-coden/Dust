@@ -22,8 +22,10 @@ public final class DustServer implements DedicatedServerModInitializer {
         ServerLifecycleEvents.SERVER_STARTING.register(server -> reset());
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> reset());
         ServerTickEvents.START_SERVER_TICK.register(server -> window.begin(System.nanoTime()));
-        ServerTickEvents.END_SERVER_TICK.register(server ->
-                window.end(System.nanoTime(), server.tickRateManager().nanosecondsPerTick()));
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            window.end(System.nanoTime(), server.tickRateManager().nanosecondsPerTick());
+            ChunkProfile.TIMINGS.tick();
+        });
 
         CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) ->
                 dispatcher.register(Commands.literal("dust")
@@ -38,6 +40,7 @@ public final class DustServer implements DedicatedServerModInitializer {
                             ctx.getSource().sendSuccess(() -> Component.literal(report), false);
                             return 1;
                         }))
+                        .then(ChunkProfile.command())
                         .then(Commands.literal("chunks").executes(ctx -> {
                             ctx.getSource().sendSuccess(() -> Component.literal(ChunkObserver.report()), false);
                             return 1;
@@ -52,6 +55,7 @@ public final class DustServer implements DedicatedServerModInitializer {
     private void reset() {
         window.clear();
         ChunkObserver.clear();
+        ChunkProfile.TIMINGS.clear();
     }
 
     private static String format(TickWindow.Stats s) {
