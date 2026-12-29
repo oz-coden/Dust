@@ -2,9 +2,10 @@
   "schemaVersion": 1,
   "id": "ozcoden_dust",
   "name": "Dust",
-  "version": "0.1.0-alpha.1",
-  "description": "Server tick observer. Unofficial Minecraft project, not approved by or associated with Mojang or Microsoft.",
+  "version": "0.1.0-alpha.2",
+  "description": "Server tick and chunk observer. Unofficial Minecraft project, not approved by or associated with Mojang or Microsoft.",
   "environment": "server",
+  "mixins": ["ozcoden_dust.mixins.json"],
   "entrypoints": {
     "server": ["com.ozcoden.dust.fabric.DustServer"]
   },

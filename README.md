@@ -4,7 +4,7 @@
 
 Dust is a server-side optimization project for small Minecraft: Java Edition servers. Its first test case is a group of five players on a Raspberry Pi 4 with 8 GiB of RAM. Can one player explore new terrain without interrupting the other four at their base?
 
-**Phase 2 · Fabric tick observer.** Try the [server-only preview for Minecraft 26.4.1](docs/fabric.md) with Fabric API and Java 25. Operators can inspect tick timings with `/dust stats`. Players need no Dust installation. The scheduler still runs only in simulation. Performance on Raspberry Pi and compatibility with Geyser and Floodgate remain untested.
+**Phase 2 · Fabric tick and chunk observer.** Try the [server-only preview for Minecraft 26.4.1](docs/fabric.md) with Fabric API and Java 25. Operators can inspect tick timings with `/dust stats` and chunk activity with `/dust chunks`. Players need no Dust installation. The scheduler still runs only in simulation. Performance on Raspberry Pi and compatibility with Geyser and Floodgate remain untested.
 
 ## What counts as faster?
 
@@ -26,7 +26,7 @@ The build runs deterministic checks via `:dust-benchmark:verifyScheduler`. No ga
 ## Development order
 
 1. Implemented a deterministic Java scheduler simulation with a fake clock. Checks cover fairness, queue limits and cancellation.
-2. Connected Fabric tick events in observation mode. Next, measure overhead and identify which chunk requests can safely wait.
+2. Connected tick, chunk and region storage observers. Next, measure overhead and identify which chunk requests can safely wait.
 3. Control optional chunk work behind a switch. Compare with the same workload on unmodified Fabric.
 4. Evaluate further optimizations independently. Publish regressions as well as wins.
 
