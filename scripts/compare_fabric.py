@@ -14,6 +14,7 @@ import time
 import xml.etree.ElementTree as ET
 
 BUILD = Path(__file__).resolve().parents[1] / "dust-fabric/build/comparison"
+DIMENSION = Path("world/dimensions/ozcoden_dust_test/terrain_a")
 SWITCHES = ("noise", "biomes", "loads", "selection")
 MODES = ("fabric", "off", *SWITCHES, "all")
 CENTERS = ((-120, 450), (-63, 349), (-6, 248), (51, 147), (108, 46))
@@ -140,34 +141,42 @@ def check_round(rows):
         require(counts[name][name] == counts["all"][name], f"Work count changed for {name}")
 
 
+def launch(runtime, root, mode, timeout, *, structures=False, audit=False, reopen=False, verify=False):
+    """Start a new JVM. On reopen only the closed dimension is carried across."""
+    mods = root / "mods"
+    shutil.copytree(runtime / "mods", mods)
+    shutil.copy2(runtime / "comparison.jar", mods)
+    if mode != "fabric":
+        shutil.copy2(runtime / "dust.jar", mods)
+    command = ["java", "-XX:ActiveProcessorCount=3", "-Xms512m", "-Xmx1536m",
+               "-Dfabric-api.gametest", f"-Dfabric-api.gametest.report-file={root / 'results.xml'}",
+               f"-Ddust.compare={mode}", f"-Ddust.compare.structures={str(structures).lower()}",
+               f"-Ddust.compare.audit={str(audit).lower()}", f"-Ddust.compare.reopen={str(reopen).lower()}",
+               f"-Ddust.compare.verify={str(verify).lower()}", "-cp", (runtime / "classpath.txt").read_text().strip(),
+               "net.fabricmc.loader.impl.launch.knot.KnotServer", "nogui"]
+    log = root / "server.log"
+    start = time.monotonic()
+    try:
+        with log.open("w") as stream:
+            proc = subprocess.run(command, cwd=root, stdout=stream, stderr=subprocess.STDOUT, timeout=timeout)
+        require(proc.returncode == 0, f"{mode}: GameTestServer exited with status {proc.returncode}")
+        check_xml(root / "results.xml")
+        row = json.loads((root / ("reopened.json" if reopen else "workload.json")).read_text())
+        require(row["structures"] is structures, "Wrong structure setting")
+        if not reopen:
+            row.update(check_regions(root / DIMENSION / "region"))
+            validate(mode, row)
+    except Exception:
+        print(log.read_text(errors="replace")[-18000:])
+        raise
+    end = "reopened" if reopen else f"through flush {row['throughFlushNs']/1e6:.1f} ms"
+    print(f"{mode:10} process {time.monotonic() - start:.1f}s, {end}", flush=True)
+    return row
+
+
 def run(runtime, mode, timeout):
     with tempfile.TemporaryDirectory(prefix="dust-compare-") as directory:
-        root = Path(directory)
-        mods = root / "mods"
-        shutil.copytree(runtime / "mods", mods)
-        shutil.copy2(runtime / "comparison.jar", mods)
-        if mode != "fabric":
-            shutil.copy2(runtime / "dust.jar", mods)
-        command = ["java", "-XX:ActiveProcessorCount=3", "-Xms512m", "-Xmx1536m",
-                   "-Dfabric-api.gametest", f"-Dfabric-api.gametest.report-file={root / 'results.xml'}",
-                   f"-Ddust.compare={mode}", "-cp", (runtime / "classpath.txt").read_text().strip(),
-                   "net.fabricmc.loader.impl.launch.knot.KnotServer", "nogui"]
-        log = root / "server.log"
-        start = time.monotonic()
-        try:
-            with log.open("w") as stream:
-                proc = subprocess.run(command, cwd=root, stdout=stream, stderr=subprocess.STDOUT, timeout=timeout)
-            require(proc.returncode == 0, f"{mode}: GameTestServer exited with status {proc.returncode}")
-            check_xml(root / "results.xml")
-            row = json.loads((root / "workload.json").read_text())
-            row.update(check_regions(root / "world/dimensions/ozcoden_dust_test/terrain_a/region"))
-            validate(mode, row)
-        except Exception:
-            print(log.read_text(errors="replace")[-18000:])
-            raise
-        print(f"{mode:10} process {time.monotonic() - start:.1f}s, through flush {row['throughFlushNs']/1e6:.1f} ms",
-              flush=True)
-        return row
+        return launch(runtime, Path(directory), mode, timeout)
 
 
 def summary(rounds):

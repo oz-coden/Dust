@@ -11,6 +11,7 @@ import net.minecraft.server.WorldLoader;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.WorldDimensions;
+import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -18,6 +19,13 @@ import org.spongepowered.asm.mixin.injection.At;
 /** GameTestServer bakes its flat preset against an empty dimension registry. */
 @Mixin(GameTestServer.class)
 abstract class TerrainMixin {
+    @ModifyExpressionValue(method = "lambda$create$1", at = @At(value = "FIELD",
+            target = "Lnet/minecraft/gametest/framework/GameTestServer;WORLD_OPTIONS:"
+                    + "Lnet/minecraft/world/level/levelgen/WorldOptions;"))
+    private static WorldOptions dust$structures(WorldOptions options) {
+        return Boolean.getBoolean("dust.compare.structures") ? options.withStructures(true) : options;
+    }
+
     @ModifyExpressionValue(method = "lambda$create$1", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/levelgen/presets/WorldPreset;createWorldDimensions()"
                     + "Lnet/minecraft/world/level/levelgen/WorldDimensions;"))
