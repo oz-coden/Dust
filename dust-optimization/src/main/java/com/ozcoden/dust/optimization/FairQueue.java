@@ -18,6 +18,9 @@ public final class FairQueue implements Scheduler {
     }
 
     private static final class Entry {
+        final long created;
+        Entry(long created) { this.created = created; }
+
         final Map<String, Work> consumers = new LinkedHashMap<>();
 
         Work effective() {
@@ -27,7 +30,7 @@ public final class FairQueue implements Scheduler {
                 if (w.priority().compareTo(priority) < 0) priority = w.priority();
             }
             return priority == first.priority() ? first
-                    : new Work(first.key(), first.player(), priority, first.estimateNanos());
+                    : new Work(first.key(), first.player(), priority, first.estimateNanos(), first.kind());
         }
     }
 
@@ -38,8 +41,24 @@ public final class FairQueue implements Scheduler {
     private final long quantum;
     private int subscriptions;
     private Work running;
+    private long tick;
+    private final long agingTicks;
+    private final CostModel costs = new CostModel();
+
+    @Override
+    public void advanceTick() {
+        idle();
+        tick = Math.incrementExact(tick);
+        costs.advanceTick();
+    }
 
     public FairQueue(int capacity, long quantum) {
+        this(capacity, quantum, 20);
+    }
+
+    public FairQueue(int capacity, long quantum, long agingTicks) {
+        if (agingTicks < 1) throw new IllegalArgumentException();
+        this.agingTicks = agingTicks;
         if (capacity < 1 || quantum < 1) throw new IllegalArgumentException();
         this.capacity = capacity;
         this.quantum = quantum;
@@ -68,6 +87,9 @@ public final class FairQueue implements Scheduler {
     public Admission offer(Work work) {
         idle();
         Entry entry = entries.get(work.key());
+        if (entry != null && entry.effective().kind() != work.kind()) {
+            throw new IllegalArgumentException("Conflicting work kinds for shared key");
+        }
         if (entry != null && entry.consumers.containsKey(work.player())) {
             entry.consumers.put(work.player(), work);
             return Admission.DUPLICATE;
@@ -75,7 +97,7 @@ public final class FairQueue implements Scheduler {
         if (subscriptions == capacity) return Admission.FULL;
         boolean fresh = entry == null;
         if (fresh) {
-            entry = new Entry();
+            entry = new Entry(tick);
             entries.put(work.key(), entry);
             attach(work.player());
         }
@@ -109,16 +131,24 @@ public final class FairQueue implements Scheduler {
     public Work poll(long remainingNanos) {
         idle();
         if (remainingNanos <= 0) return null;
-        // A second pass starts a new round when every lane exhausted its credit.
-        for (long i = 2L * rotation.size(); i > 0; i--) {
+        // Bound retries even when a large estimate needs several credit refills.
+        for (long i = 4L * rotation.size(); i > 0; i--) {
             String owner = rotation.getFirst();
             Lane lane = lanes.get(owner);
             Work best = null;
+            long bestCost = 0;
+            int bestRank = Integer.MAX_VALUE;
             for (Entry entry : entries.values()) {
                 Work w = entry.effective();
-                if (w.player().equals(owner) && w.estimateNanos() <= remainingNanos
-                        && (best == null || w.priority().compareTo(best.priority()) < 0)) {
+                if (!w.player().equals(owner)) continue;
+                long cost = costs.estimate(w.kind(), w.estimateNanos());
+                if (cost > remainingNanos) continue;
+                // LinkedHashMap preserves arrival order within the same rank.
+                int rank = tick - entry.created >= agingTicks ? -1 : w.priority().ordinal();
+                if (rank < bestRank) {
                     best = w;
+                    bestCost = cost;
+                    bestRank = rank;
                 }
             }
             if (best != null) {
@@ -126,9 +156,10 @@ public final class FairQueue implements Scheduler {
                     lane.credit = Math.min(Long.MAX_VALUE - quantum, lane.credit) + quantum;
                     lane.refill = false;
                 }
-                if (lane.credit >= best.estimateNanos()) {
-                    running = best;
-                    return best;
+                if (lane.credit >= bestCost) {
+                    running = bestCost == best.estimateNanos() ? best
+                            : new Work(best.key(), owner, best.priority(), bestCost, best.kind());
+                    return running;
                 }
             }
             rotate(lane);
@@ -140,6 +171,7 @@ public final class FairQueue implements Scheduler {
     public void complete(long actualNanos) {
         if (running == null) throw new IllegalStateException("No dispatch");
         if (actualNanos < 0) throw new IllegalArgumentException();
+        costs.record(running.kind(), actualNanos);
         String player = running.player();
         Lane lane = lanes.get(player);
         lane.credit -= Math.max(1, actualNanos);
