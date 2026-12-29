@@ -2,9 +2,9 @@
 
 [English overview](../README.md) · [日本語概要](../README.ja.md) · [Design / 設計](design.md)
 
-**Gameplay targets remain provisional.** [Biome section fills](biomes.md) and [candidate selection](selection.md) are measured separately. The [load experiment](loads.md) counts worker submissions and checks terrain under controlled generation order. Full gameplay comparisons are pending.
+**Gameplay targets remain provisional.** [Terrain noise layers](noise.md), [biome section fills](biomes.md) and [candidate selection](selection.md) are measured separately. The [load experiment](loads.md) counts worker submissions and checks terrain under controlled generation order. Full gameplay comparisons are pending.
 
-**実プレイでの目標値は暫定。** [バイオームのセクション生成](biomes.md)と[送信候補の選択](selection.md)はそれぞれ単一処理の比較。[読み込みの試験](loads.md)ではワーカーへの依頼回数と生成順を揃えた地形の一致を検証した。実プレイでの比較は未実施。
+**実プレイでの目標値は暫定。** [地形ノイズの各層](noise.md)、[バイオームのセクション生成](biomes.md)、[送信候補の選択](selection.md)はそれぞれ単一処理の比較。[読み込みの試験](loads.md)ではワーカーへの依頼回数と生成順を揃えた地形の一致を検証した。実プレイでの比較は未実施。
 
 ## Paired runs / 比較方法
 

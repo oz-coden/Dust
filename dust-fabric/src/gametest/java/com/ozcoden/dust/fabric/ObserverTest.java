@@ -39,13 +39,15 @@ public final class ObserverTest {
     @GameTest(maxTicks = 200)
     public void observe(GameTestHelper test) {
         var admin = PermissionSet.ALL_PERMISSIONS;
-        test.assertTrue(run(test, "status", admin).matches("Dust .+samples=.+selection=off .+loads=off .+biomes=off"), "Missing Dust status");
+        test.assertTrue(run(test, "status", admin).matches(
+                "Dust .+samples=.+selection=off .+loads=off .+biomes=off .+noise=off"), "Missing Dust status");
         test.assertTrue(run(test, "reset", admin).contains("samples cleared"), "Reset failed");
         test.assertTrue(run(test, "stats", admin).contains("no completed ticks"), "Reset left samples");
         test.runAfterDelay(6, () -> {
             for (String cmd : new String[]{"selection", "selection on", "selection off", "selection verify",
                     "loads", "loads off", "loads observe", "loads on",
                     "biomes", "biomes off", "biomes verify", "biomes on",
+                    "noise", "noise off", "noise verify", "noise on",
                     "status", "stats", "chunks", "timings", "timings start",
                     "timings stop", "reset"}) {
                 test.assertTrue(!run(test, cmd, PermissionSet.NO_PERMISSIONS).startsWith("Dust |"),
@@ -55,6 +57,7 @@ public final class ObserverTest {
             test.assertTrue(stats.matches("Dust .+samples=[1-9][0-9]* .+p95=.+estimated slack=.+"), stats);
             SelectionTest.check(test, cmd -> run(test, cmd, admin));
             BiomeTest.check(test, cmd -> run(test, cmd, admin));
+            NoiseTest.check(test, cmd -> run(test, cmd, admin));
             checkChunks(test, admin);
         });
     }
