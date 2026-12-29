@@ -34,7 +34,8 @@ public final class DustServer implements DedicatedServerModInitializer {
                             ctx.getSource().sendSuccess(() -> Component.literal(
                                     "Dust | samples=" + window.size() + "/" + CAPACITY
                                             + " | selection=" + ChunkSelection.modeName()
-                                            + " | loads=" + ChunkLoads.modeName() + " | biomes=" + BiomeUpscale.modeName()), false);
+                                            + " | loads=" + ChunkLoads.modeName() + " | biomes=" + BiomeUpscale.modeName()
+                                            + " | noise=" + TerrainNoise.modeName()), false);
                             return 1;
                         }))
                         .then(Commands.literal("stats").executes(ctx -> {
@@ -46,6 +47,7 @@ public final class DustServer implements DedicatedServerModInitializer {
                         .then(ChunkSelection.command())
                         .then(ChunkLoads.command())
                         .then(BiomeUpscale.command())
+                        .then(TerrainNoise.command())
                         .then(Commands.literal("chunks").executes(ctx -> {
                             ctx.getSource().sendSuccess(() -> Component.literal(ChunkObserver.report()), false);
                             return 1;
@@ -61,6 +63,7 @@ public final class DustServer implements DedicatedServerModInitializer {
         ChunkSelection.stop();
         ChunkLoads.stop();
         BiomeUpscale.stop();
+        TerrainNoise.stop();
         reset();
     }
 
@@ -70,6 +73,7 @@ public final class DustServer implements DedicatedServerModInitializer {
         ChunkSelection.clear();
         ChunkLoads.clear();
         BiomeUpscale.clear();
+        TerrainNoise.clear();
         ChunkProfile.TIMINGS.clear();
     }
 

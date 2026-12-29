@@ -62,6 +62,7 @@ final class ChunkLoadTest {
         var d = dimension(test, "terrain_d");
         int differences = 0;
         var samples = new ArrayList<BiomeTest.Sample>();
+        var layers = new ArrayList<NoiseTest.Sample>();
         // Warm both generators and compare fresh neighborhoods. Cross over both
         // the order and the dimension running with inline dispatch enabled.
         try {
@@ -74,23 +75,27 @@ final class ChunkLoadTest {
                 if (i == 0) {
                     x = generate(test, command, dimension, pos, first);
                 } else {
-                    var sample = BiomeTest.sample(pos, () -> generate(test, command, dimension, pos, first));
+                    var sample = NoiseTest.sample(pos, layers, () -> BiomeTest.sample(pos,
+                            () -> generate(test, command, dimension, pos, first)));
                     samples.add(sample);
                     x = sample.chunk();
                 }
                 var y = generate(test, command, i <= 2 ? b : a, pos, second);
                 differences += checkTerrain(test, x, y, "pair" + i);
-                if (i == 1) {
-                    // Same reference with both switches off. Isolate biome processing from load dispatch.
+                if (i == 1 || i == 3) {
+                    // Vary one switch against the same all-off reference with identical request order.
+                    String feature = i == 1 ? "biomes" : "noise";
+                    String counts = i == 1 ? "cells=[1-9][0-9]* blocks=[1-9][0-9]*"
+                            : "plain=[1-9][0-9]* smeared=[1-9][0-9]*";
                     for (String mode : new String[]{"verify", "on"}) {
-                        command.apply("biomes " + mode);
+                        command.apply(feature + " " + mode);
                         var result = generate(test, command, mode.equals("verify") ? c : d, pos, "off");
-                        String report = command.apply("biomes");
+                        String report = command.apply(feature);
                         System.out.println("GameTest terrain " + report);
-                        test.assertTrue(report.startsWith("Dust | biomes " + mode + " | ")
-                                && report.matches(".+cells=[1-9][0-9]* blocks=[1-9][0-9]* mismatches=0"), report);
-                        command.apply("biomes off");
-                        differences += checkTerrain(test, x, result, "biomes-" + mode);
+                        test.assertTrue(report.startsWith("Dust | " + feature + " " + mode + " | ")
+                                && report.matches(".+" + counts + " mismatches=0"), report);
+                        command.apply(feature + " off");
+                        differences += checkTerrain(test, x, result, feature + "-" + mode);
                     }
                 }
                 if (i == 2) {
@@ -105,7 +110,10 @@ final class ChunkLoadTest {
             System.out.println("GameTest paired terrain matched at 5 positions");
             command.apply("loads off");
             BiomeTest.replay(command, samples);
+            command.apply("biomes off");
+            NoiseTest.replay(command, layers);
         } finally {
+            command.apply("noise off");
             command.apply("biomes off");
             command.apply("loads off");
         }
