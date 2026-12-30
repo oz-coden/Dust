@@ -44,7 +44,11 @@ public final class ObserverTest {
         test.assertTrue(run(test, "reset", admin).contains("samples cleared"), "Reset failed");
         test.assertTrue(run(test, "stats", admin).contains("no completed ticks"), "Reset left samples");
         test.assertTrue(run(test, "timings start", admin).contains("timings started"), "Tick capture failed");
+        run(test, "pacing observe", admin);
         test.runAfterDelay(6, () -> {
+            String pacing = run(test, "pacing", admin);
+            test.assertTrue(pacing.matches(".*ticks=[1-9][0-9]* .*"), pacing);
+            run(test, "pacing off", admin);
             test.assertTrue(run(test, "timings start", admin).contains("already active"), "Lost capture");
             String phases = run(test, "timings stop", admin);
             test.assertTrue(phases.matches("(?s).*server cycles=[1-9][0-9]* .*tick #.+ cpu=.+ gc=.+ holders=.+gap #.+ submitMs=.+cycle #.+"),
@@ -67,7 +71,7 @@ public final class ObserverTest {
                 "goals", "goals verify", "goals on", "goals off",
                 "entities", "entities start", "entities stop",
                 "uniform", "uniform off", "uniform on", "uniform verify",
-                "pacing", "pacing observe", "pacing on", "pacing off",
+                "pacing", "pacing observe", "pacing adaptive", "pacing on", "pacing off",
                 "blend", "blend off", "blend verify", "blend on",
                 "palettes", "palettes off", "palettes verify", "palettes on",
                 "status", "stats", "chunks", "timings", "timings start",

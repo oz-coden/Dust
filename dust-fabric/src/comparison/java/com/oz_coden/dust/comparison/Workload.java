@@ -96,7 +96,7 @@ public final class Workload {
         }
         if (dust) {
             if (Boolean.getBoolean("dust.compare.audit") && mode.equals("all")
-                    && !run(test, "pacing on").startsWith("Dust | pacing on |")) {
+                    && !run(test, "pacing adaptive").startsWith("Dust | pacing adaptive |")) {
                 throw new AssertionError("Cannot configure save pacing");
             }
             for (String name : SWITCHES) {

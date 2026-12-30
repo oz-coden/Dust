@@ -1,5 +1,6 @@
 package com.oz_coden.dust.fabric;
 
+import com.oz_coden.dust.core.EagerSaveBudget;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import java.util.Locale;
 import java.util.function.BooleanSupplier;
@@ -9,10 +10,14 @@ import net.minecraft.network.chat.Component;
 
 /** Only the ordinary chunk tick carries a pass. All queue ownership stays with Minecraft. */
 public final class SavePacing {
-    private enum Mode { OFF, OBSERVE, ON }
+    private enum Mode { OFF, OBSERVE, ON, ADAPTIVE }
 
     private static SavePacing current = new SavePacing(Mode.OFF);
     private final Mode mode;
+    private final EagerSaveBudget pressure = new EagerSaveBudget();
+    private long ticks;
+    private long plan5;
+    private long plan10;
     private long candidates;
     private long limited;
     private long recovery;
@@ -20,6 +25,16 @@ public final class SavePacing {
     private int peak;
 
     private SavePacing(Mode mode) { this.mode = mode; }
+
+    static void begin(long now, long period) {
+        if (current.tracking()) current.pressure.begin(now, period);
+    }
+
+    static void end(long now) {
+        if (current.tracking() && current.pressure.end(now)) current.ticks++;
+    }
+
+    private boolean tracking() { return mode == Mode.ADAPTIVE || mode == Mode.OBSERVE; }
 
     public static final class Pass implements BooleanSupplier {
         private final BooleanSupplier budget;
@@ -65,11 +80,16 @@ public final class SavePacing {
         }
 
         private int limit(Pass pass, int queued, int vanilla) {
-            if (vanilla != 20 || queued <= 5 || queued > vanilla) {
+            if (vanilla != EagerSaveBudget.FULL || queued <= 5 || queued > vanilla) {
                 consecutive = 0;
                 return vanilla;
             }
             var stats = pass.session;
+            int proposed = stats.mode == Mode.ON ? 5 : stats.pressure.limit(System.nanoTime());
+            if (queued <= proposed) {
+                consecutive = 0;
+                return vanilla;
+            }
             if (consecutive == 3) {
                 consecutive = 0;
                 stats.recovery++;
@@ -77,9 +97,11 @@ public final class SavePacing {
             }
             consecutive++;
             stats.candidates++;
-            if (stats.mode != Mode.ON) return vanilla;
+            if (proposed == 5) stats.plan5++;
+            else stats.plan10++;
+            if (stats.mode == Mode.OBSERVE) return vanilla;
             stats.limited++;
-            return 5;
+            return proposed;
         }
     }
 
@@ -102,6 +124,8 @@ public final class SavePacing {
         var s = current;
         source.sendSuccess(() -> Component.literal("Dust | pacing " + modeName()
                 + " | candidates=" + s.candidates + " limited=" + s.limited + " recovery=" + s.recovery
+                + " ticks=" + s.ticks + " target=" + (s.mode == Mode.ON ? 5 : s.pressure.target())
+                + " plan5=" + s.plan5 + " plan10=" + s.plan10
                 + " saves=" + s.saves + " peak=" + s.peak), false);
         return 1;
     }

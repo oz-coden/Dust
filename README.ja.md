@@ -9,7 +9,7 @@ Dust は少人数で遊ぶ Minecraft Java 版サーバー向けの軽量化プ�
 12 の試験機能は個別に切り替えられます。起動時はすべて無効です。
 
 - [単一値のセクションの変換](docs/uniform.md)で一時配列を省きます。`/dust uniform verify` で元の処理と照合できます。
-- [チャンクの先行保存](docs/saves.md)を複数回に分ける試験は `/dust pacing observe` で観測から始めます。独立して `/dust timings autosave` で次の自動保存の内訳も確認できます。
+- [チャンクの先行保存](docs/saves.md)は Tick の負荷に合わせて分散できます。`/dust pacing observe` で判断を確認し、複製したワールドで `/dust pacing adaptive` を試せます。独立して `/dust timings autosave` で次の自動保存の内訳も確認できます。
 - [Mob の行動選択](docs/mobs.md)では、4 種類のフラグを直接調べ、終了した行動が使っていたフラグを解放します。`/dust goals verify` で解放後の状態を Minecraft と照合できます。
 - [Mob の歩行経路探索](docs/mobs.md)では、足元とその上のマスを集合を作らずに判定します。`/dust walk verify` で対象の列ごとに Minecraft の判定と照合できます。
 - [Mob の経路復元](docs/mobs.md)では、確定した経路を長さに比例する時間で組み立てます。`/dust paths verify` で全ノードを元の結果と照合できます。

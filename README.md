@@ -9,7 +9,7 @@ Dust is a server-side optimization project for small Minecraft: Java Edition ser
 Twelve independent experiments start disabled.
 
 - [Uniform section packing](docs/uniform.md) avoids a temporary index array for a zero-bit section. Use `/dust uniform verify` to check the original output.
-- [Save pacing](docs/saves.md) can spread small bursts of eager chunk saves across passes. Use `/dust pacing observe` first. Use `/dust timings autosave` to profile the next automatic save independently.
+- [Save pacing](docs/saves.md) can spread small bursts of eager chunk saves across passes. Preview tick-based limits with `/dust pacing observe` before trying `/dust pacing adaptive` on a copy. Use `/dust timings autosave` to profile the next automatic save independently.
 - [Mob goal selection](docs/mobs.md) checks the four control flags directly to release stopped goals. Use `/dust goals verify` to compare the remaining owners with Minecraft.
 - [Walking path search](docs/mobs.md) classifies one or two cells without building a set. Use `/dust walk verify` to check each eligible column against Minecraft.
 - [Mob paths](docs/mobs.md) rebuild the chosen route in linear time. Use `/dust paths verify` to compare every node with Minecraft.
