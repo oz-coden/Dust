@@ -89,6 +89,7 @@ public final class Checks {
         WindowChecks.run();
         ChunkActivityChecks.run();
         TimingChecks.run();
+        TraceChecks.run();
         EmptyChunkDispatchChecks.run();
         RangeResultsChecks.run();
         BiomeCellChecks.run();

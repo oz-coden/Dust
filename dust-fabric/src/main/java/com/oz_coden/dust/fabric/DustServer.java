@@ -63,11 +63,13 @@ public final class DustServer implements DedicatedServerModInitializer {
         ServerTickEvents.START_SERVER_TICK.register(server -> {
             long now = System.nanoTime();
             MONITOR.begin(now);
+            TraceProfile.begin(server.getTickCount(), now);
             SavePacing.begin(now, server.tickRateManager().nanosecondsPerTick());
             if (ChunkProfile.TIMINGS.isActive()) ChunkProfile.TICKS.begin(now);
         });
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             long now = System.nanoTime();
+            TraceProfile.end(now);
             SavePacing.end(now);
             MONITOR.end(now, server.tickRateManager().nanosecondsPerTick());
             if (ChunkProfile.TIMINGS.isActive()) ChunkProfile.TICKS.end(now);
@@ -83,6 +85,7 @@ public final class DustServer implements DedicatedServerModInitializer {
                     .then(report("chunks", MONITOR::chunksWithStorage))
                     .then(report("reset", DustServer::reset))
                     .then(ChunkProfile.command())
+                    .then(TraceProfile.command())
                     .then(EntityProfile.command());
             for (var feature : FEATURES) root.then(feature.command.get());
             dispatcher.register(root);
@@ -105,6 +108,7 @@ public final class DustServer implements DedicatedServerModInitializer {
     private static String reset() {
         for (var feature : FEATURES) feature.clear.run();
         ChunkProfile.clear();
+        TraceProfile.clear();
         EntityProfile.clear();
         return MONITOR.reset();
     }

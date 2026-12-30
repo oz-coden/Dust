@@ -44,8 +44,18 @@ public final class ObserverTest {
         test.assertTrue(run(test, "reset", admin).contains("samples cleared"), "Reset failed");
         test.assertTrue(run(test, "stats", admin).contains("no completed ticks"), "Reset left samples");
         test.assertTrue(run(test, "timings start", admin).contains("timings started"), "Tick capture failed");
+        test.assertTrue(run(test, "trace start", admin).contains("trace active ticks=0"), "Trace start");
         run(test, "pacing observe", admin);
         test.runAfterDelay(6, () -> {
+            String trace = run(test, "trace start", admin);
+            test.assertTrue(trace.matches("Dust .+trace active ticks=[1-9][0-9]* dropped=0 .+"), trace);
+            String first = run(test, "trace 1", admin);
+            test.assertTrue(first.contains(" #1 serverTick=") && first.contains(" eager_save="), first);
+            var samples = TraceProfile.snapshot();
+            test.assertTrue(samples.stream().anyMatch(row -> row.saveQueue() >= 0
+                    && row.nanos(com.oz_coden.dust.monitor.TickTrace.Stage.CHUNKS) > 0), trace);
+            String frozen = run(test, "trace stop", admin);
+            test.assertTrue(frozen.equals(run(test, "trace", admin)), "Stopped trace changed");
             String pacing = run(test, "pacing", admin);
             test.assertTrue(pacing.matches(".*ticks=[1-9][0-9]* .*"), pacing);
             run(test, "pacing off", admin);
@@ -55,6 +65,8 @@ public final class ObserverTest {
                     phases);
             test.assertTrue(run(test, "timings", admin).equals(phases), "Tick report changed after stop");
             run(test, "reset", admin);
+            test.assertTrue(TraceProfile.snapshot().isEmpty() && run(test, "trace", admin).contains("stopped ticks=0"),
+                    "Trace survived reset");
             test.assertTrue(!run(test, "timings", admin).contains("server cycles="), "Old cycle survived reset");
             test.runAfterDelay(2, () -> checkCommands(test, admin));
         });
@@ -75,7 +87,7 @@ public final class ObserverTest {
                 "blend", "blend off", "blend verify", "blend on",
                 "palettes", "palettes off", "palettes verify", "palettes on",
                 "status", "stats", "chunks", "timings", "timings start",
-                "timings autosave", "timings stop", "reset"}) {
+                "timings autosave", "timings stop", "trace", "trace 1", "trace start", "trace stop", "reset"}) {
             test.assertTrue(!run(test, cmd, PermissionSet.NO_PERMISSIONS).startsWith("Dust |"),
                     "Unprivileged access to " + cmd);
         }
