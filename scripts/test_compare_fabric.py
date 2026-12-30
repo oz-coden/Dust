@@ -12,7 +12,7 @@ def sample(mode):
     if mode != "fabric":
         for name in compare.CONTROLS:
             on = mode in (name, "all")
-            checking = mode == "verify" and name in ("palettes", "uniform", "blend", "paths", "walk", "goals", "contacts", "collisions", "items", "slots")
+            checking = mode == "verify" and name in ("palettes", "uniform", "blend", "paths", "walk", "goals", "contacts", "collisions", "items", "candidates", "slots")
             state = "verify" if checking else "on" if on else "off"
             count = 10 if on else 0
             load = 2116 if on else 0
@@ -23,6 +23,7 @@ def sample(mode):
                 "goals": "passes=0 locks=0 fallback=0 mismatches=0",
                 "contacts": "scans=0 still=0 fallback=0 mismatches=0",
                 "items": "checks=0 clear=0 fallback=0 mismatches=0",
+                "candidates": "sections=0 entries=0 fallback=0 mismatches=0",
                 "collisions": "checks=0 shifts=0 fallback=0 mismatches=0",
                 "slots": "checked=0 empty=0 fallback=0 mismatches=0",
                 "walk": "columns=0 cells=0 fallback=0 mismatches=0",
@@ -125,6 +126,11 @@ class ComparisonTests(unittest.TestCase):
             compare.validate("off", row)
 
     def test_empty_world_cannot_claim_mob_work(self):
+        for field in ("sections", "entries", "fallback", "mismatches"):
+            row = sample("verify")
+            row["counters"]["candidates"] = row["counters"]["candidates"].replace(f"{field}=0", f"{field}=1")
+            with self.assertRaises(ValueError):
+                compare.validate("verify", row)
         for field in ("checks", "clear", "fallback", "mismatches"):
             row = sample("verify")
             row["counters"]["items"] = row["counters"]["items"].replace(f"{field}=0", f"{field}=1")

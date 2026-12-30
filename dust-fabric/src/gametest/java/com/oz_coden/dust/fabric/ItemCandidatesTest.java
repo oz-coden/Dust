@@ -1,0 +1,67 @@
+package com.oz_coden.dust.fabric;
+
+import java.util.function.Function;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.vehicle.boat.Boat;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+final class ItemCandidatesTest {
+    private ItemCandidatesTest() {}
+
+    static void check(GameTestHelper test, Function<String, String> command) {
+        var level = test.getLevel();
+        var origin = test.absolutePos(BlockPos.ZERO);
+        double x = (origin.getX() & ~15) + 8.5;
+        double z = (origin.getZ() & ~15) + 8.5;
+        double y = (origin.getY() & ~15) + 40;
+        var source = new ItemEntity(level, x, y, z, new ItemStack(Items.STONE));
+        var other = new ItemEntity(level, x, y, z, new ItemStack(Items.STONE));
+        var boat = new Boat(EntityTypes.OAK_BOAT, level, () -> Items.OAK_BOAT);
+        var custom = new ItemEntity(level, x, y, z, new ItemStack(Items.STONE)) {
+            @Override public boolean canBeCollidedWith(Entity e) { return true; }
+            @Override public boolean canCollideWith(Entity e) { return true; }
+        };
+        var box = source.getBoundingBox();
+        try {
+            test.assertTrue(level.addFreshEntity(source) && level.addFreshEntity(other), "Missing items");
+            command.apply("candidates verify");
+            test.assertTrue(level.noEntityCollision(source, box), "Item collision");
+            var report = command.apply("candidates");
+            test.assertTrue(report.endsWith("sections=1 entries=2 fallback=0 mismatches=0"), report);
+            command.apply("candidates on");
+            test.assertTrue(level.noEntityCollision(source, box), "Item-only section");
+            test.assertTrue(level.getEntities(source, box, e -> true).contains(other), "Lost ordinary query");
+            test.assertTrue(level.getEntitiesOfClass(ItemEntity.class, box).size() == 2, "Lost typed query");
+            boat.setPos(x, y, z);
+            test.assertTrue(level.addFreshEntity(boat), "Missing boat");
+            test.assertTrue(!level.noEntityCollision(source, box), "Skipped newly added boat");
+            boat.setPos(x, y + 32, z);
+            test.assertTrue(level.noEntityCollision(source, box), "Boat left section");
+            boat.setPos(x, y, z);
+            test.assertTrue(!level.noEntityCollision(source, box), "Boat returned to section");
+            boat.discard();
+            test.assertTrue(level.noEntityCollision(source, box), "Removed boat");
+            test.assertTrue(!level.noEntityCollision(custom, box), "Custom source used shortcut");
+            test.assertTrue(level.addFreshEntity(custom), "Missing custom item");
+            test.assertTrue(!level.noEntityCollision(source, box), "Skipped custom item");
+            command.apply("candidates verify");
+            test.assertTrue(!level.noEntityCollision(source, box), "Changed verification result");
+            report = command.apply("candidates");
+            test.assertTrue(report.endsWith("sections=0 entries=0 fallback=1 mismatches=0"), report);
+            custom.discard();
+            test.assertTrue(level.noEntityCollision(source, box), "Removed custom item");
+            report = command.apply("candidates");
+            test.assertTrue(report.endsWith("sections=1 entries=2 fallback=1 mismatches=0"), report);
+        } finally {
+            command.apply("candidates off");
+            for (var entity : new Entity[]{custom, boat, other, source}) {
+                if (!entity.isRemoved()) entity.discard();
+            }
+        }
+    }
+}

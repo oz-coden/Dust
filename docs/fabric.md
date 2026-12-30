@@ -2,9 +2,9 @@
 
 [English overview](../README.md) · [日本語概要](../README.ja.md) · [Benchmark protocol / 性能検証](benchmarks.md)
 
-This preview measures tick times, entity activity and chunk activity on a dedicated server. By default Minecraft handles all chunk work. The [block contact](#contacts), [collision box](#collisions), [resting items](#items), [menu synchronization](#slots), [goal cleanup](mobs.md), [walking path search](mobs.md), [route reconstruction](mobs.md), [chunk range](ranges.md), [structure blending](blend.md), [terrain noise](noise.md), [biome generation](biomes.md), [empty load](loads.md), [palette encoding](palettes.md), [uniform sections](uniform.md), [save pacing](saves.md) and [send selection](selection.md) switches are independent. Dust keeps measurements in memory and does no periodic statistics writes. Normal server logs and world saves continue.
+This preview measures tick times, entity activity and chunk activity on a dedicated server. By default Minecraft handles all chunk work. The [block contact](#contacts), [collision box](#collisions), [resting items](#items), [item collision candidates](#candidates), [menu synchronization](#slots), [goal cleanup](mobs.md), [walking path search](mobs.md), [route reconstruction](mobs.md), [chunk range](ranges.md), [structure blending](blend.md), [terrain noise](noise.md), [biome generation](biomes.md), [empty load](loads.md), [palette encoding](palettes.md), [uniform sections](uniform.md), [save pacing](saves.md) and [send selection](selection.md) switches are independent. Dust keeps measurements in memory and does no periodic statistics writes. Normal server logs and world saves continue.
 
-専用サーバーの Tick、エンティティ処理、チャンク処理を計測する試作版。既定ではすべてのチャンク処理を Minecraft に任せる。[ブロック接触](#contacts)・[衝突判定](#collisions)・[接地アイテム](#items)・[メニュー同期](#slots)・[行動終了時のフラグ解放](mobs.md)・[歩行経路の探索](mobs.md)・[経路復元](mobs.md)・[周辺チャンクの集約](ranges.md)・[構造物と地形の接合](blend.md)・[地形ノイズ](noise.md)・[バイオーム生成](biomes.md)・[読み込み結果が空のときの処理](loads.md)・[保存時のパレット変換](palettes.md)・[単一値の変換](uniform.md)・[先行保存の分散](saves.md)・[送信候補の選択](selection.md)を個別に切り替えられる。統計はメモリに保持し、定期書き込みは行わない。サーバー本来のログ出力とワールド保存は継続する。
+専用サーバーの Tick、エンティティ処理、チャンク処理を計測する試作版。既定ではすべてのチャンク処理を Minecraft に任せる。[ブロック接触](#contacts)・[衝突判定](#collisions)・[接地アイテム](#items)・[アイテムの衝突候補](#candidates)・[メニュー同期](#slots)・[行動終了時のフラグ解放](mobs.md)・[歩行経路の探索](mobs.md)・[経路復元](mobs.md)・[周辺チャンクの集約](ranges.md)・[構造物と地形の接合](blend.md)・[地形ノイズ](noise.md)・[バイオーム生成](biomes.md)・[読み込み結果が空のときの処理](loads.md)・[保存時のパレット変換](palettes.md)・[単一値の変換](uniform.md)・[先行保存の分散](saves.md)・[送信候補の選択](selection.md)を個別に切り替えられる。統計はメモリに保持し、定期書き込みは行わない。サーバー本来のログ出力とワールド保存は継続する。
 
 ## Try it / 導入と確認
 
@@ -15,9 +15,9 @@ Tested with Minecraft Java Edition **26.4.1**, **Java 25**, **Fabric Loader 0.20
 1. Download the `dust-fabric-observer` ZIP from a successful [main workflow run](https://github.com/oz-coden/Dust/actions/workflows/ci.yml?query=branch%3Amain) while available, or build below.
 
    [main の CI](https://github.com/oz-coden/Dust/actions/workflows/ci.yml?query=branch%3Amain) で成功した実行の Artifacts から `dust-fabric-observer` を取得して展開する。保管期限後は下記の手順でビルドできる。
-2. With the server stopped, place `dust-0.1.0-alpha.22.jar` alongside Fabric API in the server's `mods/` directory. Remove any previous Dust JAR before starting the server. No client installation or Dust configuration is required.
+2. With the server stopped, place `dust-0.1.0-alpha.23.jar` alongside Fabric API in the server's `mods/` directory. Remove any previous Dust JAR before starting the server. No client installation or Dust configuration is required.
 
-   サーバーを停止し、Fabric API が入っているサーバーの `mods/` に `dust-0.1.0-alpha.22.jar` を追加し、旧版の Dust があれば外してから起動する。クライアントへの導入や Dust の設定は不要。
+   サーバーを停止し、Fabric API が入っているサーバーの `mods/` に `dust-0.1.0-alpha.23.jar` を追加し、旧版の Dust があれば外してから起動する。クライアントへの導入や Dust の設定は不要。
 3. Use the console (omit the slash) or a player with admin command permission. Run `/dust status`, then `/dust reset`. Explore a few chunks, then run `/dust stats` and `/dust chunks`. A paused server may have no new samples.
 
    コンソール（先頭の `/` は省略）か管理コマンド権限のあるプレイヤーで `/dust status`、`/dust reset` の順に実行する。少し探索してから `/dust stats` と `/dust chunks` を確認する。サーバーの一時停止中はサンプルが増えない場合がある。
@@ -66,6 +66,17 @@ In verification mode, `checks` counts eligible block queries, `clear` counts con
 固い床にアイテムを落とし、`/dust items verify` で照合する。水平速度がゼロの接地した標準アイテムで、判定用に縮めた箱が通常の空気1マスに収まり、周囲も同じ読み込み済みチャンク内にある場合が対象。面で隣接する大きな当たり判定や辺で接する移動中のピストンがあるときは元の処理を使う。周囲の状態は毎回読み直し、判定結果を次回に持ち越さない。
 
 照合時のみ、対象件数を `checks`、元のブロック判定で衝突なしを確認した件数を `clear`、対象外を `fallback` に数える。不一致なら機能を停止する。`/dust items on` で対象のブロック形状の列挙を省く。ほかの個体やワールド境界の判定、移動、接触効果、流体、結合、拾得、寿命の処理はそのまま続く。`/dust items off` で既定に戻す。衝突規則や空気の当たり判定を変更するModとの併用時は無効のままにする。
+
+<a id="candidates"></a>
+## `/dust candidates` · Item collision candidates / アイテムの衝突候補
+
+Use `/dust candidates verify` near a pile of drops. For a vanilla item querying entity collisions on the server thread, Dust classifies each section on first use and invalidates the classification on addition or removal, including section crossings. With `/dust candidates on`, the query skips bounds checks in sections containing only exact `ItemEntity` instances. Mixed sections and subclasses keep the normal scan. Merge searches, pickup, block collisions and tick frequency are unchanged. This switch works independently of `/dust items`.
+
+Verification keeps Minecraft's scan. `sections` counts eligible section visits, `entries` counts the bounds checks that could be skipped and `fallback` counts mixed visits. A stale classification or a returned vanilla item disables the trial. Leave it off (the default, `/dust candidates off`) with mods that change collision rules or bypass section membership updates. Verification covers observed queries only.
+
+ドロップが密集した場所で `/dust candidates verify` を実行する。サーバースレッドで通常のアイテムが他のエンティティとの衝突を調べるとき、セクションの中身を初回に分類する。境界をまたぐ移動を含め、追加・削除のたびに分類を破棄する。`/dust candidates on` では、通常の `ItemEntity` だけの区画で各個体の当たり判定の参照を省く。別種や派生クラスが混ざると通常通り探索する。結合相手の検索、拾得、ブロック衝突、更新頻度は変わらない。`/dust items` と独立して使える。
+
+照合中は元の探索を実行し、対象区画を訪れた回数を `sections`、省略可能な参照数を `entries`、混在区画の訪問回数を `fallback` に記録する。分類のずれや通常アイテムの衝突候補への混入を検出すると停止する。照合できるのは観測した状況に限る。衝突ルールや所属区画の更新方法を変える Mod と併用する場合は既定の `/dust candidates off` を保つ。
 
 <a id="slots"></a>
 ## `/dust slots` · Menu synchronization / メニュー同期

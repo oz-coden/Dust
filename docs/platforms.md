@@ -2,11 +2,11 @@
 
 [English](../README.md) · [日本語](../README.ja.md) · [Design / 設計](design.md)
 
-Minecraft Java Edition 26.4.1 · Java 25 · Dust 0.1.0-alpha.22
+Minecraft Java Edition 26.4.1 · Java 25 · Dust 0.1.0-alpha.23
 
 | Server | Artifact | Directory | Scope / 対応範囲 |
 | --- | --- | --- | --- |
-| [Fabric](fabric.md) + Fabric API | `dust-fabric-observer` | `mods/` | Monitoring, profiles and 12 opt-in experiments / 計測・詳細分析・任意の試験機能12種 |
+| [Fabric](fabric.md) + Fabric API | `dust-fabric-observer` | `mods/` | Monitoring, profiles and opt-in experiments / 計測・詳細分析・任意の試験機能 |
 | Paper 26.4.1 build 94 beta | `dust-paper-monitor` | `plugins/` | Tick and chunk events / Tick・チャンクの観測 |
 | Forge 68.0.4 | `dust-forge-monitor` | `mods/` | Dedicated server tick and chunk events / 専用サーバーのTick・チャンクの観測 |
 

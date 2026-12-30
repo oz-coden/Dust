@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "oz_coden_dust",
   "name": "Dust",
-  "version": "0.1.0-alpha.22",
+  "version": "0.1.0-alpha.23",
   "description": "Server tick, entity and chunk observer with optional walking path classification, path reconstruction, terrain noise, structure blending, biome, chunk range, load, save and send optimizations. Unofficial Minecraft project, not approved by or associated with Mojang or Microsoft.",
   "environment": "server",
   "mixins": ["oz_coden_dust.mixins.json"],
