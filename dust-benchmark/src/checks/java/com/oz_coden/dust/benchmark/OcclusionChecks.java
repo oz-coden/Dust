@@ -1,0 +1,86 @@
+package com.oz_coden.dust.benchmark;
+
+import com.oz_coden.dust.client.BatchPlan;
+import com.oz_coden.dust.client.Occlusion;
+import java.util.Random;
+
+final class OcclusionChecks {
+    private OcclusionChecks() {}
+
+    private static void check(boolean valid, String name) {
+        if (!valid) throw new AssertionError(name);
+    }
+
+    static void run() {
+        for (boolean map : new boolean[]{false, true}) {
+            var plan = BatchPlan.batch7(map);
+            check(plan.size() == (map ? 34 : 28), "batch 7 length");
+            for (int i = 0; i < plan.size() / 2; i++) {
+                var first = plan.get(i);
+                var last = plan.get(plan.size() - 1 - i);
+                check(first.pass() == 1 && last.pass() == 2 && first.kind() == last.kind()
+                        && first.mode() == last.mode() && first.distance() == last.distance(), "pair");
+            }
+        }
+        var c = new Occlusion();
+        Occlusion.Grid wall = (x, y, z) -> z == 5 && Math.abs(x) <= 2 && Math.abs(y) <= 2;
+        Occlusion.Grid gap = (x, y, z) -> wall.opaque(x, y, z) && !(x == -1 && y == -1);
+        c.begin(0, 0, 0, true);
+        check(c.covered(wall, 0, 0, 10, 1), "full wall");
+        int initial = c.reads();
+        check(c.covered(wall, 0, 0, 10, 1) && c.reads() == initial && c.hits() > 0, "shared reads");
+        c.begin(0, 0, 0, true);
+        check(c.covered(wall, 0, 0, 10, 1) && c.reused() == 1 && c.reads() < initial, "plane hint");
+        c.begin(0, 0, 0, true);
+        check(!c.covered(gap, 0, 0, 10, 1), "open corner immediately visible");
+        c.begin(8, 0, 0, true);
+        check(!c.covered(wall, 0, 0, 10, 1), "camera moved");
+        c.begin(0, 0, 0, true);
+        check(!c.covered(wall, 7, 0, 10, 1), "target moved");
+        check(!c.covered(wall, 0, 0, 5, 1), "intersecting wall");
+        check(!c.covered(wall, 0, 0, Double.NaN, 1), "invalid distance");
+        c.begin(0, 0, 0, false);
+        for (int i = 0; i < 512; i++) check(!c.covered((x, y, z) -> false, 0, 0, 24, 1), "empty");
+        check(c.reads() == 4096 && !c.covered(wall, 0, 0, 10, 1), "budget keeps targets");
+        randomized();
+    }
+
+    private static void randomized() {
+        // Independent reference: intersect every corner ray with a single finite wall.
+        var random = new Random(707);
+        var cached = new Occlusion();
+        var scan = new Occlusion();
+        int covered = 0;
+        for (int i = 0; i < 6000; i++) {
+            int axis = i % 3;
+            int sign = i % 2 == 0 ? 1 : -1;
+            int plane = sign > 0 ? 5 : -6;
+            double[] eye = {random.nextDouble() - 0.5, random.nextDouble() - 0.5, random.nextDouble() - 0.5};
+            double[] target = {random.nextDouble() * 12 - 6, random.nextDouble() * 12 - 6, random.nextDouble() * 12 - 6};
+            target[axis] = 10 * sign;
+            double radius = i % 4 == 0 ? 0.85 : 1;
+            Occlusion.Grid grid = (x, y, z) -> {
+                int a = axis == 0 ? x : axis == 1 ? y : z;
+                int b = axis == 0 ? y : axis == 1 ? z : x;
+                int d = axis == 0 ? z : axis == 1 ? x : y;
+                return a == plane && b >= -2 && b < 3 && d >= -3 && d < 2;
+            };
+            cached.begin(eye[0], eye[1], eye[2], true);
+            scan.begin(eye[0], eye[1], eye[2], false);
+            boolean result = cached.covered(grid, target[0], target[1], target[2], radius);
+            check(result == scan.covered(grid, target[0], target[1], target[2], radius), "cache parity");
+            if (!result) continue;
+            covered++;
+            for (int corner = 0; corner < 8; corner++) {
+                double[] vertex = target.clone();
+                for (int j = 0; j < 3; j++) vertex[j] += (corner & (1 << j)) == 0 ? radius : -radius;
+                double t = (plane + 0.5 - eye[axis]) / (vertex[axis] - eye[axis]);
+                int u = (axis + 1) % 3, v = (axis + 2) % 3;
+                double s = eye[u] + t * (vertex[u] - eye[u]);
+                double h = eye[v] + t * (vertex[v] - eye[v]);
+                check(t > 0 && t < 1 && s > -2 && s < 3 && h > -3 && h < 2, "exposed vertex");
+            }
+        }
+        check(covered > 500 && covered < 5500, "both outcomes");
+    }
+}

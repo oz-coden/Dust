@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallba
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.blockentity.state.SignRenderState;
 import net.minecraft.client.renderer.state.GameRenderState;
@@ -18,18 +19,49 @@ import net.minecraft.world.level.block.entity.SignText;
 
 public final class DustClient implements ClientModInitializer {
     private static BatchRun run;
+    private static LiveBatch live;
     private static boolean reduced;
     private static Outline outline = Outline.VANILLA;
+
+    private static WorldOcclusion.Mode occlusion = WorldOcclusion.Mode.OFF;
+    private static final WorldOcclusion VIEW = new WorldOcclusion();
+
+    public static WorldOcclusion beginView(Camera camera) {
+        if (live != null) return live.begin(camera, VIEW);
+        if (run != null || occlusion == WorldOcclusion.Mode.OFF) return null;
+        var mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null || camera.entity() != mc.player || mc.player.isSpectator()) return null;
+        VIEW.begin(mc.level, camera.position(), occlusion, true);
+        return VIEW;
+    }
+
+    public static void endView() {
+        if (live != null) live.end();
+        VIEW.end();
+    }
 
     @Override
     public void onInitializeClient() {
         PeerChannel.registerType();
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             run = null;
+            live = null;
+            VIEW.end();
+            occlusion = WorldOcclusion.Mode.OFF;
             reduced = false;
             outline = Outline.VANILLA;
         });
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> {
+            var culling = ClientCommands.literal("occlusion");
+            for (var mode : WorldOcclusion.Mode.values()) {
+                String name = mode.name().toLowerCase(Locale.ROOT);
+                culling.then(ClientCommands.literal(name).executes(c -> {
+                    occlusion = mode;
+                    c.getSource().sendFeedback(Component.literal("Dust | occlusion=" + name
+                            + (mode == WorldOcclusion.Mode.LEAVES ? " (requires opaque leaves)" : "")));
+                    return 1;
+                }));
+            }
             var signs = ClientCommands.literal("signs");
             for (var mode : Outline.values()) {
                 String name = mode.name().toLowerCase(Locale.ROOT);
@@ -42,32 +74,46 @@ public final class DustClient implements ClientModInitializer {
             dispatcher.register(ClientCommands.literal("dustclient").executes(c -> {
                 boolean peer = ClientPlayNetworking.canSend(PeerChannel.TYPE);
                 c.getSource().sendFeedback(Component.literal("Dust | server peer_v1=" + peer
-                        + " | far detail reduction=" + reduced + " | sign outlines=" + outline));
+                        + " | far detail reduction=" + reduced + " | sign outlines=" + outline
+                        + " | occlusion=" + occlusion + (occlusion == WorldOcclusion.Mode.OFF ? "" : VIEW.stats())));
                 return 1;
-            }).then(signs).then(ClientCommands.literal("reduce").executes(c -> {
+            }).then(signs).then(culling).then(ClientCommands.literal("reduce").executes(c -> {
                 reduced = true;
                 c.getSource().sendFeedback(Component.literal("Dust | hiding non-map frame contents and sign text beyond 16 blocks"));
                 return 1;
             })).then(ClientCommands.literal("full").executes(c -> {
+                occlusion = WorldOcclusion.Mode.OFF;
                 reduced = false;
                 outline = Outline.VANILLA;
                 c.getSource().sendFeedback(Component.literal("Dust | full detail"));
                 return 1;
             })));
-            for (int number : new int[]{4, 5, 6}) {
+            for (int number : new int[]{4, 5, 6, 7}) {
                 String command = "dustbatch" + number;
-                dispatcher.register(ClientCommands.literal(command).executes(c -> {
+                var batch = ClientCommands.literal(command);
+                if (number == 7) batch.then(ClientCommands.literal("live").executes(c -> {
                     var source = c.getSource();
-                    if (run != null || !source.getClient().hasSingleplayerServer()) {
+                    if (run != null || live != null || !source.getClient().hasSingleplayerServer()) {
+                        source.sendError(Component.literal("Dust | requires singleplayer with no active batch"));
+                        return 0;
+                    }
+                    live = new LiveBatch(source);
+                    source.sendFeedback(Component.literal("Dust | Batch 7 live started. Keep still for 24 s."));
+                    return 1;
+                }));
+                dispatcher.register(batch.executes(c -> {
+                    var source = c.getSource();
+                    if (run != null || live != null || !source.getClient().hasSingleplayerServer()) {
                         source.sendError(Component.literal("Dust | requires singleplayer with no active batch"));
                         return 0;
                     }
                     run = new BatchRun(source, number);
-                    String detail = number == 6 ? (run.hasMap() ? " (with map)" : " (no map)") : "";
+                    String detail = number >= 6 ? (run.hasMap() ? " (with map)" : " (no map)") : "";
                     run.message("Batch " + number + detail + " started. Keep still. /" + command + " stop to cancel.");
                     return 1;
                 }).then(ClientCommands.literal("stop").executes(c -> {
-                    if (run == null || run.number() != number) return 0;
+                    if (number == 7 && live != null) live = null;
+                    else if (run == null || run.number() != number) return 0;
                     run = null;
                     c.getSource().sendFeedback(Component.literal("Dust | Batch " + number + " stopped"));
                     return 1;
@@ -76,12 +122,23 @@ public final class DustClient implements ClientModInitializer {
         });
     }
 
-    public static boolean active() { return reduced || outline != Outline.VANILLA || run != null; }
+    public static boolean active() { return reduced || outline != Outline.VANILLA || run != null || live != null; }
 
-    public static boolean skipDistantModels() { return run == null ? reduced : run.skipModels(); }
+    public static boolean skipDistantModels() { return live == null && (run == null ? reduced : run.skipModels()); }
 
     public static void extract(GameRenderState state) {
         if (!state.shouldRenderLevel) return;
+        if (live != null) {
+            var camera = state.levelRenderState.cameraRenderState;
+            try {
+                if (live.finishFrame(VIEW, camera.pos, camera.yRot, camera.xRot)) live = null;
+            } catch (RuntimeException | java.io.IOException failure) {
+                var failed = live;
+                live = null;
+                failed.stop(failure.getMessage());
+            }
+            return;
+        }
         if (run == null) {
             applySigns(state.levelRenderState, 0, reduced, outline);
             return;

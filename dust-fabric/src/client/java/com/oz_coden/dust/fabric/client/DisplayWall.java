@@ -37,6 +37,7 @@ final class DisplayWall {
 
     private final ScreenWall screen;
     private final boolean maps;
+    private final TrialGrid trial;
     private int submitted;
     private int prepared;
 
@@ -44,7 +45,13 @@ final class DisplayWall {
         Kind kind = scene.kind();
         maps = kind == Kind.MAP;
         screen = switch (scene.mode()) {
-            case HALF, HALF_EARLY, WALL, WALL_LATE, WALL_EARLY -> new ScreenWall(mc, origin, look, scene.mode());
+            case HALF, HALF_EARLY, WALL, WALL_LATE, WALL_EARLY, HALF_SCAN, HALF_CACHE,
+                    WALL_SCAN, WALL_CACHE, LEAF_CLEAR, LEAF_OPAQUE -> new ScreenWall(mc, origin, look, scene.mode());
+            default -> null;
+        };
+        trial = switch (scene.mode()) {
+            case OPEN_SCAN, OPEN_CACHE, HALF_SCAN, HALF_CACHE, WALL_SCAN, WALL_CACHE, LEAF_CLEAR, LEAF_OPAQUE ->
+                    new TrialGrid(mc, screen, scene.mode());
             default -> null;
         };
         if (kind == Kind.BASELINE) return;
@@ -108,6 +115,8 @@ final class DisplayWall {
         for (var block : blocks) block.setLevel(mc.level);
     }
 
+    TrialGrid trial() { return trial; }
+
     int size() { return blocks.size() + entities.size(); }
 
     int prepared() { return prepared; }
@@ -119,9 +128,11 @@ final class DisplayWall {
         prepared = 0;
         submitted = 0;
         if (screen != null) screen.extract(mc, level);
+        if (trial != null) trial.begin(level.cameraRenderState.pos);
         boolean late = mode == Mode.WALL_LATE;
         for (int i = 0; i < entities.size(); i++) {
-            boolean hidden = screen != null && screen.hidden(i);
+            boolean hidden = trial == null ? screen != null && screen.hidden(i)
+                    : WorldOcclusion.frame(trial.test, trial, entities.get(i));
             if (hidden && !late) continue;
             var state = mc.getEntityRenderDispatcher().extractEntity(entities.get(i), 1.0f);
             if (maps && (!(state instanceof ItemFrameRenderState frame) || frame.mapId == null)) {
@@ -134,7 +145,8 @@ final class DisplayWall {
             }
         }
         for (int i = 0; i < blocks.size(); i++) {
-            boolean hidden = screen != null && screen.hidden(i);
+            boolean hidden = trial == null ? screen != null && screen.hidden(i)
+                    : WorldOcclusion.block(trial.test, trial, blocks.get(i).getBlockPos());
             if (hidden && !late) continue;
             var state = mc.getBlockEntityRenderDispatcher().tryExtractRenderState(blocks.get(i), 1.0f, null, false);
             if (state == null) throw new IllegalStateException("Block renderer unavailable");

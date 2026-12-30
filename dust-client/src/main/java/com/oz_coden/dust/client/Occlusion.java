@@ -1,0 +1,141 @@
+package com.oz_coden.dust.client;
+
+import java.util.Arrays;
+
+/**
+ * Conservative test for an axis-aligned cube. A single fully covered cross-section
+ * between eye and target proves occlusion. Diagonal or incomplete walls may miss.
+ * One instance per view. The grid must stay fixed until the next begin().
+ */
+public final class Occlusion {
+    @FunctionalInterface
+    public interface Grid {
+        boolean opaque(int x, int y, int z);
+    }
+
+    private static final int SIZE = 4096;
+    private static final int MASK = SIZE - 1;
+    private static final int MAX_READS = 4096;
+    private final int[] stamps = new int[SIZE];
+    private final int[] xs = new int[SIZE], ys = new int[SIZE], zs = new int[SIZE];
+    private final boolean[] solids = new boolean[SIZE];
+    // A hint selects a plane to try first. Neither collisions nor stale hints can hide a target.
+    private final int[] hints = new int[SIZE];
+    private double eyeX, eyeY, eyeZ;
+    private boolean cached;
+    private int epoch, reads, hits, reused, tested, hidden;
+
+    public int reads() { return reads; }
+    public int hits() { return hits; }
+    public int reused() { return reused; }
+    public int tested() { return tested; }
+    public int hidden() { return hidden; }
+
+    public void begin(double x, double y, double z, boolean cache) {
+        if (++epoch == 0) {
+            Arrays.fill(stamps, 0);
+            epoch = 1;
+        }
+        eyeX = x;
+        eyeY = y;
+        eyeZ = z;
+        cached = cache;
+        reads = hits = reused = tested = hidden = 0;
+    }
+
+    public boolean covered(Grid grid, double x, double y, double z, double radius) {
+        tested++;
+        if (!(radius >= 0.5 && radius <= 2) || reads >= MAX_READS) return false;
+        double dx = Math.abs(x - eyeX), dy = Math.abs(y - eyeY), dz = Math.abs(z - eyeZ);
+        double distance = Math.max(dx, Math.max(dy, dz));
+        if (!(distance >= 4 && distance <= 32)) return false;
+        int slot = hash(floor(x), floor(y), floor(z));
+        boolean blocked;
+        if (distance == dx) {
+            blocked = scan(grid, slot, 0, eyeX, eyeY, eyeZ, x, y, z, radius);
+        } else if (distance == dy) {
+            blocked = scan(grid, slot, 1, eyeY, eyeZ, eyeX, y, z, x, radius);
+        } else {
+            blocked = scan(grid, slot, 2, eyeZ, eyeX, eyeY, z, x, y, radius);
+        }
+        if (blocked) hidden++;
+        return blocked;
+    }
+
+    private boolean scan(Grid grid, int slot, int axis, double eye, double u, double v,
+                         double target, double x, double y, double radius) {
+        int sign = target > eye ? 1 : -1;
+        double distance = Math.abs(target - eye);
+        int first = floor(eye) + sign * 2;
+        int count = Math.min(16, (int) Math.ceil(distance - radius - Math.abs(first + 0.5 - eye)));
+        int hint = cached ? hints[slot] - 1 : -1;
+        if (hint >= count) hint = -1;
+        for (int i = 0; i < count && reads < MAX_READS; i++) {
+            int step = hint < 0 ? i : i == 0 ? hint : i <= hint ? i - 1 : i;
+            int slice = first + sign * step;
+            double d = (slice + 0.5 - eye) * sign;
+            if (d <= 0 || d >= distance - radius) continue;
+            double near = d / (distance - radius), far = d / (distance + radius);
+            // The min and max come from near/far corners. Include both tiles on a seam.
+            int minX = lower(u, x - radius, near, far);
+            int maxX = upper(u, x + radius, near, far);
+            int minY = lower(v, y - radius, near, far);
+            int maxY = upper(v, y + radius, near, far);
+            if (maxX - minX > 5 || maxY - minY > 5) continue;
+            if (filled(grid, axis, slice, minX, maxX, minY, maxY)) {
+                if (cached) hints[slot] = step + 1;
+                if (step == hint) reused++;
+                return true;
+            }
+        }
+        if (cached) hints[slot] = 0;
+        return false;
+    }
+
+    private static int lower(double eye, double edge, double near, double far) {
+        return floor(eye + (edge - eye) * (edge < eye ? near : far) - 0.00001);
+    }
+
+    private static int upper(double eye, double edge, double near, double far) {
+        return floor(eye + (edge - eye) * (edge > eye ? near : far) + 0.00001);
+    }
+
+    private boolean filled(Grid grid, int axis, int slice, int minX, int maxX, int minY, int maxY) {
+        for (int x = minX; x <= maxX; x++) {
+            for (int y = minY; y <= maxY; y++) {
+                boolean solid = switch (axis) {
+                    case 0 -> solid(grid, slice, x, y);
+                    case 1 -> solid(grid, y, slice, x);
+                    default -> solid(grid, x, y, slice);
+                };
+                if (!solid) return false;
+            }
+        }
+        return true;
+    }
+
+    private static int floor(double value) { return (int) Math.floor(value); }
+
+    private static int hash(int x, int y, int z) {
+        return (x * 73856093 ^ y * 19349663 ^ z * 83492791) & MASK;
+    }
+
+    private boolean solid(Grid grid, int x, int y, int z) {
+        int index = hash(x, y, z);
+        if (cached && stamps[index] == epoch && xs[index] == x && ys[index] == y && zs[index] == z) {
+            hits++;
+            return solids[index];
+        }
+        if (reads >= MAX_READS) return false;
+        reads++;
+        boolean opaque = grid.opaque(x, y, z);
+        if (cached) {
+            stamps[index] = epoch;
+            xs[index] = x;
+            ys[index] = y;
+            zs[index] = z;
+            solids[index] = opaque;
+        }
+        return opaque;
+    }
+}

@@ -18,6 +18,7 @@ import net.minecraft.world.phys.Vec3;
 final class ScreenWall {
     private final Display.BlockDisplay screen;
     private final Vec3 center;
+    private final BlockPos anchor;
     private final Direction right;
     private final Direction forward;
     private final boolean half;
@@ -25,8 +26,9 @@ final class ScreenWall {
     private final boolean[] hidden = new boolean[WallProjection.CELLS];
 
     ScreenWall(Minecraft mc, BlockPos origin, Direction look, Mode mode) {
-        half = mode == Mode.HALF || mode == Mode.HALF_EARLY;
-        filter = mode != Mode.HALF && mode != Mode.WALL;
+        anchor = origin;
+        half = mode == Mode.HALF || mode == Mode.HALF_EARLY || mode == Mode.HALF_SCAN || mode == Mode.HALF_CACHE;
+        filter = mode == Mode.HALF_EARLY || mode == Mode.WALL_EARLY || mode == Mode.WALL_LATE;
         forward = look;
         right = look.getClockWise();
         center = Vec3.atCenterOf(origin).add(-0.5 * right.getStepX(), -0.5, -0.5 * right.getStepZ());
@@ -67,6 +69,17 @@ final class ScreenWall {
         for (int i = 0; i < hidden.length; i++) {
             hidden[i] = WallProjection.covered(i, x, eye.y, z, half);
         }
+    }
+
+    // Centers of the test voxels lie on the front face of the displayed wall.
+    boolean contains(int x, int y, int z) {
+        int dx = x - anchor.getX(), dz = z - anchor.getZ();
+        int along = dx * forward.getStepX() + dz * forward.getStepZ();
+        int across = dx * right.getStepX() + dz * right.getStepZ();
+        int up = y - anchor.getY();
+        return along == WallProjection.DEPTH && across >= -WallProjection.HALF_WIDTH
+                && across < (half ? 0 : WallProjection.HALF_WIDTH)
+                && up >= -WallProjection.HALF_HEIGHT && up < WallProjection.HALF_HEIGHT;
     }
 
     boolean hidden(int cell) { return hidden[cell]; }

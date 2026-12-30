@@ -30,7 +30,7 @@ with ZipFile(archive) as jar:
     if metadata.get("mixins") != [config, {"config": client, "environment": "client"}]:
         raise SystemExit("Missing mixin configuration")
     client_hooks = json.loads(jar.read(client))
-    expected_client = ["RenderMixin", "SignStateMixin", "SignRendererMixin", "FrameModelMixin"]
+    expected_client = ["RenderMixin", "SignStateMixin", "SignRendererMixin", "FrameModelMixin", "VisibilityMixin"]
     for hook in expected_client:
         jar.getinfo(f"com/oz_coden/dust/fabric/client/mixin/{hook}.class")
     if (client_hooks["package"] != "com.oz_coden.dust.fabric.client.mixin"
@@ -41,7 +41,7 @@ with ZipFile(archive) as jar:
         raise SystemExit("Server hooks must be dedicated-only")
     for name in ("server/ServerPolicy", "server/ServerCadence", "client/DetailPolicy", "core/Percentiles",
                  "network/ReuseWindow", "client/BatchPlan", "client/FrameSamples", "client/WallProjection",
-                 "fabric/client/ScreenWall",
+                 "fabric/client/ScreenWall", "fabric/client/WorldOcclusion", "client/Occlusion",
                  "fabric/PeerChannel", "fabric/client/DustClient", "fabric/client/mixin/RenderMixin"):
         jar.getinfo(f"com/oz_coden/dust/{name}.class")
     hooks = {"RegionStorageMixin", "RegionWriteMixin", "ChunkStepMixin", "SaveRequestMixin", "SaveDataMixin",

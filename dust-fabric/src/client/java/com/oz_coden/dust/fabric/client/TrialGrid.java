@@ -1,0 +1,50 @@
+package com.oz_coden.dust.fabric.client;
+
+import com.oz_coden.dust.client.BatchPlan.Mode;
+import com.oz_coden.dust.client.Occlusion;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+/** Overlay test voxels on the real client grid without inserting blocks into the level. */
+final class TrialGrid implements Occlusion.Grid {
+    final Occlusion test = new Occlusion();
+    private final Minecraft client;
+    private final ScreenWall screen;
+    private final Mode mode;
+    private final WorldOcclusion world = new WorldOcclusion();
+    private long reads, hits, reused;
+
+    TrialGrid(Minecraft client, ScreenWall screen, Mode mode) {
+        this.client = client;
+        this.screen = screen;
+        this.mode = mode;
+    }
+
+    void begin(Vec3 eye) {
+        world.begin(client.level, eye, WorldOcclusion.Mode.ON, false);
+        boolean cache = mode != Mode.OPEN_SCAN && mode != Mode.HALF_SCAN && mode != Mode.WALL_SCAN;
+        test.begin(eye.x, eye.y, eye.z, cache);
+    }
+
+    @Override
+    public boolean opaque(int x, int y, int z) {
+        if (screen == null || !screen.contains(x, y, z)) return world.opaque(x, y, z);
+        // The two leaf policies share a stone proxy to isolate the decision, not leaf shading.
+        return switch (mode) {
+            case LEAF_CLEAR, LEAF_OPAQUE -> WorldOcclusion.blocker(Blocks.OAK_LEAVES.defaultBlockState(),
+                    mode == Mode.LEAF_OPAQUE);
+            default -> WorldOcclusion.blocker(Blocks.STONE.defaultBlockState(), false);
+        };
+    }
+
+    void record() {
+        reads += test.reads();
+        hits += test.hits();
+        reused += test.reused();
+    }
+
+    void append(StringBuilder csv, int frames) {
+        for (long total : new long[]{reads, hits, reused}) csv.append(',').append((double) total / frames);
+    }
+}

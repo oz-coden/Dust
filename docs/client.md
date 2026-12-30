@@ -2,9 +2,9 @@
 
 Minecraft Java Edition 26.4.1 · Java 25 · Fabric Loader 0.20.1 · Fabric API 0.170.1+26.4.1
 
-Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.28.jar` in `mods/`. The same JAR can run on a dedicated server, on a client, or on both. Client installation does not activate dedicated server hooks in singleplayer.
+Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.29.jar` in `mods/`. The same JAR can run on a dedicated server, on a client, or on both. Client installation does not activate dedicated server hooks in singleplayer.
 
-検証用のゲームディレクトリを用意し、`mods/` に Fabric API と `dust-0.1.0-alpha.28.jar` を各1個入れる。専用サーバーだけ、クライアントだけ、両方のいずれでも使える。シングルプレイで専用サーバー向けの処理は動かない。
+検証用のゲームディレクトリを用意し、`mods/` に Fabric API と `dust-0.1.0-alpha.29.jar` を各1個入れる。専用サーバーだけ、クライアントだけ、両方のいずれでも使える。シングルプレイで専用サーバー向けの処理は動かない。
 
 | Command | Effect / 効果 |
 | --- | --- |
@@ -15,6 +15,10 @@ Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.28
 | `/dustclient signs near` | Keep original outlines within six blocks, using shadows farther away where applicable. 6ブロック以内は通常、より遠い縁取りは影に置換。 |
 | `/dustclient signs vanilla` | Restore sign outlines only. 縁取りだけを通常に戻す。 |
 | `/dustclient full` | Restore full detail (default, also reset on disconnect). 通常表示に戻す。切断時にもリセット。 |
+| `/dustclient occlusion on\|leaves\|off` | Enable opaque walls, include opaque leaves, or disable. 壁・不透明な葉を含む壁・オフを選択。 |
+| `/dustbatch7` | Run the automatic occlusion comparison. 遮蔽の自動比較を実行。 |
+| `/dustbatch7 live` | Compare the current view. 現在の景色で比較。 |
+| `/dustbatch7 stop` | Cancel either Batch 7 test. いずれの試験も中止。 |
 | `/dustbatch6` | Compare visible and occluded storage, signs and optional map frames in singleplayer. 倉庫・看板・地図の遮蔽試験を開始。 |
 | `/dustbatch6 stop` | Cancel Batch 6. Batch 6 を中止。 |
 | `/dustbatch5` | Run the sign and frame comparison in singleplayer. 看板・額縁の比較試験を開始。 |
@@ -29,6 +33,30 @@ The peer flag reflects the current Fabric connection. No Dust application payloa
 Black glowing text retains its special outline. Scoping retains normal outline behavior. Distance reduction is independent and takes precedence beyond 16 blocks. It now skips non-map item models before resolution. All settings are connection-local and disabled by default. These are visual tradeoffs. Check readability against light and dark backgrounds.
 
 黒い発光文字の専用の縁取りと望遠鏡の使用中の縁取りは保持する。遠距離の省略は独立した設定で、16ブロックを超えると優先する。地図以外の額縁の中身はモデルの準備前に省略する。初期状態はすべて通常表示。変更は切断時にリセットする。背景によって文字の読みやすさが変わるため、明暗両方で確認する。
+
+## Occlusion and Batch 7 / 遮蔽判定と Batch 7
+
+Client-side occlusion is experimental and off by default. Use `/dustclient occlusion on` for opaque walls or `/dustclient occlusion leaves` to include leaves when the client's leaf cutout option is off. The latter does not change the graphics setting. Use `/dustclient occlusion off` to disable just occlusion. `/dustclient` shows counters for the last active view. Disconnecting or using `/dustclient full` resets the mode.
+
+クライアント用の試験機能で、初期状態はオフ。`/dustclient occlusion on` は不透明な壁を使う。`/dustclient occlusion leaves` は葉の透過がオフのときだけ葉も対象にする。グラフィック設定は変更しない。`/dustclient occlusion off` で遮蔽判定だけを無効にする。`/dustclient` で直近の判定件数を確認できる。切断時と `/dustclient full` でリセットする。
+
+The world pass tests ordinary item frames (including filled maps), glow item frames, regular signs and single chests before render-state extraction. For each padded target box, the client searches along its longest camera-relative axis for a fully opaque slice covering its projection. A single blocked center ray is insufficient. The test uses up to 16 slices for targets 4–32 blocks away along this axis, and up to 4,096 grid reads per view. Blocks are memoized within the view only. The last successful slice is a search hint, rechecked against fresh blocks every frame. Uncertain cases stay visible. No server, map or entity data is edited.
+
+額縁（地図入りを含む）、輝く額縁、通常の看板、単体のチェストを描画準備前に判定する。カメラからの座標差が最大の軸に沿い、対象を余裕を持って囲む箱の投影範囲が、同じ断面上ですべて不透明な場合だけ省略する。対象との軸方向の距離は4～32ブロック、探索は最大16断面、1視点あたり最大4,096回のブロック参照。ブロックの照会結果を共有するのはそのフレーム内だけ。前回成功した断面を先に試し、毎フレーム改めて確認する。判断できない場合は描画を残す。サーバー・地図・エンティティのデータは変更しない。
+
+Use vanilla models and textures. Custom geometry, shaders, resource packs, or a delay between block updates and chunk remeshing can cause incorrect hiding. Disable occlusion if anything disappears. Open scenes can be slower. The pass skips spectator views, outlined frames and double chests. It does not cull the static chunk mesh.
+
+標準のモデルとテクスチャを想定。独自形状、シェーダー、リソースパック、ブロック更新とチャンク再描画の時間差で表示が欠ける場合はオフにする。遮蔽物が少ない場所では判定の分だけ遅くなることがある。スペクテイター視点、輪郭強調中の額縁、ラージチェストは対象外。チャンクに組み込まれた静的な形状は省略しない。
+
+### Singleplayer measurements / シングルプレイの計測
+
+- `/dustbatch7` uses the Batch 6 setup. Keep the game focused and Reduce FPS When set to Minimized. Allow about 84 s, or 102 s with an initialized map in the offhand. The client overlays test voxels in clear space, reading the actual client grid outside the fixture. Compare the same open, partial or full view with no test, an uncached scan and a cached scan. The leaf pair uses the same stone display for both cases and models cutout vs. opaque oak leaves in the test grid only. It does not benchmark leaf shading.
+- `/dustbatch7 live` uses the current real-world view without adding fixtures. Stand still in first person outside spectator mode facing a warehouse or a wall hiding targets. Allow about 24 s. Compare STANDARD (test off), SCAN (uncached), CACHE (cached), LEAVES (cached with the current leaf setting). If leaf cutout is enabled, LEAVES follows CACHE. Ordinary world activity can change the workload. Extraction here spans the entity and block entity loops, so compare within this mode only.
+- `/dustbatch7 stop` cancels either test. The ZIP in `dust-results/Dust-Batch7-*.zip` contains only frame statistics and display settings. Reads, same-frame hits and successful plane reuses are per-frame means. Live tested/hidden counts are also means. STANDARD records zero because the test is disabled. The automatic test reports prepared and submitted object counts, excluding the display wall. See Batch 6 for the map and camera requirements.
+
+1. `/dustbatch7` は Batch 6 と同じ準備で実行する。「FPS制限の条件」を「最小化時」に設定し、画面を切り替えずに約84秒待つ。読み込み済みの地図をオフハンドに持つと約102秒。空間に試験用の壁を仮定し、その外側は実際のワールドを参照する。壁なし・半面・全面について、判定なし、毎回探索、キャッシュありを比較する。葉の2条件は同じ石の表示を使い、判定に用いるオークの葉の透過だけを模擬する。葉の描画速度は測らない。
+2. `/dustbatch7 live` は実ワールドに何も追加しない。スペクテイター以外の一人称で倉庫や対象を隠す壁に向かい、約24秒静止する。STANDARD は判定なし、SCAN は毎回探索、CACHE はキャッシュあり、LEAVES はキャッシュと現在の葉の設定を使用する。葉の透過がオンなら LEAVES は CACHE と同じ条件。描画準備の時間はエンティティとブロックエンティティの処理区間全体なので、自動試験との直接比較はできない。周辺の変化にも注意する。
+3. いずれも `/dustbatch7 stop` で中断できる。`dust-results/Dust-Batch7-*.zip` はフレーム集計と表示設定だけを含む。ブロック参照数、同一フレーム内のキャッシュ命中数、前回の断面が再び使えた回数は1フレーム平均。実景の判定数・省略数も平均値で、判定しない STANDARD では0を記録する。自動試験の準備数・描画に渡した数からは壁を除く。地図と視点の設定は Batch 6 を参照。
 
 ## Batch 6
 
