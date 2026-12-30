@@ -2,9 +2,9 @@
 
 [English overview](../README.md) · [日本語概要](../README.ja.md) · [Benchmark protocol / 性能検証](benchmarks.md)
 
-This preview measures tick times, entity activity and chunk activity on a dedicated server. By default Minecraft handles all chunk work. The [goal cleanup](mobs.md), [walking path search](mobs.md), [route reconstruction](mobs.md), [chunk range](ranges.md), [structure blending](blend.md), [terrain noise](noise.md), [biome generation](biomes.md), [empty load](loads.md), [palette encoding](palettes.md), [uniform sections](uniform.md), [save pacing](saves.md) and [send selection](selection.md) switches are independent. Dust keeps measurements in memory and does no periodic statistics writes. Normal server logs and world saves continue.
+This preview measures tick times, entity activity and chunk activity on a dedicated server. By default Minecraft handles all chunk work. The [block contact](#contacts), [empty slot](#slots), [goal cleanup](mobs.md), [walking path search](mobs.md), [route reconstruction](mobs.md), [chunk range](ranges.md), [structure blending](blend.md), [terrain noise](noise.md), [biome generation](biomes.md), [empty load](loads.md), [palette encoding](palettes.md), [uniform sections](uniform.md), [save pacing](saves.md) and [send selection](selection.md) switches are independent. Dust keeps measurements in memory and does no periodic statistics writes. Normal server logs and world saves continue.
 
-専用サーバーの Tick、エンティティ処理、チャンク処理を計測する試作版。既定ではすべてのチャンク処理を Minecraft に任せる。[行動終了時のフラグ解放](mobs.md)・[歩行経路の探索](mobs.md)・[経路復元](mobs.md)・[周辺チャンクの集約](ranges.md)・[構造物と地形の接合](blend.md)・[地形ノイズ](noise.md)・[バイオーム生成](biomes.md)・[読み込み結果が空のときの処理](loads.md)・[保存時のパレット変換](palettes.md)・[単一値の変換](uniform.md)・[先行保存の分散](saves.md)・[送信候補の選択](selection.md)を個別に切り替えられる。統計はメモリに保持し、定期書き込みは行わない。サーバー本来のログ出力とワールド保存は継続する。
+専用サーバーの Tick、エンティティ処理、チャンク処理を計測する試作版。既定ではすべてのチャンク処理を Minecraft に任せる。[ブロック接触](#contacts)・[空きスロット](#slots)・[行動終了時のフラグ解放](mobs.md)・[歩行経路の探索](mobs.md)・[経路復元](mobs.md)・[周辺チャンクの集約](ranges.md)・[構造物と地形の接合](blend.md)・[地形ノイズ](noise.md)・[バイオーム生成](biomes.md)・[読み込み結果が空のときの処理](loads.md)・[保存時のパレット変換](palettes.md)・[単一値の変換](uniform.md)・[先行保存の分散](saves.md)・[送信候補の選択](selection.md)を個別に切り替えられる。統計はメモリに保持し、定期書き込みは行わない。サーバー本来のログ出力とワールド保存は継続する。
 
 ## Try it / 導入と確認
 
@@ -15,9 +15,9 @@ Tested with Minecraft Java Edition **26.4.1**, **Java 25**, **Fabric Loader 0.20
 1. Download the `dust-fabric-observer` ZIP from a successful [main workflow run](https://github.com/oz-coden/Dust/actions/workflows/ci.yml?query=branch%3Amain) while available, or build below.
 
    [main の CI](https://github.com/oz-coden/Dust/actions/workflows/ci.yml?query=branch%3Amain) で成功した実行の Artifacts から `dust-fabric-observer` を取得して展開する。保管期限後は下記の手順でビルドできる。
-2. With the server stopped, place `dust-0.1.0-alpha.19.jar` alongside Fabric API in the server's `mods/` directory. Remove any previous Dust JAR before starting the server. No client installation or Dust configuration is required.
+2. With the server stopped, place `dust-0.1.0-alpha.20.jar` alongside Fabric API in the server's `mods/` directory. Remove any previous Dust JAR before starting the server. No client installation or Dust configuration is required.
 
-   サーバーを停止し、Fabric API が入っているサーバーの `mods/` に `dust-0.1.0-alpha.19.jar` を追加し、旧版の Dust があれば外してから起動する。クライアントへの導入や Dust の設定は不要。
+   サーバーを停止し、Fabric API が入っているサーバーの `mods/` に `dust-0.1.0-alpha.20.jar` を追加し、旧版の Dust があれば外してから起動する。クライアントへの導入や Dust の設定は不要。
 3. Use the console (omit the slash) or a player with admin command permission. Run `/dust status`, then `/dust reset`. Explore a few chunks, then run `/dust stats` and `/dust chunks`. A paused server may have no new samples.
 
    コンソール（先頭の `/` は省略）か管理コマンド権限のあるプレイヤーで `/dust status`、`/dust reset` の順に実行する。少し探索してから `/dust stats` と `/dust chunks` を確認する。サーバーの一時停止中はサンプルが増えない場合がある。
@@ -35,6 +35,27 @@ alpha.13 から本体の Mod ID は `oz_coden_dust`、Java パッケージは `c
 Run `/dust entities start` before a build or a mob activity test. Use `/dust entities` to inspect counts, then `/dust entities stop` to freeze them. Capture ends automatically after 1,200 server ticks. See [counter definitions](mobs.md) before interpreting possible cache hits.
 
 建築や Mob の動作確認の前に `/dust entities start` を実行。`/dust entities` で途中経過を読み、`/dust entities stop` で集計を止める。サーバーの 1,200 Tick で自動停止する。[カウンターの定義](mobs.md)も参照。
+
+<a id="contacts"></a>
+## `/dust contacts` · Block contacts / ブロック接触
+
+Run `/dust contacts verify` near dropped items and mobs. The comparison checks positions and step numbers in order. Only Minecraft invokes the real block visitor during verification. A mismatch disables the experiment. Inspect `/dust contacts` before trying `/dust contacts on`. Use `/dust contacts off` to restore the original traversal.
+
+`/dust contacts verify` で落ちたアイテムや Mob の接触判定を調べる。訪問座標・ステップ番号・順序を照合し、ブロックの効果を適用する処理は Minecraft 側だけで実行する。不一致時は自動で無効になる。`/dust contacts` で結果を確認し、`/dust contacts on` で有効化、`/dust contacts off` で無効化する。
+
+- `scans` counts eligible traversals. `still` is the subset below Minecraft's motion threshold. These use the closed block range, X first, then Y and Z. / `scans` は対象の走査回数。`still` はそのうち移動量が Minecraft のしきい値未満の回数で、両端を含む範囲を X、Y、Z の順で走査する。
+- For longer motion, both endpoints of each box face must stay strictly inside the same grid interval with a 0.000001 block margin. The initial directional traversal then covers the final range, with no intervening grid crossing. `fallback` counts other cases, including large boxes. / それ以上の移動では、当たり判定の各面が移動の前後で同じ区間に収まり、格子面から 0.000001 ブロックより離れている場合のみ、最初の方向付き走査を使う。境界をまたぐ場合や大きな当たり判定など、元の処理に戻った回数を `fallback` に示す。
+
+Tick frequency, block effects, pickup delays, merging and despawn rules are unchanged. Nothing is reused across ticks. / 更新頻度、ブロック効果、拾得待ち時間、結合、消滅条件は変更せず、判定結果を次の Tick に持ち越さない。
+
+<a id="slots"></a>
+## `/dust slots` · Menu synchronization / メニュー同期
+
+Use `/dust slots verify` while moving items into and out of a chest. `checked` counts inspected slots and `empty` counts references to the canonical empty stack in verification mode only. When a snapshot is requested, the original lazy copy must return that same instance. A mismatch disables the experiment. `/dust slots on` shares a constant supplier for this case. Other stacks keep the original copy logic. Use `/dust slots off` to disable it. Unknown supplier classes use the original path and increment `fallback`.
+
+チェストを開き、`/dust slots verify` でアイテムを出し入れする。照合中だけ調べた枠数を `checked`、共通の空スタックを参照する枠数を `empty` に表示する。空になった枠のコピーを求められたときに同一の空スタックが返ることを確認し、不一致なら無効にする。`/dust slots on` でこの空スタックを返す処理だけを共有し、`/dust slots off` で解除する。対象外のスタックは従来どおりコピーし、想定外のコピー処理は元の経路に戻して `fallback` に数える。
+
+Slot checks, listener order and packet decisions stay in Minecraft. This switch does not affect closed chests, hoppers, map updates or frame visibility. / 枠の比較、通知順序、送信の判断は Minecraft が行う。閉じたチェスト、ホッパー、地図更新、額縁の表示は対象外。
 
 ## `/dust goals` · Goal selection / 行動選択
 

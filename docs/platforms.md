@@ -2,7 +2,7 @@
 
 [English](../README.md) · [日本語](../README.ja.md) · [Design / 設計](design.md)
 
-Minecraft Java Edition 26.4.1 · Java 25 · Dust 0.1.0-alpha.19
+Minecraft Java Edition 26.4.1 · Java 25 · Dust 0.1.0-alpha.20
 
 | Server | Artifact | Directory | Scope / 対応範囲 |
 | --- | --- | --- | --- |

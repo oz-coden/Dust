@@ -40,7 +40,7 @@ public final class ObserverTest {
     public void observe(GameTestHelper test) {
         var admin = PermissionSet.ALL_PERMISSIONS;
         test.assertTrue(run(test, "status", admin).matches(
-                "Dust .+samples=.+selection=off .+loads=off .+biomes=off .+noise=off .+palettes=off .+blend=off .+ranges=off .+paths=off .+uniform=off .+pacing=off .+goals=off .+walk=off"), "Missing Dust status");
+                "Dust .+samples=.+selection=off .+loads=off .+biomes=off .+noise=off .+palettes=off .+blend=off .+ranges=off .+paths=off .+uniform=off .+pacing=off .+goals=off .+contacts=off .+slots=off .+walk=off"), "Missing Dust status");
         test.assertTrue(run(test, "reset", admin).contains("samples cleared"), "Reset failed");
         test.assertTrue(run(test, "stats", admin).contains("no completed ticks"), "Reset left samples");
         test.assertTrue(run(test, "timings start", admin).contains("timings started"), "Tick capture failed");
@@ -81,6 +81,8 @@ public final class ObserverTest {
                 "paths", "paths verify", "paths on", "paths off",
                 "walk", "walk verify", "walk on", "walk off",
                 "goals", "goals verify", "goals on", "goals off",
+                "contacts", "contacts verify", "contacts on", "contacts off",
+                "slots", "slots verify", "slots on", "slots off",
                 "entities", "entities start", "entities stop",
                 "uniform", "uniform off", "uniform on", "uniform verify",
                 "pacing", "pacing observe", "pacing adaptive", "pacing on", "pacing off",
@@ -192,6 +194,8 @@ public final class ObserverTest {
                     WalkTest.check(test, cmd -> run(test, cmd, admin));
                     EntityTest.check(test, cmd -> run(test, cmd, admin));
                     GoalLocksTest.check(test, cmd -> run(test, cmd, admin));
+                    BlockContactsTest.check(test, cmd -> run(test, cmd, admin));
+                    EmptySlotTest.check(test, cmd -> run(test, cmd, admin));
                     SaveTest.check(test, cmd -> run(test, cmd, admin));
                 }).thenSucceed();
     }

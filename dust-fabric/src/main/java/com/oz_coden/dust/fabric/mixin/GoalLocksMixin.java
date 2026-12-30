@@ -2,7 +2,7 @@ package com.oz_coden.dust.fabric.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.oz_coden.dust.fabric.GoalLocks;
-import com.oz_coden.dust.fabric.MobTrial;
+import com.oz_coden.dust.fabric.FeatureTrial;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Set;
@@ -23,7 +23,7 @@ abstract class GoalLocksMixin {
     @ModifyExpressionValue(method = "tick", allow = 1, at = @At(value = "INVOKE",
             target = "Ljava/util/Map;entrySet()Ljava/util/Set;"))
     private Set<Map.Entry<Flag, WrappedGoal>> dust$flags(Set<Map.Entry<Flag, WrappedGoal>> entries) {
-        var session = MobTrial.GOALS.active();
+        var session = FeatureTrial.GOALS.active();
         if (session == null) return entries;
         if (lockedFlags.getClass() != EnumMap.class || entries != lockedFlags.entrySet()) {
             session.fallback();

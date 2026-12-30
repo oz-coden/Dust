@@ -33,7 +33,7 @@ public final class GoalLocks extends AbstractSet<Map.Entry<Flag, WrappedGoal>> {
 
     @Override
     public boolean removeIf(Predicate<? super Map.Entry<Flag, WrappedGoal>> filter) {
-        var session = MobTrial.GOALS.active();
+        var session = FeatureTrial.GOALS.active();
         if (session == null) return entries.removeIf(filter);
         if (FLAGS.length > Integer.SIZE || !knownFilter(filter)) {
             session.fallback();

@@ -6,7 +6,7 @@ val compilerVersion = if (subprojects.any { it.name in adapters }) 25 else 21
 subprojects {
     apply(plugin = "java-library")
     group = "com.oz_coden.dust"
-    version = "0.1.0-alpha.19"
+    version = "0.1.0-alpha.20"
     extensions.configure<JavaPluginExtension> {
         toolchain.languageVersion.set(JavaLanguageVersion.of(compilerVersion))
     }
