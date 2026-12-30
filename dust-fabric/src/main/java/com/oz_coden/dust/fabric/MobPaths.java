@@ -13,7 +13,7 @@ public final class MobPaths {
     private MobPaths() {}
 
     public static Path assemble(Node end, BlockPos target, boolean reached, Operation<Path> original) {
-        var session = MobTrial.PATHS.active();
+        var session = FeatureTrial.PATHS.active();
         if (session != null) {
             var candidate = build(end, target, reached);
             if (candidate != null) {

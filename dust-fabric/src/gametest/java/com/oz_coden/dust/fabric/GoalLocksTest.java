@@ -16,7 +16,7 @@ import net.minecraft.world.entity.ai.goal.WrappedGoal;
 
 final class GoalLocksTest {
     private static final Flag[] FLAGS = Flag.values();
-    private static final MobTrial TRIAL = MobTrial.GOALS;
+    private static final FeatureTrial TRIAL = FeatureTrial.GOALS;
 
     private GoalLocksTest() {}
 
@@ -181,7 +181,7 @@ final class GoalLocksTest {
             for (int pair = -12; pair < 8; pair++) {
                 for (int r = 0; r < 2; r++) {
                     boolean on = ((r + pair) & 1) == 1;
-                    TRIAL.start(on ? MobTrial.Mode.ON : MobTrial.Mode.OFF);
+                    TRIAL.start(on ? FeatureTrial.Mode.ON : FeatureTrial.Mode.OFF);
                     long bytes = bean.getCurrentThreadAllocatedBytes();
                     long cpu = bean.getCurrentThreadCpuTime();
                     for (int round = 0; round < 256; round++) {

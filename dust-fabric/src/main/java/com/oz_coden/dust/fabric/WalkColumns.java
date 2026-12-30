@@ -11,7 +11,7 @@ public final class WalkColumns {
 
     public static PathType resolve(WalkNodeEvaluator evaluator, PathfindingContext context, Mob mob,
                                    int x, int y, int z, int height) {
-        var session = MobTrial.WALK.active();
+        var session = FeatureTrial.WALK.active();
         if (session == null) return evaluator.getPathTypeOfMob(context, x, y, z, mob);
         PathType bottom = evaluator.getPathType(context, x, y, z);
         PathType top = height == 1 ? bottom : evaluator.getPathType(context, x, y + 1, z);

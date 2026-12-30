@@ -8,10 +8,12 @@ Dust is a server-side optimization project for small Minecraft: Java Edition ser
 
 **[Paper and Forge previews](docs/platforms.md)** share the same tick and chunk monitor. These builds provide four operator commands for observation only.
 
-On Fabric, twelve independent experiments start disabled.
+On Fabric, fourteen independent experiments start disabled.
 
 - [Uniform section packing](docs/uniform.md) avoids a temporary index array for a zero-bit section. Use `/dust uniform verify` to check the original output.
 - [Save pacing](docs/saves.md) can spread small bursts of eager chunk saves across passes. Preview tick-based limits with `/dust pacing observe` before trying `/dust pacing adaptive` on a copy. Use `/dust timings autosave` to profile the next automatic save independently.
+- [Entity block contacts](docs/fabric.md#contacts) visit nearby blocks without a duplicate set for eligible short movements. Use `/dust contacts verify` to compare traversal order.
+- [Empty menu slots](docs/fabric.md#slots) reuse a supplier for the empty stack during inventory synchronization. Test with `/dust slots verify`.
 - [Mob goal selection](docs/mobs.md) checks the four control flags directly to release stopped goals. Use `/dust goals verify` to compare the remaining owners with Minecraft.
 - [Walking path search](docs/mobs.md) classifies one or two cells without building a set. Use `/dust walk verify` to check each eligible column against Minecraft.
 - [Mob paths](docs/mobs.md) rebuild the chosen route in linear time. Use `/dust paths verify` to compare every node with Minecraft.

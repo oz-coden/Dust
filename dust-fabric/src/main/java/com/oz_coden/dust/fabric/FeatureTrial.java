@@ -8,10 +8,12 @@ import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 
 /** Independent operator sessions. Only counters survive the call that records them. */
-public final class MobTrial {
-    public static final MobTrial PATHS = new MobTrial("paths", "paths", "nodes");
-    public static final MobTrial WALK = new MobTrial("walk", "columns", "cells");
-    public static final MobTrial GOALS = new MobTrial("goals", "passes", "locks");
+public final class FeatureTrial {
+    public static final FeatureTrial PATHS = new FeatureTrial("paths", "paths", "nodes");
+    public static final FeatureTrial WALK = new FeatureTrial("walk", "columns", "cells");
+    public static final FeatureTrial GOALS = new FeatureTrial("goals", "passes", "locks");
+    public static final FeatureTrial CONTACTS = new FeatureTrial("contacts", "scans", "still");
+    public static final FeatureTrial SLOTS = new FeatureTrial("slots", "checked", "empty");
 
     enum Mode { OFF, VERIFY, ON }
 
@@ -31,7 +33,7 @@ public final class MobTrial {
 
         public void record(int count) {
             groups.increment();
-            work.add(count);
+            if (count != 0) work.add(count);
         }
 
         public void fallback() { fallback.increment(); }
@@ -47,7 +49,7 @@ public final class MobTrial {
     private final String work;
     private volatile Session current = new Session(Mode.OFF);
 
-    MobTrial(String command, String groups, String work) {
+    FeatureTrial(String command, String groups, String work) {
         this.command = command;
         this.groups = groups;
         this.work = work;

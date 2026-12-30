@@ -36,16 +36,20 @@ public final class DustServer implements DedicatedServerModInitializer {
                     StructureBlend::clear, StructureBlend::stop),
             new Feature("ranges", ChunkRanges::command, ChunkRanges::modeName,
                     ChunkRanges::clear, ChunkRanges::stop),
-            new Feature("paths", MobTrial.PATHS::command, MobTrial.PATHS::modeName,
-                    MobTrial.PATHS::clear, MobTrial.PATHS::stop),
+            new Feature("paths", FeatureTrial.PATHS::command, FeatureTrial.PATHS::modeName,
+                    FeatureTrial.PATHS::clear, FeatureTrial.PATHS::stop),
             new Feature("uniform", UniformPacking::command, UniformPacking::modeName,
                     UniformPacking::clear, UniformPacking::stop),
             new Feature("pacing", SavePacing::command, SavePacing::modeName,
                     SavePacing::clear, SavePacing::stop),
-            new Feature("goals", MobTrial.GOALS::command, MobTrial.GOALS::modeName,
-                    MobTrial.GOALS::clear, MobTrial.GOALS::stop),
-            new Feature("walk", MobTrial.WALK::command, MobTrial.WALK::modeName,
-                    MobTrial.WALK::clear, MobTrial.WALK::stop));
+            new Feature("goals", FeatureTrial.GOALS::command, FeatureTrial.GOALS::modeName,
+                    FeatureTrial.GOALS::clear, FeatureTrial.GOALS::stop),
+            new Feature("contacts", FeatureTrial.CONTACTS::command, FeatureTrial.CONTACTS::modeName,
+                    FeatureTrial.CONTACTS::clear, FeatureTrial.CONTACTS::stop),
+            new Feature("slots", FeatureTrial.SLOTS::command, FeatureTrial.SLOTS::modeName,
+                    FeatureTrial.SLOTS::clear, FeatureTrial.SLOTS::stop),
+            new Feature("walk", FeatureTrial.WALK::command, FeatureTrial.WALK::modeName,
+                    FeatureTrial.WALK::clear, FeatureTrial.WALK::stop));
 
     private static String status() {
         var message = new StringBuilder(MONITOR.status());

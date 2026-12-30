@@ -20,7 +20,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 
 /** The prototype is deliberately limited to the GameTest mod. */
 final class SpawnTest {
-    private static final MobTrial TRIAL = SpawnBatch.TRIAL;
+    private static final FeatureTrial TRIAL = SpawnBatch.TRIAL;
 
     private SpawnTest() {}
 
@@ -52,7 +52,7 @@ final class SpawnTest {
             measure(map, reference);
 
             // A different output collection can have arbitrary callbacks. Keep the original traversal.
-            TRIAL.start(MobTrial.Mode.ON);
+            TRIAL.start(FeatureTrial.Mode.ON);
             var other = new ArrayList<LevelChunk>();
             map.collectSpawningChunks(other);
             String state = TRIAL.report();
@@ -96,7 +96,7 @@ final class SpawnTest {
         test.assertTrue(reference.stream().anyMatch(c -> c.getPos().equals(anchor)) == expected,
                 "Unexpected vanilla spawn candidate at " + anchor + " expected=" + expected + " count=" + reference.size());
         for (String mode : new String[]{"verify", "on"}) {
-            TRIAL.start(mode.equals("on") ? MobTrial.Mode.ON : MobTrial.Mode.VERIFY);
+            TRIAL.start(mode.equals("on") ? FeatureTrial.Mode.ON : FeatureTrial.Mode.VERIFY);
             var actual = new ObjectArrayList<LevelChunk>();
             map.collectSpawningChunks(actual);
             String state = TRIAL.report();
@@ -121,7 +121,7 @@ final class SpawnTest {
         for (int pair = -6; pair < 8; pair++) {
             for (int run = 0; run < 2; run++) {
                 String mode = ((pair + run) & 1) == 0 ? "off" : "on";
-                TRIAL.start(mode.equals("on") ? MobTrial.Mode.ON : MobTrial.Mode.OFF);
+                TRIAL.start(mode.equals("on") ? FeatureTrial.Mode.ON : FeatureTrial.Mode.OFF);
                 long bytes = bean.getThreadAllocatedBytes(id);
                 long start = bean.getCurrentThreadCpuTime();
                 for (int i = 0; i < count; i++) {
