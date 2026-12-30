@@ -65,6 +65,8 @@ public final class FeatureTrial {
 
     void clear() { current = new Session(current.effective()); }
     void start(Mode mode) { current = new Session(mode); }
+    void enable() { start(Mode.ON); }
+
     void stop() { start(Mode.OFF); }
     String modeName() { return current.effective().name().toLowerCase(Locale.ROOT); }
 

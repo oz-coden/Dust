@@ -33,6 +33,8 @@ public final class ChunkRanges {
         return original.call(requests);
     }
 
+    static void enable() { active = new ChunkRanges(); }
+
     static void stop() { active = null; }
     static void clear() { if (active != null) active = new ChunkRanges(); }
     static String modeName() { return active == null ? "off" : "on"; }

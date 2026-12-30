@@ -78,6 +78,8 @@ public final class UniformPacking {
         current = new Session(current.effective());
     }
 
+    static void enable() { current = new Session(Mode.ON); }
+
     static void stop() {
         current = new Session(Mode.OFF);
     }

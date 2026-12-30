@@ -41,6 +41,8 @@ public final class ObserverTest {
         var admin = PermissionSet.ALL_PERMISSIONS;
         test.assertTrue(run(test, "status", admin).matches(
                 "Dust .+samples=.+selection=off .+loads=off .+biomes=off .+noise=off .+palettes=off .+blend=off .+ranges=off .+paths=off .+uniform=off .+pacing=off .+goals=off .+contacts=off .+collisions=off .+items=off .+candidates=off .+slots=off .+walk=off"), "Missing Dust status");
+        test.assertTrue(run(test, "config reload", admin).contains("preset=vanilla"), "Default profile");
+        test.assertTrue(!run(test, "config reload", PermissionSet.NO_PERMISSIONS).startsWith("Dust |"), "Config access");
         test.assertTrue(run(test, "reset", admin).contains("samples cleared"), "Reset failed");
         test.assertTrue(run(test, "stats", admin).contains("no completed ticks"), "Reset left samples");
         test.assertTrue(run(test, "timings start", admin).contains("timings started"), "Tick capture failed");
@@ -201,6 +203,7 @@ public final class ObserverTest {
                     CollisionBoxesTest.check(test, cmd -> run(test, cmd, admin));
                     RestingItemsTest.check(test, cmd -> run(test, cmd, admin));
                     ItemCandidatesTest.check(test, cmd -> run(test, cmd, admin));
+                    TuningTest.check(test);
                     EmptySlotTest.check(test, cmd -> run(test, cmd, admin));
                     SaveTest.check(test, cmd -> run(test, cmd, admin));
                 }).thenSucceed();

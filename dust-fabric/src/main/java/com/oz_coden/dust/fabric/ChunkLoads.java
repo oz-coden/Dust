@@ -47,6 +47,8 @@ public final class ChunkLoads {
         current = new Session(current.mode);
     }
 
+    static void enable() { current = new Session(Mode.ON); }
+
     static void stop() {
         current = new Session(Mode.OFF);
     }

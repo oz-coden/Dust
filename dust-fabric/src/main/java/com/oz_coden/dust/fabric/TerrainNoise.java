@@ -107,6 +107,8 @@ public final class TerrainNoise {
         current = new TerrainNoise(current.effectiveMode());
     }
 
+    static void enable() { current = new TerrainNoise(Mode.ON); }
+
     static void stop() {
         current = new TerrainNoise(Mode.OFF);
     }

@@ -1,5 +1,7 @@
 package com.oz_coden.dust.fabric;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -27,6 +29,7 @@ final class ItemCandidatesTest {
             @Override public boolean canCollideWith(Entity e) { return true; }
         };
         var box = source.getBoundingBox();
+        var extra = new ArrayList<ItemEntity>();
         try {
             test.assertTrue(level.addFreshEntity(source) && level.addFreshEntity(other), "Missing items");
             command.apply("candidates verify");
@@ -44,6 +47,26 @@ final class ItemCandidatesTest {
             test.assertTrue(level.noEntityCollision(source, box), "Boat left section");
             boat.setPos(x, y, z);
             test.assertTrue(!level.noEntityCollision(source, box), "Boat returned to section");
+            for (int i = 0; i < 15; i++) {
+                var item = new ItemEntity(level, x, y, z, new ItemStack(Items.STONE));
+                test.assertTrue(level.addFreshEntity(item), "mixed sample");
+                extra.add(item);
+            }
+            for (String priority : List.of("memory", "cpu", "balanced")) {
+                ServerOptions.apply(List.of("priority=" + priority));
+                command.apply("candidates verify");
+                test.assertTrue(!level.noEntityCollision(source, box), "Boat with drops");
+                report = command.apply("candidates");
+                test.assertTrue(report.endsWith(priority.equals("memory")
+                        ? "sections=0 entries=0 fallback=1 mismatches=0"
+                        : "sections=1 entries=17 fallback=0 mismatches=0"), report);
+                command.apply("candidates on");
+                boat.setPos(x, y + 32, z);
+                test.assertTrue(level.noEntityCollision(source, box), "Stale mixed section");
+                boat.setPos(x, y, z);
+                test.assertTrue(!level.noEntityCollision(source, box), "Missing re-entry");
+            }
+            extra.forEach(Entity::discard);
             boat.discard();
             test.assertTrue(level.noEntityCollision(source, box), "Removed boat");
             test.assertTrue(!level.noEntityCollision(custom, box), "Custom source used shortcut");
@@ -58,6 +81,7 @@ final class ItemCandidatesTest {
             report = command.apply("candidates");
             test.assertTrue(report.endsWith("sections=1 entries=2 fallback=1 mismatches=0"), report);
         } finally {
+            for (var item : extra) if (!item.isRemoved()) item.discard();
             command.apply("candidates off");
             for (var entity : new Entity[]{custom, boat, other, source}) {
                 if (!entity.isRemoved()) entity.discard();

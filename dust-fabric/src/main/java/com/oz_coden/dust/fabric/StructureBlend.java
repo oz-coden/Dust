@@ -68,6 +68,8 @@ public final class StructureBlend {
         current = new StructureBlend(current.effectiveMode());
     }
 
+    static void enable() { current = new StructureBlend(Mode.ON); }
+
     static void stop() {
         current = new StructureBlend(Mode.OFF);
     }

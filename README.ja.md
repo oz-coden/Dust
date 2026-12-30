@@ -8,7 +8,7 @@ Dust は少人数で遊ぶ Minecraft Java 版サーバー向けの軽量化プ�
 
 **[Paper・Forge 試作版](docs/platforms.md)** でも共通の Tick・チャンク集計を使えます。観測用の管理コマンド4種に対応しています。
 
-Fabric では 14 の試験機能を個別に切り替えられます。起動時はすべて無効です。
+Fabric の各試験機能は既定で無効です。[サーバー設定](docs/profiles.md)で起動時の機能や、ホッパー、家畜、作物の設定を選べます。
 
 - [単一値のセクションの変換](docs/uniform.md)で一時配列を省きます。`/dust uniform verify` で元の処理と照合できます。
 - [チャンクの先行保存](docs/saves.md)は Tick の負荷に合わせて分散できます。`/dust pacing observe` で判断を確認し、複製したワールドで `/dust pacing adaptive` を試せます。独立して `/dust timings autosave` で次の自動保存の内訳も確認できます。
