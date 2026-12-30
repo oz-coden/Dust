@@ -1,14 +1,16 @@
 package com.oz_coden.dust.fabric.client;
 
 import com.oz_coden.dust.client.DetailPolicy;
+import com.oz_coden.dust.client.DetailPolicy.Outline;
 import com.oz_coden.dust.fabric.PeerChannel;
+import java.util.Locale;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.blockentity.state.SignRenderState;
-import net.minecraft.client.renderer.entity.state.ItemFrameRenderState;
 import net.minecraft.client.renderer.state.GameRenderState;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
 import net.minecraft.network.chat.Component;
@@ -17,6 +19,7 @@ import net.minecraft.world.level.block.entity.SignText;
 public final class DustClient implements ClientModInitializer {
     private static BatchRun run;
     private static boolean reduced;
+    private static Outline outline = Outline.VANILLA;
 
     @Override
     public void onInitializeClient() {
@@ -24,72 +27,91 @@ public final class DustClient implements ClientModInitializer {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             run = null;
             reduced = false;
+            outline = Outline.VANILLA;
         });
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> {
+            var signs = ClientCommands.literal("signs");
+            for (var mode : Outline.values()) {
+                String name = mode.name().toLowerCase(Locale.ROOT);
+                signs.then(ClientCommands.literal(name).executes(c -> {
+                    outline = mode;
+                    c.getSource().sendFeedback(Component.literal("Dust | sign outlines=" + name));
+                    return 1;
+                }));
+            }
             dispatcher.register(ClientCommands.literal("dustclient").executes(c -> {
                 boolean peer = ClientPlayNetworking.canSend(PeerChannel.TYPE);
-                c.getSource().sendFeedback(Component.literal("Dust | server peer_v1=" + peer + " | far detail reduction=" + reduced));
+                c.getSource().sendFeedback(Component.literal("Dust | server peer_v1=" + peer
+                        + " | far detail reduction=" + reduced + " | sign outlines=" + outline));
                 return 1;
-            }).then(ClientCommands.literal("reduce").executes(c -> {
+            }).then(signs).then(ClientCommands.literal("reduce").executes(c -> {
                 reduced = true;
                 c.getSource().sendFeedback(Component.literal("Dust | hiding non-map frame contents and sign text beyond 16 blocks"));
                 return 1;
             })).then(ClientCommands.literal("full").executes(c -> {
                 reduced = false;
+                outline = Outline.VANILLA;
                 c.getSource().sendFeedback(Component.literal("Dust | full detail"));
                 return 1;
             })));
-            dispatcher.register(ClientCommands.literal("dustbatch4").executes(c -> {
-                var source = c.getSource();
-                if (run != null || !source.getClient().hasSingleplayerServer()) {
-                    source.sendError(Component.literal("Dust | requires singleplayer with no active batch"));
-                    return 0;
-                }
-                run = new BatchRun(source);
-                source.sendFeedback(Component.literal("Dust | Batch 4 started. Keep still. /dustbatch4 stop to cancel."));
-                return 1;
-            }).then(ClientCommands.literal("stop").executes(c -> {
-                run = null;
-                c.getSource().sendFeedback(Component.literal("Dust | Batch 4 stopped"));
-                return 1;
-            })));
+            for (int number : new int[]{4, 5}) {
+                String command = "dustbatch" + number;
+                dispatcher.register(ClientCommands.literal(command).executes(c -> {
+                    var source = c.getSource();
+                    if (run != null || !source.getClient().hasSingleplayerServer()) {
+                        source.sendError(Component.literal("Dust | requires singleplayer with no active batch"));
+                        return 0;
+                    }
+                    run = new BatchRun(source, number);
+                    run.message("Batch " + number + " started. Keep still. /" + command + " stop to cancel.");
+                    return 1;
+                }).then(ClientCommands.literal("stop").executes(c -> {
+                    if (run == null || run.number() != number) return 0;
+                    run = null;
+                    c.getSource().sendFeedback(Component.literal("Dust | Batch " + number + " stopped"));
+                    return 1;
+                })));
+            }
         });
     }
 
-    public static boolean active() { return reduced || run != null; }
+    public static boolean active() { return reduced || outline != Outline.VANILLA || run != null; }
+
+    public static boolean skipDistantModels() { return run == null ? reduced : run.skipModels(); }
 
     public static void extract(GameRenderState state) {
         if (!state.shouldRenderLevel) return;
-        var level = state.levelRenderState;
         if (run == null) {
-            reduceDetails(level, 0, 0);
+            applySigns(state.levelRenderState, 0, reduced, outline);
             return;
         }
         try {
-            if (run.frame(level)) run = null;
+            if (run.frame(state.levelRenderState)) run = null;
         } catch (RuntimeException | java.io.IOException failure) {
             var failed = run;
             run = null;
-            System.getLogger("Dust").log(System.Logger.Level.ERROR, "Batch 4 stopped", failure);
+            System.getLogger("Dust").log(System.Logger.Level.ERROR, "Batch stopped", failure);
             failed.message("Stopped. " + failure.getMessage());
         }
     }
 
-    // Only change the extracted snapshot. Never edit a level, inventory, map or block entity.
-    static void reduceDetails(LevelRenderState level, int entities, int blocks) {
+    // Only change the extracted snapshot. Black glowing text has its own outline path in Minecraft.
+    static void applySigns(LevelRenderState level, int first, boolean hideFar, Outline choice) {
         var camera = level.cameraRenderState.pos;
-        for (int i = entities; i < level.entityRenderStates.size(); i++) {
-            if (level.entityRenderStates.get(i) instanceof ItemFrameRenderState frame
-                    && DetailPolicy.hide(frame.mapId != null, camera.distanceToSqr(frame.x, frame.y, frame.z))) {
-                frame.item.clear();
-            }
-        }
-        for (int i = blocks; i < level.blockEntityRenderStates.size(); i++) {
-            if (level.blockEntityRenderStates.get(i) instanceof SignRenderState sign
-                    && DetailPolicy.hide(false, sign.blockPos.distToCenterSqr(camera))) {
+        var player = Minecraft.getInstance().player;
+        boolean scoping = player != null && player.isScoping();
+        for (int i = first; i < level.blockEntityRenderStates.size(); i++) {
+            if (!(level.blockEntityRenderStates.get(i) instanceof SignRenderState sign)) continue;
+            double distance = sign.blockPos.distToCenterSqr(camera);
+            if (hideFar && DetailPolicy.hide(false, distance)) {
                 sign.frontText = SignText.EMPTY;
                 sign.backText = SignText.EMPTY;
+                continue;
             }
+            var style = DetailPolicy.outline(choice, sign.drawOutline, scoping, distance);
+            if (style == Outline.VANILLA) continue;
+            sign.drawOutline = false;
+            if (style == Outline.SHADOW) ((SignShadow) sign).dust$shadow(true);
         }
     }
 }

@@ -25,9 +25,9 @@ Current Gradle projects and their direct dependencies. The [Fabric preview](fabr
 | dust-paper, dust-forge | [Server events and operator commands / イベントの取得・管理コマンド](platforms.md) | dust-monitor, dust-core (packaging) |
 | dust-benchmark | Replays and regression tests / 負荷の再現・回帰試験 | dust-server, dust-client, dust-network, dust-optimization, dust-monitor |
 
-Each adapter owns its platform types, permissions and lifecycle. Core decides the eager-save limit from timing and queue inputs. Fabric owns the hook, the queue and the successful-save signal. Monitor owns tick and chunk reports. The Paper and Forge distributions include only the counters, tick budget, percentile calculation and reports they use. No adapter depends on another. The replay harness and server test mod stay out of all distributions. [Batch 4](client.md) is part of the Fabric client. Internal interfaces may change.
+Each adapter owns its platform types, permissions and lifecycle. Core decides the eager-save limit from timing and queue inputs. Fabric owns the hook, the queue and the successful-save signal. Monitor owns tick and chunk reports. The Paper and Forge distributions include only the counters, tick budget, percentile calculation and reports they use. No adapter depends on another. The replay harness and server test mod stay out of all distributions. [Batches 4 and 5](client.md) are part of the Fabric client. Internal interfaces may change.
 
-各環境の型・権限・起動と停止は接続先ごとに実装する。先行保存の上限は Core が時間と待ち件数から決める。Fabric 側は Minecraft のキューを参照し、保存の成功を伝える。Tick・チャンクの集計と表示は Monitor が担当する。Paper・Forge 版には使用するカウンターと Tick 予算・分位点計算・表示処理だけを同梱する。接続先同士は依存せず、リプレイとサーバー試験用 Mod は配布物に含めない。[Batch 4](client.md) は Fabric クライアントに同梱する。内部インターフェースは変更可能とする。
+各環境の型・権限・起動と停止は接続先ごとに実装する。先行保存の上限は Core が時間と待ち件数から決める。Fabric 側は Minecraft のキューを参照し、保存の成功を伝える。Tick・チャンクの集計と表示は Monitor が担当する。Paper・Forge 版には使用するカウンターと Tick 予算・分位点計算・表示処理だけを同梱する。接続先同士は依存せず、リプレイとサーバー試験用 Mod は配布物に含めない。[Batch 4・5](client.md) は Fabric クライアントに同梱する。内部インターフェースは変更可能とする。
 
 ## Policy / 最適化の範囲
 

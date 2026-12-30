@@ -4,29 +4,52 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** One warm pass in each order. Repeated cases use the same input and distance. */
+/** Repeated cases use the same input and distance, in reverse order. */
 public final class BatchPlan {
     public enum Kind {
         BASELINE, EMPTY_FRAME, ITEM, GLOW_ITEM, BLOCK, BLANK_SIGN, TEXT, GLOW_TEXT,
         CHEST, STAND, EQUIPPED, MAP
     }
 
-    public record Scene(int pass, Kind kind, int distance, boolean reduced) {}
+    public enum Mode { STANDARD, PLAIN, SHADOW, REDUCED, EARLY }
+
+    public record Scene(int pass, Kind kind, int distance, Mode mode) {
+        public boolean reduced() { return mode == Mode.REDUCED; }
+    }
 
     private BatchPlan() {}
 
     public static List<Scene> scenes(boolean map) {
         var plan = new ArrayList<Scene>();
         for (Kind kind : Kind.values()) {
-            if (kind != Kind.MAP || map) plan.add(new Scene(1, kind, 10, false));
+            if (kind != Kind.MAP || map) plan.add(new Scene(1, kind, 10, Mode.STANDARD));
         }
         for (Kind kind : List.of(Kind.GLOW_ITEM, Kind.GLOW_TEXT, Kind.BLOCK)) {
-            plan.add(new Scene(1, kind, 24, false));
-            plan.add(new Scene(1, kind, 24, true));
+            plan.add(new Scene(1, kind, 24, Mode.STANDARD));
+            plan.add(new Scene(1, kind, 24, Mode.REDUCED));
         }
+        return mirror(plan);
+    }
+
+    /** Nine cases, two passes, nominally 54 seconds before the one-minute idle threshold. */
+    public static List<Scene> batch5() {
+        var plan = new ArrayList<Scene>();
+        for (Kind kind : List.of(Kind.BASELINE, Kind.TEXT, Kind.GLOW_TEXT)) {
+            plan.add(new Scene(1, kind, 10, Mode.STANDARD));
+        }
+        plan.add(new Scene(1, Kind.GLOW_TEXT, 10, Mode.PLAIN));
+        plan.add(new Scene(1, Kind.GLOW_TEXT, 10, Mode.SHADOW));
+        plan.add(new Scene(1, Kind.GLOW_ITEM, 10, Mode.STANDARD));
+        for (Mode mode : List.of(Mode.STANDARD, Mode.REDUCED, Mode.EARLY)) {
+            plan.add(new Scene(1, Kind.GLOW_ITEM, 24, mode));
+        }
+        return mirror(plan);
+    }
+
+    private static List<Scene> mirror(ArrayList<Scene> plan) {
         var reverse = new ArrayList<>(plan);
         Collections.reverse(reverse);
-        for (var scene : reverse) plan.add(new Scene(2, scene.kind(), scene.distance(), scene.reduced()));
+        for (var scene : reverse) plan.add(new Scene(2, scene.kind(), scene.distance(), scene.mode()));
         return List.copyOf(plan);
     }
 }

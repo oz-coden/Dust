@@ -2,6 +2,7 @@ package com.oz_coden.dust.benchmark;
 
 import com.oz_coden.dust.client.BatchPlan;
 import com.oz_coden.dust.client.DetailPolicy;
+import com.oz_coden.dust.client.DetailPolicy.Outline;
 import com.oz_coden.dust.server.ServerCadence;
 import com.oz_coden.dust.client.FrameSamples;
 import com.oz_coden.dust.network.ReuseWindow;
@@ -128,6 +129,23 @@ public final class Checks {
         }
         check(!DetailPolicy.hide(true, 300)
                 && !DetailPolicy.hide(false, 256) && DetailPolicy.hide(false, 257), "detail guard");
+        var fast = BatchPlan.batch5();
+        check(fast.size() == 18 && fast.size() * 3 < 60, "short batch");
+        for (int i = 0; i < fast.size() / 2; i++) {
+            var a = fast.get(i);
+            var b = fast.get(fast.size() - 1 - i);
+            check(a.pass() == 1 && b.pass() == 2 && a.kind() == b.kind()
+                    && a.distance() == b.distance() && a.mode() == b.mode(), "paired client modes");
+        }
+        check(DetailPolicy.outline(Outline.NEAR, true, false, 36) == Outline.VANILLA
+                && DetailPolicy.outline(Outline.NEAR, true, false, 37) == Outline.SHADOW, "near threshold");
+        for (var style : Outline.values()) {
+            check(DetailPolicy.outline(style, true, true, 100) == Outline.VANILLA
+                    && DetailPolicy.outline(style, false, false, 100) == Outline.VANILLA, "scope and distance");
+        }
+        check(DetailPolicy.shadow(true, true, false) && !DetailPolicy.shadow(true, true, true)
+                && !DetailPolicy.shadow(true, false, false) && !DetailPolicy.shadow(false, true, false),
+                "glow contrast");
         var samples = new FrameSamples();
         for (int i = 100; i > 0; i--) samples.record(i, i * 2);
         check(samples.percentile(false, 95) == 95 && samples.percentile(true, 50) == 100, "frame ranks");

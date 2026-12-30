@@ -1,6 +1,10 @@
 package com.oz_coden.dust.fabric.client;
 
 import com.oz_coden.dust.client.BatchPlan.Kind;
+import com.oz_coden.dust.client.BatchPlan.Mode;
+import com.oz_coden.dust.client.DetailPolicy;
+import com.oz_coden.dust.client.DetailPolicy.Outline;
+import net.minecraft.client.renderer.entity.state.ItemFrameRenderState;
 import com.oz_coden.dust.client.BatchPlan.Scene;
 import java.util.ArrayList;
 import java.util.List;
@@ -92,7 +96,7 @@ final class DisplayWall {
 
     int size() { return blocks.size() + entities.size(); }
 
-    void extract(Minecraft mc, LevelRenderState level, boolean reduced) {
+    void extract(Minecraft mc, LevelRenderState level, Mode mode) {
         int firstEntity = level.entityRenderStates.size();
         int firstBlock = level.blockEntityRenderStates.size();
         for (var entity : entities) {
@@ -103,6 +107,18 @@ final class DisplayWall {
             if (state == null) throw new IllegalStateException("Block renderer unavailable");
             level.blockEntityRenderStates.add(state);
         }
-        if (reduced) DustClient.reduceDetails(level, firstEntity, firstBlock);
+        if (mode == Mode.REDUCED) {
+            // Retain the original post-extraction comparison even when gameplay uses the early path.
+            var camera = level.cameraRenderState.pos;
+            for (int i = firstEntity; i < level.entityRenderStates.size(); i++) {
+                if (level.entityRenderStates.get(i) instanceof ItemFrameRenderState frame
+                        && DetailPolicy.hide(frame.mapId != null, camera.distanceToSqr(frame.x, frame.y, frame.z))) {
+                    frame.item.clear();
+                }
+            }
+            DustClient.applySigns(level, firstBlock, true, Outline.VANILLA);
+        } else if (mode == Mode.PLAIN || mode == Mode.SHADOW) {
+            DustClient.applySigns(level, firstBlock, false, mode == Mode.PLAIN ? Outline.PLAIN : Outline.SHADOW);
+        }
     }
 }

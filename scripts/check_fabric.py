@@ -30,8 +30,11 @@ with ZipFile(archive) as jar:
     if metadata.get("mixins") != [config, {"config": client, "environment": "client"}]:
         raise SystemExit("Missing mixin configuration")
     client_hooks = json.loads(jar.read(client))
+    expected_client = ["RenderMixin", "SignStateMixin", "SignRendererMixin", "FrameModelMixin"]
+    for hook in expected_client:
+        jar.getinfo(f"com/oz_coden/dust/fabric/client/mixin/{hook}.class")
     if (client_hooks["package"] != "com.oz_coden.dust.fabric.client.mixin"
-            or client_hooks["client"] != ["RenderMixin"] or client_hooks.get("mixins") or client_hooks.get("server")):
+            or client_hooks["client"] != expected_client or client_hooks.get("mixins") or client_hooks.get("server")):
         raise SystemExit("Unexpected client hooks")
     mixins = json.loads(jar.read(config))
     if mixins.get("mixins") or mixins.get("client"):
