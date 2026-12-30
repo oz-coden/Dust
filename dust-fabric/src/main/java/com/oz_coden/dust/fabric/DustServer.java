@@ -1,11 +1,14 @@
 package com.oz_coden.dust.fabric;
 
-import com.oz_coden.dust.monitor.TickWindow;
-import java.util.Locale;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.oz_coden.dust.monitor.ServerMonitor;
+import java.util.List;
+import java.util.function.Supplier;
 import net.fabricmc.api.DedicatedServerModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.permissions.PermissionCheck;
@@ -13,8 +16,44 @@ import net.minecraft.server.permissions.Permissions;
 
 /** Dedicated-server entry point. Experiments start disabled. */
 public final class DustServer implements DedicatedServerModInitializer {
-    private static final int CAPACITY = 1200;
-    private final TickWindow window = new TickWindow(CAPACITY);
+    private static final ServerMonitor MONITOR = ChunkObserver.MONITOR;
+
+    private record Feature(String name, Supplier<LiteralArgumentBuilder<CommandSourceStack>> command,
+                           Supplier<String> mode, Runnable clear, Runnable stop) {}
+
+    private static final List<Feature> FEATURES = List.of(
+            new Feature("selection", ChunkSelection::command, ChunkSelection::modeName,
+                    ChunkSelection::clear, ChunkSelection::stop),
+            new Feature("loads", ChunkLoads::command, ChunkLoads::modeName,
+                    ChunkLoads::clear, ChunkLoads::stop),
+            new Feature("biomes", BiomeUpscale::command, BiomeUpscale::modeName,
+                    BiomeUpscale::clear, BiomeUpscale::stop),
+            new Feature("noise", TerrainNoise::command, TerrainNoise::modeName,
+                    TerrainNoise::clear, TerrainNoise::stop),
+            new Feature("palettes", SavePalettes::command, SavePalettes::modeName,
+                    SavePalettes::clear, SavePalettes::stop),
+            new Feature("blend", StructureBlend::command, StructureBlend::modeName,
+                    StructureBlend::clear, StructureBlend::stop),
+            new Feature("ranges", ChunkRanges::command, ChunkRanges::modeName,
+                    ChunkRanges::clear, ChunkRanges::stop),
+            new Feature("paths", MobTrial.PATHS::command, MobTrial.PATHS::modeName,
+                    MobTrial.PATHS::clear, MobTrial.PATHS::stop),
+            new Feature("uniform", UniformPacking::command, UniformPacking::modeName,
+                    UniformPacking::clear, UniformPacking::stop),
+            new Feature("pacing", SavePacing::command, SavePacing::modeName,
+                    SavePacing::clear, SavePacing::stop),
+            new Feature("goals", MobTrial.GOALS::command, MobTrial.GOALS::modeName,
+                    MobTrial.GOALS::clear, MobTrial.GOALS::stop),
+            new Feature("walk", MobTrial.WALK::command, MobTrial.WALK::modeName,
+                    MobTrial.WALK::clear, MobTrial.WALK::stop));
+
+    private static String status() {
+        var message = new StringBuilder(MONITOR.status());
+        for (var feature : FEATURES) {
+            message.append(" | ").append(feature.name).append('=').append(feature.mode.get());
+        }
+        return message.toString();
+    }
 
     @Override
     public void onInitializeServer() {
@@ -23,108 +62,50 @@ public final class DustServer implements DedicatedServerModInitializer {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> resetServer());
         ServerTickEvents.START_SERVER_TICK.register(server -> {
             long now = System.nanoTime();
-            window.begin(now);
+            MONITOR.begin(now);
             SavePacing.begin(now, server.tickRateManager().nanosecondsPerTick());
             if (ChunkProfile.TIMINGS.isActive()) ChunkProfile.TICKS.begin(now);
         });
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             long now = System.nanoTime();
             SavePacing.end(now);
-            window.end(now, server.tickRateManager().nanosecondsPerTick());
+            MONITOR.end(now, server.tickRateManager().nanosecondsPerTick());
             if (ChunkProfile.TIMINGS.isActive()) ChunkProfile.TICKS.end(now);
             ChunkProfile.TIMINGS.tick();
             EntityProfile.tick();
         });
 
-        CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) ->
-                dispatcher.register(Commands.literal("dust")
-                        .requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_ADMIN)))
-                        .then(Commands.literal("status").executes(ctx -> {
-                            ctx.getSource().sendSuccess(() -> Component.literal(
-                                    "Dust | samples=" + window.size() + "/" + CAPACITY
-                                            + " | selection=" + ChunkSelection.modeName()
-                                            + " | loads=" + ChunkLoads.modeName() + " | biomes=" + BiomeUpscale.modeName()
-                                            + " | noise=" + TerrainNoise.modeName() + " | palettes=" + SavePalettes.modeName()
-                                            + " | blend=" + StructureBlend.modeName()
-                                            + " | ranges=" + ChunkRanges.modeName()
-                                            + " | paths=" + MobTrial.PATHS.modeName()
-                                            + " | uniform=" + UniformPacking.modeName()
-                                            + " | pacing=" + SavePacing.modeName()
-                                            + " | goals=" + MobTrial.GOALS.modeName()
-                                            + " | walk=" + MobTrial.WALK.modeName()), false);
-                            return 1;
-                        }))
-                        .then(Commands.literal("stats").executes(ctx -> {
-                            String report = format(window.snapshot());
-                            ctx.getSource().sendSuccess(() -> Component.literal(report), false);
-                            return 1;
-                        }))
-                        .then(ChunkProfile.command())
-                        .then(EntityProfile.command())
-                        .then(ChunkSelection.command())
-                        .then(ChunkLoads.command())
-                        .then(BiomeUpscale.command())
-                        .then(TerrainNoise.command())
-                        .then(SavePalettes.command())
-                        .then(UniformPacking.command())
-                        .then(StructureBlend.command())
-                        .then(ChunkRanges.command())
-                        .then(MobTrial.PATHS.command())
-                        .then(MobTrial.WALK.command())
-                        .then(MobTrial.GOALS.command())
-                        .then(SavePacing.command())
-                        .then(Commands.literal("chunks").executes(ctx -> {
-                            ctx.getSource().sendSuccess(() -> Component.literal(ChunkObserver.report()), false);
-                            return 1;
-                        }))
-                        .then(Commands.literal("reset").executes(ctx -> {
-                            reset();
-                            ctx.getSource().sendSuccess(() -> Component.literal("Dust | samples cleared"), false);
-                            return 1;
-                        }))));
+        CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> {
+            var root = Commands.literal("dust")
+                    .requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_ADMIN)))
+                    .then(report("status", DustServer::status))
+                    .then(report("stats", MONITOR::stats))
+                    .then(report("chunks", MONITOR::chunksWithStorage))
+                    .then(report("reset", DustServer::reset))
+                    .then(ChunkProfile.command())
+                    .then(EntityProfile.command());
+            for (var feature : FEATURES) root.then(feature.command.get());
+            dispatcher.register(root);
+        });
     }
 
-    private void resetServer() {
-        ChunkSelection.stop();
-        ChunkLoads.stop();
-        BiomeUpscale.stop();
-        TerrainNoise.stop();
-        SavePalettes.stop();
-        UniformPacking.stop();
-        StructureBlend.stop();
-        ChunkRanges.stop();
-        MobTrial.PATHS.stop();
-        MobTrial.WALK.stop();
-        MobTrial.GOALS.stop();
-        SavePacing.stop();
+    private static LiteralArgumentBuilder<CommandSourceStack> report(String name, Supplier<String> action) {
+        return Commands.literal(name).executes(ctx -> {
+            String message = action.get();
+            ctx.getSource().sendSuccess(() -> Component.literal(message), false);
+            return 1;
+        });
+    }
+
+    private static void resetServer() {
+        for (var feature : FEATURES) feature.stop.run();
         reset();
     }
 
-    private void reset() {
-        window.clear();
-        ChunkObserver.clear();
-        ChunkSelection.clear();
-        ChunkLoads.clear();
-        BiomeUpscale.clear();
-        TerrainNoise.clear();
-        SavePalettes.clear();
-        UniformPacking.clear();
-        StructureBlend.clear();
-        ChunkRanges.clear();
-        MobTrial.PATHS.clear();
-        MobTrial.WALK.clear();
-        MobTrial.GOALS.clear();
-        SavePacing.clear();
+    private static String reset() {
+        for (var feature : FEATURES) feature.clear.run();
         ChunkProfile.clear();
         EntityProfile.clear();
-    }
-
-    private static String format(TickWindow.Stats s) {
-        if (s.samples() == 0) return "Dust | no completed ticks";
-        return String.format(Locale.ROOT,
-                "Dust | samples=%d | ms p50=%.2f p95=%.2f p99=%.2f max=%.2f"
-                        + " | over-period=%d | last period=%.2f ms estimated slack=%.2f ms",
-                s.samples(), s.p50() / 1e6, s.p95() / 1e6, s.p99() / 1e6, s.max() / 1e6,
-                s.overPeriod(), s.period() / 1e6, s.lastHeadroom() / 1e6);
+        return MONITOR.reset();
     }
 }

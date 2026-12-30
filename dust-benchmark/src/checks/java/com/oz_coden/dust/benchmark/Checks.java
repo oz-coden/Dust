@@ -63,10 +63,29 @@ public final class Checks {
         }
     }
 
+    private static void staleDebt() {
+        FairQueue q = new FairQueue(3, 4);
+        q.offer(new Work("stall", "a", NORMAL, 1, Work.Kind.READ));
+        q.offer(new Work("next", "a", NORMAL, 1, Work.Kind.READ));
+        q.offer(new Work("other", "b", NORMAL, 1));
+        check(q.poll(4).key().equals("stall"), "stall dispatched");
+        q.complete(1_000_000);
+        check(q.poll(4).key().equals("other"), "other player progresses");
+        q.complete(1);
+        for (int i = 0; i < 40; i++) {
+            check(q.poll(4) == null, "fresh cost still blocks oversized read");
+            q.advanceTick();
+        }
+        Work next = q.poll(4);
+        check(next != null && next.key().equals("next"), "stale debt blocked recovered player");
+        q.complete(1);
+    }
+
     public static void main(String[] args) {
         budget();
         AdaptiveChecks.run();
         EagerSaveChecks.run();
+        ServerChecks.run();
         WindowChecks.run();
         ChunkActivityChecks.run();
         TimingChecks.run();
@@ -75,6 +94,7 @@ public final class Checks {
         BiomeCellChecks.run();
         sharing();
         rotation();
+        staleDebt();
         Replay.Result r = Replay.run();
         check(r.equals(Replay.run()), "determinism");
         check(r.completed() == 1600 && r.workNanos() == 3_200_000_000L, "accounting");

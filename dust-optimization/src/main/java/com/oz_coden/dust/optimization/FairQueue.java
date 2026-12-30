@@ -13,6 +13,7 @@ import java.util.Map;
 public final class FairQueue implements Scheduler {
     private static final class Lane {
         long credit;
+        long lastCharge;
         boolean refill = true;
         int keys;
     }
@@ -153,6 +154,8 @@ public final class FairQueue implements Scheduler {
             }
             if (best != null) {
                 if (lane.refill) {
+                    // Let an idle player recover from a stall when its cost history expires.
+                    if (lane.credit < 0 && tick - lane.lastCharge >= CostModel.HISTORY_TICKS) lane.credit = 0;
                     lane.credit = Math.min(Long.MAX_VALUE - quantum, lane.credit) + quantum;
                     lane.refill = false;
                 }
@@ -175,6 +178,7 @@ public final class FairQueue implements Scheduler {
         String player = running.player();
         Lane lane = lanes.get(player);
         lane.credit -= Math.max(1, actualNanos);
+        lane.lastCharge = tick;
         subscriptions -= entries.remove(running.key()).consumers.size();
         if (lane.credit <= 0) rotate(lane);
         detach(player);

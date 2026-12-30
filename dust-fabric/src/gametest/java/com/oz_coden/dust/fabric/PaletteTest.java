@@ -66,7 +66,9 @@ final class PaletteTest {
             test.assertTrue(mismatch.getStringOr(KEY, "").equals("different"), "Verification changed the output");
             test.assertTrue(command.apply("palettes").contains("mismatches=1") && SavePalettes.begin(first) == null,
                     "Verification failed to stop on mismatch");
+            test.assertTrue(command.apply("status").contains("palettes=off"), "Stale palette status");
             command.apply("reset");
+            test.assertTrue(SavePalettes.begin(first) == null, "Reset rearmed failed palette verification");
             scope.store(new CompoundTag(), KEY, codec, air, hit);
             test.assertTrue(command.apply("palettes").endsWith("checked=0 reused=0 mismatches=0"),
                     "Old work affected a reset session");

@@ -1,14 +1,15 @@
 package com.oz_coden.dust.fabric;
 
 import com.oz_coden.dust.monitor.ChunkActivity;
-import java.util.Locale;
+import com.oz_coden.dust.monitor.ServerMonitor;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
 
 /** The dedicated server has one set of counters shared with its region I/O workers. */
 public final class ChunkObserver {
-    private static final ChunkActivity ACTIVITY = new ChunkActivity();
+    static final ServerMonitor MONITOR = new ServerMonitor();
+    private static final ChunkActivity ACTIVITY = MONITOR.activity();
 
     private ChunkObserver() {}
 
@@ -27,20 +28,5 @@ public final class ChunkObserver {
 
     public static void regionWritten(RegionStorageInfo info, int recordBytes) {
         if ("chunk".equals(info.type())) ACTIVITY.written(recordBytes);
-    }
-
-    static void clear() {
-        ACTIVITY.clear();
-    }
-
-    static String report() {
-        ChunkActivity.Stats s = ACTIVITY.snapshot();
-        String totals = "Dust | since reset | generated=" + s.generated() + " existing=" + s.existing()
-                + " unloaded=" + s.unloaded() + " | region reads=" + s.reads() + " empty=" + s.emptyReads()
-                + " writes=" + s.writes() + " recordBytes=" + s.recordBytes()
-                + " | server saves=" + s.saves() + " flushes=" + s.flushes();
-        if (s.saves() == 0) return totals;
-        return totals + String.format(Locale.ROOT, " last=%.2f ms max=%.2f ms",
-                s.lastSaveNanos() / 1e6, s.maxSaveNanos() / 1e6);
     }
 }

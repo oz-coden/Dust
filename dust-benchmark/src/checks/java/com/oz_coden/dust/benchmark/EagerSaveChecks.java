@@ -41,6 +41,8 @@ final class EagerSaveChecks {
         check(b.limit(99) == 20 && !b.end(100), "invalid period");
         b.begin(0, 50);
         check(b.limit(49) == 5 && b.limit(-1) == 20 && !b.end(1), "invalid time");
+        b.begin(0, 50);
+        check(b.limit(49) == 5 && !b.end(15) && b.target() == 20, "backward mid-tick clock");
         b.begin(Long.MAX_VALUE - 24, 50);
         check(b.limit(Long.MIN_VALUE + 20) == 5, "clock wrap");
         b.begin(0, 50);

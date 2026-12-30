@@ -31,6 +31,8 @@ public final class SavePalettes {
         Session(Mode mode) {
             this.mode = mode;
         }
+
+        Mode effective() { return failed ? Mode.OFF : mode; }
     }
 
     private record Template(Codec<?> codec, Object value, CompoundTag encoded) {}
@@ -46,7 +48,7 @@ public final class SavePalettes {
 
     public static SavePalettes begin(ChunkStatus status) {
         var session = current;
-        if (session.mode == Mode.OFF || session.failed || status != ChunkStatus.STRUCTURE_STARTS) return null;
+        if (session.effective() == Mode.OFF || status != ChunkStatus.STRUCTURE_STARTS) return null;
         return new SavePalettes(session);
     }
 
@@ -96,7 +98,7 @@ public final class SavePalettes {
     }
 
     static void clear() {
-        current = new Session(current.mode);
+        current = new Session(current.effective());
     }
 
     static void stop() {
@@ -104,7 +106,7 @@ public final class SavePalettes {
     }
 
     static String modeName() {
-        return current.mode.name().toLowerCase(Locale.ROOT);
+        return current.effective().name().toLowerCase(Locale.ROOT);
     }
 
     static LiteralArgumentBuilder<CommandSourceStack> command() {
@@ -120,7 +122,7 @@ public final class SavePalettes {
 
     private static int show(CommandSourceStack source) {
         var session = current;
-        source.sendSuccess(() -> Component.literal("Dust | palettes " + session.mode.name().toLowerCase(Locale.ROOT)
+        source.sendSuccess(() -> Component.literal("Dust | palettes " + session.effective().name().toLowerCase(Locale.ROOT)
                 + " | checked=" + session.checked.sum() + " reused=" + session.reused.sum()
                 + " mismatches=" + session.mismatches.sum()), false);
         return 1;

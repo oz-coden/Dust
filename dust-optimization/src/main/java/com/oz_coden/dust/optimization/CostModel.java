@@ -4,6 +4,7 @@ import com.oz_coden.dust.core.Work.Kind;
 
 /** Fixed-size history. One sample updates one class, never a player or chunk key. */
 public final class CostModel {
+    static final int HISTORY_TICKS = 40;
 
     private final long[] means = new long[Kind.values().length];
     private final long[] deviations = new long[means.length];
@@ -12,7 +13,7 @@ public final class CostModel {
     // Forget stale estimates so a one-off stall cannot suppress a class forever.
     public void advanceTick() {
         for (int i = 0; i < age.length; i++) {
-            if (means[i] != 0 && ++age[i] >= 40) {
+            if (means[i] != 0 && ++age[i] >= HISTORY_TICKS) {
                 means[i] = deviations[i] = 0;
             }
         }

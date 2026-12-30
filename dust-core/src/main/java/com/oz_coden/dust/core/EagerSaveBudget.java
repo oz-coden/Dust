@@ -4,6 +4,7 @@ package com.oz_coden.dust.core;
 public final class EagerSaveBudget {
     public static final int FULL = 20;
     private long start;
+    private long lastElapsed;
     private long period;
     private boolean active;
     private int target = FULL;
@@ -12,6 +13,7 @@ public final class EagerSaveBudget {
     public void begin(long now, long periodNanos) {
         if (active || periodNanos != period) reset();
         start = now;
+        lastElapsed = 0;
         period = periodNanos;
         active = periodNanos > 0;
     }
@@ -20,10 +22,11 @@ public final class EagerSaveBudget {
     public int limit(long now) {
         if (!active) return FULL;
         long elapsed = now - start;
-        if (elapsed < 0) {
+        if (elapsed < lastElapsed) {
             reset();
             return FULL;
         }
+        lastElapsed = elapsed;
         if (elapsed >= period - period / 10) target = 5;
         else if (elapsed >= period - period / 4) target = Math.min(target, 10);
         return target;

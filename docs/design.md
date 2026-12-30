@@ -19,10 +19,12 @@ Current Gradle projects and their direct dependencies. The [Fabric preview](fabr
 | dust-monitor | Tick, chunk and stage statistics / Tick、チャンク、処理段階別の統計 | dust-core |
 | dust-optimization | Independent policies / 機能別の最適化方針 | dust-core |
 | dust-fabric | Server hooks, commands and packaging / サーバーへの接続、管理コマンド、配布用 JAR | dust-monitor, dust-optimization, dust-core (packaging) |
+| dust-paper, dust-forge | [Server events and operator commands / イベントの取得・管理コマンド](platforms.md) | dust-monitor, dust-core (packaging) |
 | dust-benchmark | Replays and regression tests / 負荷の再現・回帰試験 | dust-optimization, dust-monitor |
 
-Only dust-fabric handles Minecraft and Fabric types. Core uses the JDK alone. The distribution excludes benchmarks. Internal interfaces may change. No public extension API or Paper adapter is planned for the first release.  
-Minecraft・Fabric の型は dust-fabric に閉じ込める。Core は JDK のみで動作し、配布物にベンチマークは含めない。内部インターフェースは変更可能とし、初版では外部拡張 API と Paper 接続を提供しない。
+Each adapter owns its platform types, permissions and lifecycle. Core decides the eager-save limit from timing and queue inputs. Fabric owns the hook, the queue and the successful-save signal. Monitor owns tick and chunk reports. The Paper and Forge distributions include only the counters, tick budget and reports they use. No adapter depends on another. Benchmark code stays out of all three distributions. Internal interfaces may change.
+
+各環境の型・権限・起動と停止は接続先ごとに実装する。先行保存の上限は Core が時間と待ち件数から決める。Fabric 側は Minecraft のキューを参照し、保存の成功を伝える。Tick・チャンクの集計と表示は Monitor が担当する。Paper・Forge 版には使用するカウンターと Tick 予算・表示処理だけを同梱する。接続先同士は依存せず、ベンチマークは配布物に含めない。内部インターフェースは変更可能とする。
 
 ## Policy / 最適化の範囲
 

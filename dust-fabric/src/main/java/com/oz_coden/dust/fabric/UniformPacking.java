@@ -30,6 +30,8 @@ public final class UniformPacking {
         Session(Mode mode) {
             this.mode = mode;
         }
+
+        Mode effective() { return failed ? Mode.OFF : mode; }
     }
 
     private static volatile Session current = new Session(Mode.OFF);
@@ -40,7 +42,7 @@ public final class UniformPacking {
     public static <T> int[] encode(BitStorage storage, Palette<T> source, Palette<T> target,
                                    Strategy<T> strategy, Operation<int[]> original) {
         var session = current;
-        if (session.mode == Mode.OFF || session.failed
+        if (session.effective() == Mode.OFF
                 || storage.getClass() != ZeroBitStorage.class || storage.getSize() != 4096
                 || strategy.entryCount() != 4096 || source.getClass() != SingleValuePalette.class
                 || source.getSize() != 1 || target.getClass() != HashMapPalette.class || target.getSize() != 0
@@ -73,7 +75,7 @@ public final class UniformPacking {
     }
 
     static void clear() {
-        current = new Session(current.mode);
+        current = new Session(current.effective());
     }
 
     static void stop() {
@@ -81,7 +83,7 @@ public final class UniformPacking {
     }
 
     static String modeName() {
-        return current.mode.name().toLowerCase(Locale.ROOT);
+        return current.effective().name().toLowerCase(Locale.ROOT);
     }
 
     static LiteralArgumentBuilder<CommandSourceStack> command() {
@@ -97,7 +99,7 @@ public final class UniformPacking {
 
     private static int show(CommandSourceStack source) {
         var session = current;
-        source.sendSuccess(() -> Component.literal("Dust | uniform " + session.mode.name().toLowerCase(Locale.ROOT)
+        source.sendSuccess(() -> Component.literal("Dust | uniform " + session.effective().name().toLowerCase(Locale.ROOT)
                 + " | checked=" + session.checked.sum() + " skipped=" + session.skipped.sum()
                 + " mismatches=" + session.mismatches.sum()), false);
         return 1;
