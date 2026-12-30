@@ -35,8 +35,18 @@ final class DisplayWall {
     private final List<Entity> entities = new ArrayList<>();
     private final List<BlockEntity> blocks = new ArrayList<>();
 
+    private final ScreenWall screen;
+    private final boolean maps;
+    private int submitted;
+    private int prepared;
+
     DisplayWall(Minecraft mc, BlockPos origin, Direction look, Scene scene, ItemStack map) {
         Kind kind = scene.kind();
+        maps = kind == Kind.MAP;
+        screen = switch (scene.mode()) {
+            case HALF, HALF_EARLY, WALL, WALL_LATE, WALL_EARLY -> new ScreenWall(mc, origin, look, scene.mode());
+            default -> null;
+        };
         if (kind == Kind.BASELINE) return;
         Direction face = look.getOpposite();
         boolean stand = kind == Kind.STAND || kind == Kind.EQUIPPED;
@@ -74,6 +84,10 @@ final class DisplayWall {
                     entities.add(armor);
                 }
                 default -> {
+                    if (kind == Kind.STORAGE) {
+                        blocks.add(new ChestBlockEntity(pos.relative(look),
+                                Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, face)));
+                    }
                     var frame = kind == Kind.GLOW_ITEM ? new GlowItemFrame(mc.level, pos, face)
                             : new ItemFrame(mc.level, pos, face);
                     frame.setSilent(true);
@@ -96,16 +110,39 @@ final class DisplayWall {
 
     int size() { return blocks.size() + entities.size(); }
 
+    int prepared() { return prepared; }
+    int submitted() { return submitted; }
+
     void extract(Minecraft mc, LevelRenderState level, Mode mode) {
         int firstEntity = level.entityRenderStates.size();
         int firstBlock = level.blockEntityRenderStates.size();
-        for (var entity : entities) {
-            level.entityRenderStates.add(mc.getEntityRenderDispatcher().extractEntity(entity, 1.0f));
+        prepared = 0;
+        submitted = 0;
+        if (screen != null) screen.extract(mc, level);
+        boolean late = mode == Mode.WALL_LATE;
+        for (int i = 0; i < entities.size(); i++) {
+            boolean hidden = screen != null && screen.hidden(i);
+            if (hidden && !late) continue;
+            var state = mc.getEntityRenderDispatcher().extractEntity(entities.get(i), 1.0f);
+            if (maps && (!(state instanceof ItemFrameRenderState frame) || frame.mapId == null)) {
+                throw new IllegalStateException("Map data unavailable");
+            }
+            prepared++;
+            if (!hidden) {
+                level.entityRenderStates.add(state);
+                submitted++;
+            }
         }
-        for (var block : blocks) {
-            var state = mc.getBlockEntityRenderDispatcher().tryExtractRenderState(block, 1.0f, null, false);
+        for (int i = 0; i < blocks.size(); i++) {
+            boolean hidden = screen != null && screen.hidden(i);
+            if (hidden && !late) continue;
+            var state = mc.getBlockEntityRenderDispatcher().tryExtractRenderState(blocks.get(i), 1.0f, null, false);
             if (state == null) throw new IllegalStateException("Block renderer unavailable");
-            level.blockEntityRenderStates.add(state);
+            prepared++;
+            if (!hidden) {
+                level.blockEntityRenderStates.add(state);
+                submitted++;
+            }
         }
         if (mode == Mode.REDUCED) {
             // Retain the original post-extraction comparison even when gameplay uses the early path.

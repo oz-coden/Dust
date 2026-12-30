@@ -8,10 +8,11 @@ import java.util.List;
 public final class BatchPlan {
     public enum Kind {
         BASELINE, EMPTY_FRAME, ITEM, GLOW_ITEM, BLOCK, BLANK_SIGN, TEXT, GLOW_TEXT,
-        CHEST, STAND, EQUIPPED, MAP
+        CHEST, STAND, EQUIPPED, MAP, STORAGE
     }
 
-    public enum Mode { STANDARD, PLAIN, SHADOW, REDUCED, EARLY }
+    public enum Mode { STANDARD, PLAIN, SHADOW, REDUCED, EARLY,
+        WALL, WALL_LATE, WALL_EARLY, HALF, HALF_EARLY }
 
     public record Scene(int pass, Kind kind, int distance, Mode mode) {
         public boolean reduced() { return mode == Mode.REDUCED; }
@@ -22,7 +23,7 @@ public final class BatchPlan {
     public static List<Scene> scenes(boolean map) {
         var plan = new ArrayList<Scene>();
         for (Kind kind : Kind.values()) {
-            if (kind != Kind.MAP || map) plan.add(new Scene(1, kind, 10, Mode.STANDARD));
+            if (kind != Kind.STORAGE && (kind != Kind.MAP || map)) plan.add(new Scene(1, kind, 10, Mode.STANDARD));
         }
         for (Kind kind : List.of(Kind.GLOW_ITEM, Kind.GLOW_TEXT, Kind.BLOCK)) {
             plan.add(new Scene(1, kind, 24, Mode.STANDARD));
@@ -42,6 +43,24 @@ public final class BatchPlan {
         plan.add(new Scene(1, Kind.GLOW_ITEM, 10, Mode.STANDARD));
         for (Mode mode : List.of(Mode.STANDARD, Mode.REDUCED, Mode.EARLY)) {
             plan.add(new Scene(1, Kind.GLOW_ITEM, 24, mode));
+        }
+        return mirror(plan);
+    }
+
+    /** Compare identical visible geometry with and without hidden render states. */
+    public static List<Scene> batch6(boolean map) {
+        var plan = new ArrayList<Scene>();
+        for (Kind kind : List.of(Kind.BASELINE, Kind.CHEST, Kind.ITEM, Kind.STORAGE)) {
+            plan.add(new Scene(1, kind, 10, Mode.STANDARD));
+        }
+        for (Mode mode : List.of(Mode.HALF, Mode.HALF_EARLY, Mode.WALL, Mode.WALL_LATE, Mode.WALL_EARLY)) {
+            plan.add(new Scene(1, Kind.STORAGE, 10, mode));
+        }
+        for (Kind kind : List.of(Kind.GLOW_TEXT, Kind.MAP)) {
+            if (kind == Kind.MAP && !map) continue;
+            for (Mode mode : List.of(Mode.STANDARD, Mode.WALL, Mode.WALL_EARLY)) {
+                plan.add(new Scene(1, kind, 10, mode));
+            }
         }
         return mirror(plan);
     }

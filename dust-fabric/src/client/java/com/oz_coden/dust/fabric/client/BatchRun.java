@@ -33,6 +33,7 @@ final class BatchRun {
     private final StringBuilder csv;
     private boolean skipModels;
 
+    boolean hasMap() { return !map.isEmpty(); }
     int number() { return number; }
     boolean skipModels() { return skipModels; }
 
@@ -46,17 +47,25 @@ final class BatchRun {
     private long start;
     private long previous;
     private long cost;
+    private int prepared;
+    private int submitted;
 
     BatchRun(FabricClientCommandSource source, int number) {
         this.number = number;
         csv = new StringBuilder("pass,scene,distance,").append(number == 4 ? "reduced" : "mode")
-                .append(",objects,frames,p50_ns,p95_ns,p99_ns,extract_p50_ns,extract_p95_ns\n");
+                .append(",objects,frames,p50_ns,p95_ns,p99_ns,extract_p50_ns,extract_p95_ns")
+                .append(number == 6 ? ",prepared,submitted" : "").append('\n');
         this.source = source;
         var held = source.getPlayer().getOffhandItem();
         var id = held.get(DataComponents.MAP_ID);
         map = held.is(Items.FILLED_MAP) && id != null && source.getLevel().getMapData(id) != null
                 ? held.copy() : ItemStack.EMPTY;
-        plan = number == 4 ? BatchPlan.scenes(!map.isEmpty()) : BatchPlan.batch5();
+        plan = switch (number) {
+            case 4 -> BatchPlan.scenes(!map.isEmpty());
+            case 5 -> BatchPlan.batch5();
+            case 6 -> BatchPlan.batch6(!map.isEmpty());
+            default -> throw new IllegalArgumentException("Unknown batch");
+        };
     }
 
     void message(String text) { source.sendFeedback(Component.literal("Dust | " + text)); }
@@ -68,7 +77,8 @@ final class BatchRun {
                 + "\nfov=" + mc.options.fov().get() + "\nvsync=" + mc.options.enableVsync().get()
                 + "\nrenderDistance=" + mc.options.getEffectiveRenderDistance()
                 + "\nlimit=" + mc.options.framerateLimit().get() + "\nidle=" + mc.options.inactivityFpsLimit().get()
-                + "\nmap=" + !map.isEmpty() + "\n";
+                + "\nmap=" + !map.isEmpty() + "\n"
+                + (number == 6 ? "cutoutLeaves=" + mc.options.cutoutLeaves().get() + "\n" : "");
     }
 
     boolean frame(LevelRenderState level) throws IOException {
@@ -127,7 +137,9 @@ final class BatchRun {
                     .append(',').append(number == 4 ? Boolean.toString(scene.reduced()) : scene.mode().name()).append(',').append(wall.size()).append(',').append(samples.size())
                     .append(',').append(samples.percentile(false, 50)).append(',').append(samples.percentile(false, 95))
                     .append(',').append(samples.percentile(false, 99)).append(',').append(samples.percentile(true, 50))
-                    .append(',').append(samples.percentile(true, 95)).append('\n');
+                    .append(',').append(samples.percentile(true, 95));
+            if (number == 6) csv.append(',').append(prepared).append(',').append(submitted);
+            csv.append('\n');
             samples.clear();
             wall = null;
             if (++index < plan.size()) return false;
@@ -144,6 +156,14 @@ final class BatchRun {
             skipModels = false;
         }
         cost = System.nanoTime() - before;
+        if (number == 6) {
+            if (samples.size() > 0 && (prepared != wall.prepared() || submitted != wall.submitted())) {
+                message("Cancelled. Visibility changed. Keep still.");
+                return true;
+            }
+            prepared = wall.prepared();
+            submitted = wall.submitted();
+        }
         return false;
     }
 
