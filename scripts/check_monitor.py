@@ -12,7 +12,7 @@ archive, = Path(f"dust-{platform}/build/libs").glob("dust-*.jar")
 version = archive.stem.removeprefix(f"dust-{platform}-")
 entry = f"com.oz_coden.dust.{platform}.Dust{platform.title()}"
 expected = {entry.replace(".", "/") + ".class"}
-for name in ("core/TickBudget", "monitor/ServerMonitor", "monitor/TickWindow",
+for name in ("core/TickBudget", "core/Percentiles", "monitor/ServerMonitor", "monitor/TickWindow",
              "monitor/TickWindow$Stats", "monitor/ChunkActivity", "monitor/ChunkActivity$Stats"):
     expected.add(f"com/oz_coden/dust/{name}.class")
 

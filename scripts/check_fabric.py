@@ -36,7 +36,8 @@ with ZipFile(archive) as jar:
     mixins = json.loads(jar.read(config))
     if mixins.get("mixins") or mixins.get("client"):
         raise SystemExit("Server hooks must be dedicated-only")
-    for name in ("server/ServerPolicy", "network/ReuseWindow", "client/BatchPlan", "client/FrameSamples",
+    for name in ("server/ServerPolicy", "server/ServerCadence", "client/DetailPolicy", "core/Percentiles",
+                 "network/ReuseWindow", "client/BatchPlan", "client/FrameSamples",
                  "fabric/PeerChannel", "fabric/client/DustClient", "fabric/client/mixin/RenderMixin"):
         jar.getinfo(f"com/oz_coden/dust/{name}.class")
     hooks = {"RegionStorageMixin", "RegionWriteMixin", "ChunkStepMixin", "SaveRequestMixin", "SaveDataMixin",

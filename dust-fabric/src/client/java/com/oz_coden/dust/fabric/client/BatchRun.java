@@ -12,6 +12,7 @@ import java.util.zip.ZipOutputStream;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -29,6 +30,7 @@ final class BatchRun {
     private final StringBuilder csv = new StringBuilder(
             "pass,scene,distance,reduced,objects,frames,p50_ns,p95_ns,p99_ns,extract_p50_ns,extract_p95_ns\n");
     private Vec3 origin;
+    private BlockPos anchor;
     private float yaw;
     private float pitch;
     private String settings;
@@ -54,6 +56,7 @@ final class BatchRun {
         var window = mc.getWindow();
         return "Batch 4 / 26.4.1\nwidth=" + window.getWidth() + "\nheight=" + window.getHeight()
                 + "\nfov=" + mc.options.fov().get() + "\nvsync=" + mc.options.enableVsync().get()
+                + "\nrenderDistance=" + mc.options.getEffectiveRenderDistance()
                 + "\nlimit=" + mc.options.framerateLimit().get() + "\nmap=" + !map.isEmpty() + "\n";
     }
 
@@ -72,6 +75,16 @@ final class BatchRun {
                 message("Look horizontally along a cardinal direction (within 8 degrees) and retry.");
                 return true;
             }
+            anchor = camera.blockPos.immutable();
+            var right = look.getClockWise();
+            var low = anchor.relative(right, -5).below(3);
+            var high = anchor.relative(look, 25).relative(right, 4).above(2);
+            for (var pos : BlockPos.betweenClosed(low, high)) {
+                if (!mc.level.isInsideBuildHeight(pos) || !mc.level.isEmptyBlock(pos)) {
+                    message("Obstruction. Fly above flat ground with 30 clear blocks ahead, then retry.");
+                    return true;
+                }
+            }
             origin = camera.pos;
             yaw = camera.yRot;
             pitch = camera.xRot;
@@ -84,7 +97,7 @@ final class BatchRun {
         }
         var scene = plan.get(index);
         if (wall == null) {
-            wall = new DisplayWall(mc, camera.blockPos, look, scene, map);
+            wall = new DisplayWall(mc, anchor, look, scene, map);
             start = System.nanoTime();
             previous = 0;
         }

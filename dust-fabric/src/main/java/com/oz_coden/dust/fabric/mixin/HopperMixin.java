@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.oz_coden.dust.fabric.BarrelTransfer;
 import com.oz_coden.dust.fabric.BarrelSleep;
 import com.oz_coden.dust.fabric.ServerOptions;
+import com.oz_coden.dust.server.ServerCadence;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.Container;
@@ -47,7 +48,7 @@ abstract class HopperMixin {
             self.dust$sleep = null;
         }
         if (idle == 1 || !state.getValue(HopperBlock.ENABLED) || !hopper.isEmpty()) self.dust$wait = 0;
-        else if (self.dust$wait <= 0 || self.dust$wait >= idle) self.dust$wait = idle - 1;
+        else if (!ServerCadence.waiting(self.dust$wait, idle)) self.dust$wait = idle - 1;
         else {
             self.dust$wait--;
             ci.cancel();

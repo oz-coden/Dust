@@ -1,5 +1,6 @@
 package com.oz_coden.dust.monitor;
 
+import com.oz_coden.dust.core.Percentiles;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -44,7 +45,7 @@ public final class ChunkTimings {
     private record SampleCopy(Stage stage, long count, long total, long max, long[] samples) {
         Row summarize() {
             Arrays.sort(samples);
-            return new Row(stage, count, total, samples[(samples.length * 95 - 1) / 100], max);
+            return new Row(stage, count, total, Percentiles.rank(samples, 95), max);
         }
     }
 

@@ -1,5 +1,6 @@
 package com.oz_coden.dust.fabric;
 
+import com.oz_coden.dust.server.ServerCadence;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -26,7 +27,7 @@ public final class EntityCadence {
         else if (entity.getClass() == ArmorStand.class) period = options.stands();
         else return false;
         // A cancelled tick does not advance entity.tickCount. Use the level clock.
-        if (period == 1 || (level.getGameTime() + entity.getId()) % period == 0
+        if (period == 1 || ServerCadence.due(level.getGameTime() + entity.getId(), period)
                 || !entity.isAlive() || entity.isPassenger() || entity.isVehicle() || entity.isOnFire()
                 || !level.isInsideBuildHeight(entity.blockPosition())
                 || entity.getDeltaMovement().lengthSqr() > 1.0E-10) return false;

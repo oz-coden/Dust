@@ -1,6 +1,6 @@
 package com.oz_coden.dust.fabric.client;
 
-import com.oz_coden.dust.client.BatchPlan;
+import com.oz_coden.dust.client.DetailPolicy;
 import com.oz_coden.dust.fabric.PeerChannel;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
@@ -80,13 +80,13 @@ public final class DustClient implements ClientModInitializer {
         var camera = level.cameraRenderState.pos;
         for (int i = entities; i < level.entityRenderStates.size(); i++) {
             if (level.entityRenderStates.get(i) instanceof ItemFrameRenderState frame
-                    && BatchPlan.reduce(true, frame.mapId != null, camera.distanceToSqr(frame.x, frame.y, frame.z))) {
+                    && DetailPolicy.hide(frame.mapId != null, camera.distanceToSqr(frame.x, frame.y, frame.z))) {
                 frame.item.clear();
             }
         }
         for (int i = blocks; i < level.blockEntityRenderStates.size(); i++) {
             if (level.blockEntityRenderStates.get(i) instanceof SignRenderState sign
-                    && BatchPlan.reduce(true, false, sign.blockPos.distToCenterSqr(camera))) {
+                    && DetailPolicy.hide(false, sign.blockPos.distToCenterSqr(camera))) {
                 sign.frontText = SignText.EMPTY;
                 sign.backText = SignText.EMPTY;
             }

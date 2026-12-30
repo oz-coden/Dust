@@ -1,5 +1,6 @@
 package com.oz_coden.dust.client;
 
+import com.oz_coden.dust.core.Percentiles;
 import java.util.Arrays;
 
 /** Frame intervals and the extraction work done at the start of each interval. */
@@ -20,9 +21,8 @@ public final class FrameSamples {
     public void clear() { count = 0; }
 
     public long percentile(boolean extraction, int percent) {
-        if (percent < 1 || percent > 100 || count == 0) throw new IllegalArgumentException();
         long[] sorted = Arrays.copyOf(extraction ? costs : gaps, count);
         Arrays.sort(sorted);
-        return sorted[(count * percent - 1) / 100];
+        return Percentiles.rank(sorted, percent);
     }
 }

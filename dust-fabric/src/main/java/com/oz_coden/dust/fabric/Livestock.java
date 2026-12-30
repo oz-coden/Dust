@@ -1,5 +1,6 @@
 package com.oz_coden.dust.fabric;
 
+import com.oz_coden.dust.server.ServerCadence;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Mob;
@@ -34,7 +35,7 @@ public final class Livestock {
     }
 
     private static boolean due(Mob mob, int period) {
-        return (mob.tickCount + mob.getId()) % period == 0;
+        return ServerCadence.due(mob.tickCount + mob.getId(), period);
     }
 
     private static boolean eligible(Mob mob) {

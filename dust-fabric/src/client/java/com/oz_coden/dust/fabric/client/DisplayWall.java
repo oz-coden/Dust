@@ -81,7 +81,12 @@ final class DisplayWall {
                 }
             }
         }
-        for (var entity : entities) entity.setOldPosAndRot();
+        // The item renderer requires a nonzero seed ID even for detached objects.
+        int id = -1;
+        for (var entity : entities) {
+            entity.setId(id--);
+            entity.setOldPosAndRot();
+        }
         for (var block : blocks) block.setLevel(mc.level);
     }
 

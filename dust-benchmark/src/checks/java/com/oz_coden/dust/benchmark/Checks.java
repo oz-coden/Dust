@@ -1,6 +1,8 @@
 package com.oz_coden.dust.benchmark;
 
 import com.oz_coden.dust.client.BatchPlan;
+import com.oz_coden.dust.client.DetailPolicy;
+import com.oz_coden.dust.server.ServerCadence;
 import com.oz_coden.dust.client.FrameSamples;
 import com.oz_coden.dust.network.ReuseWindow;
 import com.oz_coden.dust.server.ServerPolicy;
@@ -100,6 +102,15 @@ public final class Checks {
                 check(policy.mixedLimit() == 8, "immutable policy");
             }
         }
+        for (int period = 1; period <= 20; period++) {
+            int due = 0;
+            for (long tick = 0; tick < period; tick++) {
+                if (ServerCadence.due(tick + 47, period)) due++;
+            }
+            check(due == 1, "one scheduled tick per period");
+            check(!ServerCadence.waiting(0, period) && !ServerCadence.waiting(period, period)
+                    && ServerCadence.waiting(1, period) == (period > 1), "hopper interval change");
+        }
         var window = new ReuseWindow();
         check(window.tryReuse() && window.keepAfterMiss(), "retain first encoding");
         window.hit();
@@ -115,8 +126,8 @@ public final class Checks {
             check(a.pass() == 1 && b.pass() == 2 && a.kind() == b.kind()
                     && a.distance() == b.distance() && a.reduced() == b.reduced(), "balanced order");
         }
-        check(!BatchPlan.reduce(false, false, 300) && !BatchPlan.reduce(true, true, 300)
-                && !BatchPlan.reduce(true, false, 256) && BatchPlan.reduce(true, false, 257), "detail guard");
+        check(!DetailPolicy.hide(true, 300)
+                && !DetailPolicy.hide(false, 256) && DetailPolicy.hide(false, 257), "detail guard");
         var samples = new FrameSamples();
         for (int i = 100; i > 0; i--) samples.record(i, i * 2);
         check(samples.percentile(false, 95) == 95 && samples.percentile(true, 50) == 100, "frame ranks");

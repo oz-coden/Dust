@@ -15,10 +15,6 @@ public final class BatchPlan {
 
     private BatchPlan() {}
 
-    public static boolean reduce(boolean enabled, boolean map, double distanceSquared) {
-        return enabled && !map && distanceSquared > 16 * 16;
-    }
-
     public static List<Scene> scenes(boolean map) {
         var plan = new ArrayList<Scene>();
         for (Kind kind : Kind.values()) {

@@ -1,5 +1,6 @@
 package com.oz_coden.dust.monitor;
 
+import static com.oz_coden.dust.core.Percentiles.rank;
 import com.oz_coden.dust.core.TickBudget;
 import java.util.Arrays;
 
@@ -64,9 +65,5 @@ public final class TickWindow {
         TickBudget budget = new TickBudget(period, period / 10);
         return new Stats(count, late, rank(sorted, 50), rank(sorted, 95), rank(sorted, 99),
                 sorted[count - 1], period, budget.available(last, last, 0));
-    }
-
-    private static long rank(long[] sorted, int percentile) {
-        return sorted[(int) ((sorted.length * (long) percentile - 1) / 100)];
     }
 }
