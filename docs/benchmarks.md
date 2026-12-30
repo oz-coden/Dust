@@ -8,9 +8,9 @@
 
 ## Automated comparison / 自動比較
 
-Run the [ten-case server workload](comparison.md) before a player trial. It checks matching output and completed work on disposable test dimensions. The separate profiling run samples terrain generation and records stage timings.
+Run the [eleven-case server workload](comparison.md) before a player trial. It checks matching output and completed work on disposable test dimensions. The separate profiling run samples terrain generation and records stage timings.
 
-実プレイの前に[サーバー 10 構成の自動比較](comparison.md)で生成結果と処理の完了を照合する。診断用の別試行で地形生成中の実行サンプルと処理段階別の時間を取得できる。
+実プレイの前に[サーバー 11 構成の自動比較](comparison.md)で生成結果と処理の完了を照合する。診断用の別試行で地形生成中の実行サンプルと処理段階別の時間を取得できる。
 
 The [mob tests](mobs.md) check walking path types, complete searches, route reconstruction and the order of spawn candidates in a test-only prototype. Use the separate GameTest logs to assess allocation. The terrain comparison includes no players or moving mobs.
 

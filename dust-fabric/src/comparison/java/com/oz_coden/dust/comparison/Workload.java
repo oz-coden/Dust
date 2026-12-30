@@ -26,7 +26,7 @@ import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 
 /** Loaded in a separate GameTestServer for each case, including the no-Dust control. */
 public final class Workload {
-    private static final List<String> SWITCHES = List.of("noise", "biomes", "loads", "selection", "palettes", "blend", "ranges", "paths", "walk");
+    private static final List<String> SWITCHES = List.of("noise", "biomes", "loads", "selection", "palettes", "uniform", "blend", "ranges", "paths", "walk");
 
     private static final class Sink implements CommandSource {
         String reply = "";
@@ -101,8 +101,8 @@ public final class Workload {
             }
             for (String name : SWITCHES) {
                 boolean on = mode.equals(name) || mode.equals("all");
-                boolean verify = mode.equals("verify") && (name.equals("palettes") || name.equals("blend")
-                        || name.equals("paths") || name.equals("walk"));
+                boolean verify = mode.equals("verify") && (name.equals("palettes") || name.equals("uniform")
+                        || name.equals("blend") || name.equals("paths") || name.equals("walk"));
                 String state = verify ? "verify" : on ? "on" : "off";
                 if (!run(test, name + " " + state).startsWith("Dust | " + name + " " + state + " |")) {
                     throw new AssertionError("Cannot configure " + name);
@@ -154,6 +154,11 @@ public final class Workload {
             if (source.hasChunk(pos.x(), pos.z())) throw new AssertionError("Already loaded " + pos);
         }
         var os = (com.sun.management.OperatingSystemMXBean) ManagementFactory.getOperatingSystemMXBean();
+        var runtime = ManagementFactory.getRuntimeMXBean();
+        var threads = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
+        if (!threads.isThreadAllocatedMemorySupported() || !threads.isThreadAllocatedMemoryEnabled()) {
+            throw new AssertionError("HotSpot thread allocation counters required for comparison");
+        }
         long writes = writtenBytes();
         long gc = gcMillis();
         long cpu = os.getProcessCpuTime();
@@ -161,6 +166,9 @@ public final class Workload {
         // 2,048 outstanding callbacks, while four disjoint neighborhoods contain 2,116 chunks.
         int interval = samples != null ? 2 : chunks.length;
         long drainNanos = 0;
+        long startUptime = runtime.getUptime();
+        long allocated = threads.getTotalThreadAllocatedBytes();
+        long onServer = threads.getCurrentThreadAllocatedBytes();
         long start = System.nanoTime();
         for (int i = 0; i < chunks.length; i++) {
             Instant begin = samples == null ? null : Instant.now();
@@ -179,6 +187,9 @@ public final class Workload {
             }
         }
         long end = System.nanoTime();
+        onServer = threads.getCurrentThreadAllocatedBytes() - onServer;
+        allocated = threads.getTotalThreadAllocatedBytes() - allocated;
+        long endUptime = runtime.getUptime();
         cpu = os.getProcessCpuTime() - cpu;
         gc = gcMillis() - gc;
         long after = writtenBytes();
@@ -189,6 +200,10 @@ public final class Workload {
         result.put("throughFlushNs", end - start);
         result.put("cpuNs", cpu);
         result.put("gcMillis", gc);
+        result.put("allocatedBytes", allocated);
+        result.put("serverAllocatedBytes", onServer);
+        result.put("startUptimeMs", startUptime);
+        result.put("endUptimeMs", endUptime);
         if (writes >= 0 && after >= writes) result.put("writeBytes", after - writes);
     }
 

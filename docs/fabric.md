@@ -2,9 +2,9 @@
 
 [English overview](../README.md) · [日本語概要](../README.ja.md) · [Benchmark protocol / 性能検証](benchmarks.md)
 
-This preview measures tick times, entity activity and chunk activity on a dedicated server. By default Minecraft handles all chunk work. The [walking path search](mobs.md), [route reconstruction](mobs.md), [chunk range](ranges.md), [structure blending](blend.md), [terrain noise](noise.md), [biome generation](biomes.md), [empty load](loads.md), [palette encoding](palettes.md) and [send selection](selection.md) switches are independent. Dust keeps measurements in memory and does no periodic statistics writes. Normal server logs and world saves continue.
+This preview measures tick times, entity activity and chunk activity on a dedicated server. By default Minecraft handles all chunk work. The [walking path search](mobs.md), [route reconstruction](mobs.md), [chunk range](ranges.md), [structure blending](blend.md), [terrain noise](noise.md), [biome generation](biomes.md), [empty load](loads.md), [palette encoding](palettes.md), [uniform sections](uniform.md), [save pacing](saves.md) and [send selection](selection.md) switches are independent. Dust keeps measurements in memory and does no periodic statistics writes. Normal server logs and world saves continue.
 
-専用サーバーの Tick、エンティティ処理、チャンク処理を計測する試作版。既定ではすべてのチャンク処理を Minecraft に任せる。[歩行経路の探索](mobs.md)・[経路復元](mobs.md)・[周辺チャンクの集約](ranges.md)・[構造物と地形の接合](blend.md)・[地形ノイズ](noise.md)・[バイオーム生成](biomes.md)・[読み込み結果が空のときの処理](loads.md)・[保存時のパレット変換](palettes.md)・[送信候補の選択](selection.md)を個別に切り替えられる。統計はメモリに保持し、定期書き込みは行わない。サーバー本来のログ出力とワールド保存は継続する。
+専用サーバーの Tick、エンティティ処理、チャンク処理を計測する試作版。既定ではすべてのチャンク処理を Minecraft に任せる。[歩行経路の探索](mobs.md)・[経路復元](mobs.md)・[周辺チャンクの集約](ranges.md)・[構造物と地形の接合](blend.md)・[地形ノイズ](noise.md)・[バイオーム生成](biomes.md)・[読み込み結果が空のときの処理](loads.md)・[保存時のパレット変換](palettes.md)・[単一値の変換](uniform.md)・[先行保存の分散](saves.md)・[送信候補の選択](selection.md)を個別に切り替えられる。統計はメモリに保持し、定期書き込みは行わない。サーバー本来のログ出力とワールド保存は継続する。
 
 ## Try it / 導入と確認
 
@@ -15,9 +15,9 @@ Tested with Minecraft Java Edition **26.4.1**, **Java 25**, **Fabric Loader 0.20
 1. Download the `dust-fabric-observer` ZIP from a successful [main workflow run](https://github.com/oz-coden/Dust/actions/workflows/ci.yml?query=branch%3Amain) while available, or build below.
 
    [main の CI](https://github.com/oz-coden/Dust/actions/workflows/ci.yml?query=branch%3Amain) で成功した実行の Artifacts から `dust-fabric-observer` を取得して展開する。保管期限後は下記の手順でビルドできる。
-2. With the server stopped, place `dust-0.1.0-alpha.14.jar` alongside Fabric API in the server's `mods/` directory. Remove any previous Dust JAR before starting the server. No client installation or Dust configuration is required.
+2. With the server stopped, place `dust-0.1.0-alpha.15.jar` alongside Fabric API in the server's `mods/` directory. Remove any previous Dust JAR before starting the server. No client installation or Dust configuration is required.
 
-   サーバーを停止し、Fabric API が入っているサーバーの `mods/` に `dust-0.1.0-alpha.14.jar` を追加し、旧版の Dust があれば外してから起動する。クライアントへの導入や Dust の設定は不要。
+   サーバーを停止し、Fabric API が入っているサーバーの `mods/` に `dust-0.1.0-alpha.15.jar` を追加し、旧版の Dust があれば外してから起動する。クライアントへの導入や Dust の設定は不要。
 3. Use the console (omit the slash) or a player with admin command permission. Run `/dust status`, then `/dust reset`. Explore a few chunks, then run `/dust stats` and `/dust chunks`. A paused server may have no new samples.
 
    コンソール（先頭の `/` は省略）か管理コマンド権限のあるプレイヤーで `/dust status`、`/dust reset` の順に実行する。少し探索してから `/dust stats` と `/dust chunks` を確認する。サーバーの一時停止中はサンプルが増えない場合がある。
@@ -59,6 +59,12 @@ Use `/dust ranges on` before loading a new area. Read the [counts and fallback r
 Use `/dust blend verify` near new structures. Read [eligibility and counters](blend.md) before using `on`. Use `off` to restore the original volume sampler.
 
 構造物を含む新しい地形で `/dust blend verify` を試す。`on` を使う前に[対象条件と計測値](blend.md)を確認する。`off` で元のサンプリングに戻る。
+
+## `/dust uniform` · Uniform sections / 単一値のセクション
+
+Use `/dust uniform verify` to check eligible block and biome sections, then inspect `/dust uniform`. [Uniform packing](uniform.md) skips temporary index arrays in `on` mode. The default is `off`.
+
+`/dust uniform verify` でブロックとバイオームの対象セクションを照合し、`/dust uniform` で結果を確認する。[単一値の変換](uniform.md)は `on` で一時配列を省く。初期状態は `off`。
 
 ## `/dust palettes` · Saving early chunks / 生成初期の保存
 

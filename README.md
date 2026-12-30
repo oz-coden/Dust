@@ -6,8 +6,9 @@ Dust is a server-side optimization project for small Minecraft: Java Edition ser
 
 **Fabric server preview.** Try the [server-only preview for Minecraft 26.4.1](docs/fabric.md) with Fabric API and Java 25. Operators can inspect tick timings with `/dust stats` and chunk activity with `/dust chunks`. Use `/dust timings start` for a short [stage profile](docs/timings.md). Use `/dust entities start` and `/dust entities stop` to [count navigation checks, AI steps and attribute reads](docs/mobs.md). Players need no Dust installation.
 
-Ten independent experiments start disabled.
+Eleven independent experiments start disabled.
 
+- [Uniform section packing](docs/uniform.md) avoids a temporary index array for a zero-bit section. Use `/dust uniform verify` to check the original output.
 - [Save pacing](docs/saves.md) can spread small bursts of eager chunk saves across passes. Use `/dust pacing observe` first. Use `/dust timings autosave` to profile the next automatic save independently.
 - [Walking path search](docs/mobs.md) classifies one or two cells without building a set. Use `/dust walk verify` to check each eligible column against Minecraft.
 - [Mob paths](docs/mobs.md) rebuild the chosen route in linear time. Use `/dust paths verify` to compare every node with Minecraft.
@@ -26,7 +27,7 @@ The scheduler still runs only in simulation. Performance on Raspberry Pi and com
 A steady tick rate means little if terrain never arrives. We measure tick delays alongside time to usable terrain, completed work, fairness and pending saves. Saving fewer bytes only counts if the same data survives a restart.
 
 - [Design and configuration](docs/design.md) covers the module boundaries, scheduling rules and operator controls.
-- [Fabric workload comparison](docs/comparison.md) runs ten isolated configurations, checks saved terrain and reports generation, queue and flush times.
+- [Fabric workload comparison](docs/comparison.md) runs eleven isolated configurations, checks saved terrain and reports generation, queue and flush times.
 - [Benchmark protocol](docs/benchmarks.md) defines comparisons, failure conditions and provisional targets.
 
 ## Run the simulation

@@ -31,7 +31,7 @@ with ZipFile(archive) as jar:
              "ChunkSelectionMixin", "ChunkLoadMixin", "BiomeUpscaleMixin", "SmearAccess", "NoiseMixin", "BlendMixin",
              "HolderTimingMixin", "SubmitTimingMixin", "RangeMixin", "PathMixin", "WalkMixin",
              "NavigationScanMixin", "MobAiMixin", "AttributeReadMixin", "AttributeValueMixin",
-             "PlayerSaveMixin", "ServerSaveMixin", "SavePacingMixin"}
+             "PlayerSaveMixin", "ServerSaveMixin", "SavePacingMixin", "StrategyAccess", "UniformMixin"}
     if (mixins["package"] != "com.oz_coden.dust.fabric.mixin"
             or set(mixins["server"]) != hooks):
         raise SystemExit("Unexpected server hooks")
@@ -39,7 +39,7 @@ with ZipFile(archive) as jar:
         jar.getinfo(f"com/oz_coden/dust/fabric/mixin/{hook}.class")
     for name in ("fabric/DustServer", "fabric/ChunkObserver", "fabric/ChunkProfile", "fabric/ChunkSelection",
                  "fabric/ChunkLoads", "fabric/BiomeUpscale", "fabric/TerrainNoise", "fabric/NoiseColumns", "fabric/SavePalettes",
-                 "fabric/SavePacing", "fabric/EntityProfile", "fabric/MobTrial", "fabric/MobPaths", "fabric/WalkColumns", "fabric/ChunkRanges",
+                 "fabric/SavePacing", "fabric/UniformPacking", "fabric/EntityProfile", "fabric/MobTrial", "fabric/MobPaths", "fabric/WalkColumns", "fabric/ChunkRanges",
                  "fabric/BlendTiles", "fabric/StructureBlend", "fabric/TickProbe", "monitor/TickPhases", "monitor/TickWindow", "monitor/ChunkTimings", "monitor/ChunkActivity", "core/TickBudget"):
         jar.getinfo(f"com/oz_coden/dust/{name}.class")
     policies = {f"com/oz_coden/dust/optimization/{name}.class"
@@ -52,7 +52,7 @@ with ZipFile(archive) as jar:
         if path in ("fabric.mod.json", config) or path in policies:
             continue
         if (not path.startswith("com/oz_coden/dust/") or not path.endswith(".class")
-                or any(test in path for test in ("ObserverTest", "SelectionTest", "SelectionChecks", "ChunkLoadTest", "BiomeTest", "NoiseTest", "PaletteTest", "BlendTest", "RangeTest", "SpawnTest", "SpawnBatch", "SpawnMixin", "MobPathTest", "WalkTest", "EntityTest", "SaveTest"))
+                or any(test in path for test in ("ObserverTest", "SelectionTest", "SelectionChecks", "ChunkLoadTest", "BiomeTest", "NoiseTest", "PaletteTest", "UniformTest", "BlendTest", "RangeTest", "SpawnTest", "SpawnBatch", "SpawnMixin", "MobPathTest", "WalkTest", "EntityTest", "SaveTest"))
                 or any(f"/{folder}/" in path for folder in ("benchmark", "comparison", "optimization", "testmixin"))):
             raise SystemExit(f"Unexpected archive entry: {path}")
 print(f"Verified {len(tests)} game tests and {archive}")

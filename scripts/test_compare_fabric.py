@@ -12,12 +12,14 @@ def sample(mode):
     if mode != "fabric":
         for name in compare.CONTROLS:
             on = mode in (name, "all")
-            checking = mode == "verify" and name in ("palettes", "blend", "paths", "walk")
+            checking = mode == "verify" and name in ("palettes", "uniform", "blend", "paths", "walk")
             state = "verify" if checking else "on" if on else "off"
             count = 10 if on else 0
             load = 2116 if on else 0
             stage = f"empty={load} inline={load} forwarded=0"
+            packed = 11391 if mode == "all" else 99711
             fields = {
+                "uniform": f"checked={packed if checking else 0} skipped={packed if on else 0} mismatches=0",
                 "walk": "columns=0 cells=0 fallback=0 mismatches=0",
                 "paths": "paths=0 nodes=0 fallback=0 mismatches=0",
                 "ranges": f"grid3={4 if on else 0} grid5=0 fallback=0",
@@ -33,7 +35,7 @@ def sample(mode):
                 **dict.fromkeys(compare.ENVIRONMENT, "test"), drainInterval=2 if mode == "profile" else 4,
                 chunks="generated=4 existing=0 unloaded=4 | region reads=4 empty=2116 writes=2116 recordBytes=12345",
                 originals=[1, 2, 3, 4], readbacks=4, generationNs=[1, 2, 3, 4], drainNs=10, throughFlushNs=21,
-                records=len(compare.EXPECTED), recordBytes=98765, batches=256, sendNs=5, counters=counters, gcMillis=0, cpuNs=30)
+                records=len(compare.EXPECTED), recordBytes=98765, batches=256, sendNs=5, counters=counters, gcMillis=0, gcPausesMs=[], allocatedBytes=900, serverAllocatedBytes=500, cpuNs=30)
 
 
 class ComparisonTests(unittest.TestCase):
@@ -67,6 +69,31 @@ class ComparisonTests(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 counters["noise"] = original.replace("mismatches=0" if bad.startswith("mismatches") else "plain=10", bad)
                 compare.check_round(self.rows)
+
+    def test_uniform_work_including_overlapping_shortcuts(self):
+        row = sample("verify")
+        compare.validate("verify", row)
+        for report in ("checked=1 skipped=0 mismatches=0", "checked=99711 skipped=0 mismatches=1",
+                       "checked=99711 skipped=1 mismatches=0"):
+            row["counters"]["uniform"] = "Dust | uniform verify | " + report
+            with self.assertRaises(ValueError):
+                compare.validate("verify", row)
+        self.rows[-1]["counters"]["uniform"] = "Dust | uniform on | checked=0 skipped=11390 mismatches=0"
+        with self.assertRaises(ValueError):
+            compare.check_round(self.rows)
+
+    def test_resource_counters(self):
+        lines = ["[9ms] GC(1) Pause Young 20M->10M(40M) 9.000ms",
+                 "[10ms] GC(2) Pause Remark 20M->10M(40M) 0.125ms",
+                 "[14ms] GC(2) Concurrent Mark Cycle 10.102ms",
+                 "[20ms] GC(3) Pause Young (Normal) 20M->10M(40M) 10.002ms",
+                 "[21ms] GC(4) Pause Cleanup 0.003ms"]
+        self.assertEqual(compare.gc_pauses(lines, 10, 20), [0.125, 10.002])
+        with self.assertRaises(ValueError):
+            compare.gc_pauses(["[3ms] GC(1) Pause unknown"], 0, 5)
+        for field, value in (("allocatedBytes", 499), ("serverAllocatedBytes", 0), ("gcPausesMs", [-1])):
+            with self.assertRaises(ValueError):
+                compare.validate("off", {**sample("off"), field: value})
 
     def test_palette_verification_and_work(self):
         row = sample("verify")
