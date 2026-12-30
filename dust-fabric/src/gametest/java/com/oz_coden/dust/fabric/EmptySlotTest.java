@@ -103,7 +103,7 @@ final class EmptySlotTest implements ContainerListener, ContainerSynchronizer {
     private static void measure(Inventory inventory) {
         if (!(ManagementFactory.getThreadMXBean() instanceof com.sun.management.ThreadMXBean bean)
                 || !bean.isThreadAllocatedMemoryEnabled() || !bean.isThreadCpuTimeEnabled()) return;
-        for (int filled : new int[]{0, 27, 54}) {
+        for (int filled : new int[]{0, 27, 54, 90}) {
             var menu = ChestMenu.sixRows(1, inventory);
             menu.setSynchronizer(new EmptySlotTest());
             for (int n = 0; n < filled; n++) menu.getSlot(n).set(new ItemStack(Items.STONE));

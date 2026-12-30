@@ -19,19 +19,20 @@ public final class BlockContacts {
         double y = to.y - from.y;
         double z = to.z - from.z;
         boolean still = x * x + y * y + z * z < Mth.square(1.0e-5F);
-        if (!eligible(box.minX, box.maxX, x, still) || !eligible(box.minY, box.maxY, y, still)
-                || !eligible(box.minZ, box.maxZ, z, still)) {
+        boolean adjacent = !eligible(box.minX, box.maxX, x, still) || !eligible(box.minY, box.maxY, y, still)
+                || !eligible(box.minZ, box.maxZ, z, still);
+        if (adjacent && (still || !oneStep(box, x, y, z))) {
             session.fallback();
             return BlockGetter.forEachBlockIntersectedBetween(from, to, box, visitor);
         }
 
         session.record(still ? 1 : 0);
         Vec3 movement = still ? null : to.subtract(from);
-        if (!session.verifying()) return scan(box, movement, visitor);
+        if (!session.verifying()) return scan(box, movement, adjacent, visitor);
 
         // Only Minecraft invokes the real visitor, including any early exit and side effects.
-        var expected = new ArrayList<BlockPos>();
-        scan(box, movement, (pos, step) -> expected.add(pos.immutable()));
+        var expected = new ArrayList<Visit>();
+        scan(box, movement, adjacent, (pos, step) -> expected.add(new Visit(pos.immutable(), step)));
         var check = new Check(expected, visitor);
         boolean result = BlockGetter.forEachBlockIntersectedBetween(from, to, box, check);
         if (check.different || (result && check.next != expected.size())) session.mismatch();
@@ -51,7 +52,30 @@ public final class BlockContacts {
         return Math.min(start, end) > cell + 1.0e-6 && Math.max(start, end) < cell + 1 - 1.0e-6;
     }
 
-    private static boolean scan(AABB box, Vec3 movement, BlockStepVisitor visitor) {
+    // A straight move of at most one block with the whole box strictly inside
+    // one cell at each end visits only the starting cell and its direct neighbour.
+    private static boolean oneStep(AABB box, double x, double y, double z) {
+        int axes = (x != 0 ? 1 : 0) + (y != 0 ? 1 : 0) + (z != 0 ? 1 : 0);
+        if (axes != 1) return false;
+        return interior(box.minX, box.maxX, x) && interior(box.minY, box.maxY, y)
+                && interior(box.minZ, box.maxZ, z);
+    }
+
+    private static boolean interior(double lo, double hi, double delta) {
+        if (!(lo >= -32_000_000 && hi <= 32_000_000 && hi >= lo && hi - lo <= .98 && Math.abs(delta) <= 1)) return false;
+        int end = Mth.floor(lo);
+        int start = Mth.floor(lo - delta);
+        // Leave room for the 1e-5 hit clamp on the opposite face and for rounding at world limits.
+        return lo > end + 1.0e-6 && hi < end + 1 - 1.0e-6
+                && lo - delta > start + 1.0e-6 && hi - delta < start + 1 - 1.0e-6;
+    }
+
+    private static boolean scan(AABB box, Vec3 movement, boolean adjacent, BlockStepVisitor visitor) {
+        if (adjacent) {
+            var pos = new BlockPos.MutableBlockPos();
+            return visitor.visit(pos.set(box.minX - movement.x, box.minY - movement.y, box.minZ - movement.z), 0)
+                    && visitor.visit(pos.set(box.minX, box.minY, box.minZ), 1);
+        }
         if (movement != null) {
             // No grid plane is crossed. The final pass would only see duplicates.
             var initial = box.move(-movement.x, -movement.y, -movement.z);
@@ -75,20 +99,23 @@ public final class BlockContacts {
         return true;
     }
 
+    private record Visit(BlockPos pos, int step) {}
+
     private static final class Check implements BlockStepVisitor {
-        private final ArrayList<BlockPos> expected;
+        private final ArrayList<Visit> expected;
         private final BlockStepVisitor visitor;
         private int next;
         private boolean different;
 
-        Check(ArrayList<BlockPos> expected, BlockStepVisitor visitor) {
+        Check(ArrayList<Visit> expected, BlockStepVisitor visitor) {
             this.expected = expected;
             this.visitor = visitor;
         }
 
         @Override
         public boolean visit(BlockPos pos, int step) {
-            if (step != 0 || next >= expected.size() || !expected.get(next).equals(pos)) different = true;
+            if (next >= expected.size() || expected.get(next).step() != step
+                    || !expected.get(next).pos().equals(pos)) different = true;
             next++;
             return visitor.visit(pos, step);
         }

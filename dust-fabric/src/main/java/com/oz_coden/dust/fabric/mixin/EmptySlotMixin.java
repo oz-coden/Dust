@@ -22,9 +22,12 @@ abstract class EmptySlotMixin {
                     + "Lcom/google/common/base/Supplier;"))
     private Supplier<ItemStack> dust$emptySlot(Supplier<ItemStack> copy, @Local ItemStack stack) {
         var session = FeatureTrial.SLOTS.active();
+        if (stack != ItemStack.EMPTY) {
+            if (session != null && session.verifying()) session.record(0);
+            return Suppliers.memoize(copy);
+        }
         if (session == null) return Suppliers.memoize(copy);
-        if (session.verifying()) session.record(stack == ItemStack.EMPTY ? 1 : 0);
-        if (stack != ItemStack.EMPTY) return Suppliers.memoize(copy);
+        if (session.verifying()) session.record(1);
         Class<?> type = copy.getClass();
         if (type != dust$copyType) {
             if (dust$copyType != null || !type.isHidden() || type.getNestHost() != AbstractContainerMenu.class) {

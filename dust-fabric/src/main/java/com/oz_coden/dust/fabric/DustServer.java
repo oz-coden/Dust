@@ -46,6 +46,8 @@ public final class DustServer implements DedicatedServerModInitializer {
                     FeatureTrial.GOALS::clear, FeatureTrial.GOALS::stop),
             new Feature("contacts", FeatureTrial.CONTACTS::command, FeatureTrial.CONTACTS::modeName,
                     FeatureTrial.CONTACTS::clear, FeatureTrial.CONTACTS::stop),
+            new Feature("collisions", FeatureTrial.COLLISIONS::command, FeatureTrial.COLLISIONS::modeName,
+                    FeatureTrial.COLLISIONS::clear, FeatureTrial.COLLISIONS::stop),
             new Feature("slots", FeatureTrial.SLOTS::command, FeatureTrial.SLOTS::modeName,
                     FeatureTrial.SLOTS::clear, FeatureTrial.SLOTS::stop),
             new Feature("walk", FeatureTrial.WALK::command, FeatureTrial.WALK::modeName,
