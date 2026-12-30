@@ -15,7 +15,7 @@ import xml.etree.ElementTree as ET
 
 BUILD = Path(__file__).resolve().parents[1] / "dust-fabric/build/comparison"
 DIMENSION = Path("world/dimensions/oz_coden_dust_test/terrain_a")
-SWITCHES = ("noise", "biomes", "loads", "selection", "palettes", "blend", "ranges")
+SWITCHES = ("noise", "biomes", "loads", "selection", "palettes", "uniform", "blend", "ranges")
 CONTROLS = (*SWITCHES, "paths", "walk")
 # This workload has no players or mob navigation. Exercise the mob switches in the server GameTest.
 MODES = ("fabric", "off", *SWITCHES, "all")
@@ -78,8 +78,25 @@ def check_regions(folder):
     return {"records": len(seen), "recordBytes": payload}
 
 
+def gc_pauses(lines, start, end):
+    """Count pauses whose completion was logged in the measured JVM uptime interval."""
+    require(0 <= start <= end, "Invalid measurement window")
+    result = []
+    for line in lines:
+        if " Pause " not in line:
+            continue
+        match = re.fullmatch(r"\[(\d+)ms\] GC\(\d+\) Pause .* (\d+(?:\.\d+)?)ms", line)
+        require(match, f"Unexpected GC log format: {line}")
+        if start <= int(match[1]) <= end:
+            result.append(float(match[2]))
+    return result
+
+
 def validate(mode, data):
     require(data["mode"] == mode and data["dust"] is (mode != "fabric"), f"Wrong setup for {mode}")
+    require(0 < data["serverAllocatedBytes"] <= data["allocatedBytes"], "Invalid allocation totals")
+    require(isinstance(data["gcPausesMs"], list) and all(isinstance(v, (float, int)) and 0 <= v < float("inf")
+            for v in data["gcPausesMs"]), "Invalid GC pause")
     require(data["drainInterval"] == (2 if mode == "profile" else len(ROUTE)), "Wrong drain schedule")
     require(data["records"] == len(EXPECTED) and data["recordBytes"] > 0, "Incomplete region files")
     require(tuple(data["terrain"]) == ROUTE and data["readbacks"] == len(ROUTE), "Incomplete route")
@@ -96,7 +113,7 @@ def validate(mode, data):
     counts = {}
     for name, report in data["counters"].items():
         active = mode in (name, "all")
-        checking = mode == "verify" and name in ("palettes", "blend", "paths", "walk")
+        checking = mode == "verify" and name in ("palettes", "uniform", "blend", "paths", "walk")
         state = "verify" if checking else "on" if active else "off"
         prefix = f"Dust | {name} {state} | "
         require(report.startswith(prefix), report)
@@ -127,6 +144,17 @@ def validate(mode, data):
                 require(volumes == skipped == 0, report)
             if active:
                 counts[name] = [volumes, skipped]
+            continue
+        if name == "uniform":
+            match = re.fullmatch(r"checked=(\d+) skipped=(\d+) mismatches=0", rest)
+            require(match, report)
+            checked, skipped = map(int, match.groups())
+            # Each initial neighbor has at least one eligible block and biome section.
+            minimum = 1920 * 2 if mode == "all" else 1920 * 24 * 2
+            require(checked >= minimum if checking else checked == 0, report)
+            require(skipped >= minimum if active else skipped == 0, report)
+            if active:
+                counts[name] = [skipped]
             continue
         if name == "palettes":
             match = re.fullmatch(r"checked=(\d+) reused=(\d+) mismatches=0", rest)
@@ -179,6 +207,11 @@ def check_round(rows):
         for field in INVARIANTS:
             require(row[field] == reference[field], f"{mode} differs from Fabric in {field}")
     for name in SWITCHES:
+        if name == "uniform":
+            # Reusing an encoded tag bypasses exactly one pack in this workload.
+            require(counts[name][name][0] == counts["all"][name][0] + counts["all"]["palettes"][0],
+                    "Inconsistent uniform and palette overlap")
+            continue
         require(counts[name][name] == counts["all"][name], f"Work count changed for {name}")
 
 
@@ -190,6 +223,7 @@ def launch(runtime, root, mode, timeout, *, structures=False, audit=False, reope
     if mode != "fabric":
         shutil.copy2(runtime / "dust.jar", mods)
     command = ["java", "-XX:ActiveProcessorCount=3", "-Xms512m", "-Xmx1536m",
+               "-Xlog:gc:file=gc.log:uptimemillis",
                "-Dfabric-api.gametest", f"-Dfabric-api.gametest.report-file={root / 'results.xml'}",
                f"-Ddust.compare={mode}", f"-Ddust.compare.structures={str(structures).lower()}",
                f"-Ddust.compare.audit={str(audit).lower()}", f"-Ddust.compare.reopen={str(reopen).lower()}",
@@ -205,6 +239,8 @@ def launch(runtime, root, mode, timeout, *, structures=False, audit=False, reope
         row = json.loads((root / ("reopened.json" if reopen else "workload.json")).read_text())
         require(row["structures"] is structures, "Wrong structure setting")
         if not reopen:
+            row["gcPausesMs"] = gc_pauses((root / "gc.log").read_text().splitlines(),
+                                            row["startUptimeMs"], row["endUptimeMs"])
             row.update(check_regions(root / DIMENSION / "region"))
             validate(mode, row)
     except Exception:
@@ -224,15 +260,17 @@ def summary(rounds):
     lines = ["## Fabric workload", "",
              f"Structure generation: {rounds[0][0]['structures']}.",
              "Every process completed four center readbacks, 2,645 region records including warm-up, and 256 measured batches.",
-             f"Median milliseconds across {len(rounds)} run(s) per mode. Each process generates four fresh centers.",
+             f"Median values across {len(rounds)} run(s) per mode. Times are in milliseconds. Each process generates four fresh centers.",
              "Through flush includes all four requests, marker edits, unloads and the final save. Send covers 256 queue calls separately.",
-             "", "| Mode | Generation | Drain + flush | Through flush | CPU | GC | Send |",
-             "| --- | ---: | ---: | ---: | ---: | ---: | ---: |"]
+             "", "| Mode | Generation | Drain + flush | Through flush | CPU | GC | Send | Allocated MiB | Longest GC pause |",
+             "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
     for mode in MODES:
         rows = [row for group in rounds for row in group if row["mode"] == mode]
         metrics = [statistics.median(sum(r["generationNs"]) for r in rows) / 1e6]
         for field in ("drainNs", "throughFlushNs", "cpuNs", "gcMillis", "sendNs"):
             metrics.append(statistics.median(r[field] for r in rows) / (1 if field == "gcMillis" else 1e6))
+        metrics.append(statistics.median(r["allocatedBytes"] for r in rows) / 1048576)
+        metrics.append(statistics.median(max(r["gcPausesMs"], default=0) for r in rows))
         lines.append("| " + mode + " | " + " | ".join(f"{v:.2f}" for v in metrics) + " |")
     lines.extend(["", "Correctness checks passed. No timing threshold. This test has no connected players.",
                   "The selection-only case exercises its switch after the terrain interval.",

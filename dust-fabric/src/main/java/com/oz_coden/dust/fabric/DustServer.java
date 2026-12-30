@@ -46,6 +46,7 @@ public final class DustServer implements DedicatedServerModInitializer {
                                             + " | blend=" + StructureBlend.modeName()
                                             + " | ranges=" + ChunkRanges.modeName()
                                             + " | paths=" + MobTrial.PATHS.modeName()
+                                            + " | uniform=" + UniformPacking.modeName()
                                             + " | pacing=" + SavePacing.modeName()
                                             + " | walk=" + MobTrial.WALK.modeName()), false);
                             return 1;
@@ -62,6 +63,7 @@ public final class DustServer implements DedicatedServerModInitializer {
                         .then(BiomeUpscale.command())
                         .then(TerrainNoise.command())
                         .then(SavePalettes.command())
+                        .then(UniformPacking.command())
                         .then(StructureBlend.command())
                         .then(ChunkRanges.command())
                         .then(MobTrial.PATHS.command())
@@ -84,6 +86,7 @@ public final class DustServer implements DedicatedServerModInitializer {
         BiomeUpscale.stop();
         TerrainNoise.stop();
         SavePalettes.stop();
+        UniformPacking.stop();
         StructureBlend.stop();
         ChunkRanges.stop();
         MobTrial.PATHS.stop();
@@ -100,6 +103,7 @@ public final class DustServer implements DedicatedServerModInitializer {
         BiomeUpscale.clear();
         TerrainNoise.clear();
         SavePalettes.clear();
+        UniformPacking.clear();
         StructureBlend.clear();
         ChunkRanges.clear();
         MobTrial.PATHS.clear();
