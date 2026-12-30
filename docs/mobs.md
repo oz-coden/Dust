@@ -1,10 +1,10 @@
-# Mob paths / Mob の経路探索と復元
+# Mob goals and paths / Mob の行動選択と経路探索
 
 [Fabric setup / 導入](fabric.md) · [Benchmark protocol / 性能検証手順](benchmarks.md)
 
-The `walk` and `paths` experiments start **off** and operate independently. Both target Minecraft 26.4.1 and preserve AI frequency, search limits and save policy.
+The `goals`, `walk` and `paths` experiments start **off** and operate independently. They target Minecraft 26.4.1 and preserve AI frequency, search limits and save policy.
 
-`walk` と `paths` は個別に切り替えられ、起動時はどちらも**無効**。Minecraft 26.4.1 を対象とし、AI の実行頻度、経路の探索上限、保存方針は変えない。
+`goals`、`walk`、`paths` は個別に切り替えられ、起動時はすべて**無効**。Minecraft 26.4.1 を対象とし、AI の実行頻度、経路の探索上限、保存方針は変えない。
 
 ## Entity activity / エンティティ処理
 
@@ -29,12 +29,27 @@ A repeated lookup can cross an attribute mutation. Reusing a previous number wou
 
 | Command | Count / 集計 |
 | --- | --- |
+| `/dust goals` | Nonempty cleanup passes and occupied flags inspected. / 空でない表の処理回数と確認した使用中のフラグ数。 |
 | `/dust walk` | Classified columns and cells on cache misses. / キャッシュにない位置で判定した列数とマス数。 |
 | `/dust paths` | Reconstructed paths and total nodes. / 復元した経路の本数とノードの合計数。 |
 
 Append `verify` to compare each eligible result while using Minecraft's answer. A mismatch stops that experiment and increments `mismatches`. Check for nonzero work, `mismatches=0` and the expected mode. Use `on` for a separate performance trial or `off` to stop. Each mode selection starts fresh counters. `fallback` counts calls delegated while enabled. `/dust reset` clears measurements and keeps the effective modes.
 
 末尾に `verify` を付けると、対象ごとに照合し、Minecraft の結果を使う。不一致を検出した機能は停止し、`mismatches` に記録する。処理件数が増え、`mismatches=0` で、照合モードが継続していることを確認する。性能測定は別に `on` で行い、停止は `off`。モード指定ごとに集計が始まる。`fallback` は有効中に元の処理に任せた回数。`/dust reset` は現在の動作モードを保ち、計測値を消去する。
+
+## Goal selection / 行動選択
+
+After stopping goals and before starting new ones, Minecraft releases control flags held by stopped goals. Dust scans MOVE, LOOK, JUMP and TARGET in enum order, tests each occupied flag with the selector's predicate and records removals in a bit mask. It reuses one view per eligible selector. It never reuses a decision or changes priorities, callback order or tick frequency.
+
+Minecraft は行動の終了後、次の行動を開始する前に、終了した行動が使っていたフラグを解放する。Dust は MOVE、LOOK、JUMP、TARGET を列挙順に調べ、使用中の各フラグを元の判定式に渡して解放対象をビットで記録する。行動選択器ごとに表へのアクセス用オブジェクトを 1 個使い回す。判定結果は持ち越さず、優先度、呼び出し順、実行頻度を維持する。
+
+Empty maps bypass the experiment. Unexpected map implementations, custom wrapped goals and unrecognized predicates fall back to the original removal operation. In `verify`, Dust applies its mask to a copy, runs Minecraft on the real map and compares both the change indicator and the identity of each remaining owner. Verification repeats the running-state check. Leave this off with mods that add side effects to that check.
+
+空の表は集計対象外。表の実装が異なる場合、独自の WrappedGoal や認識できない判定式を使う場合は元の処理に戻す。`verify` では表のコピーに解放処理を適用し、実際の表には Minecraft の処理を使う。変更の有無と残った各行動の参照先を照合する。実行中かどうかの判定は照合時に複数回行うため、ここに副作用を追加する Mod と併用する場合は無効のままにする。
+
+GameTest covers all 81 absent, running and stopped flag combinations, a 32-step priority and control trace, and 32 pig selectors with a scripted goal. Allocation and CPU samples cover 0–4 goals including one that repeatedly stops and restarts. JVM compilation can change both metrics. Compare separate processes and measure server ticks before drawing gameplay conclusions.
+
+GameTest では 4 フラグがそれぞれ未使用・実行中・終了済みになる全 81 通り、優先度や制御条件が変わる 32 ステップ、試験用の行動を加えたブタ 32 体の行動選択器を検査する。行動数 0〜4 の計測には停止と再開を繰り返すケースも含む。JVM のコンパイル状況で確保量と CPU 時間が変わるため、別プロセスでの比較とサーバー全体の Tick 計測を併用する。
 
 ## Walking path search / 歩行経路の探索
 

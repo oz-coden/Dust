@@ -2,7 +2,7 @@
   "required": true,
   "package": "com.oz_coden.dust.fabric.testmixin",
   "compatibilityLevel": "JAVA_25",
-  "server": ["TerrainMixin", "BiomeCaptureMixin", "NoiseCaptureMixin", "PathAccess", "SpawnMixin", "NavigationAccess", "EagerAccess", "AutosaveAccess"],
+  "server": ["TerrainMixin", "BiomeCaptureMixin", "NoiseCaptureMixin", "PathAccess", "SpawnMixin", "NavigationAccess", "EagerAccess", "LockedFlagsAccess", "AutosaveAccess"],
   "injectors": {
     "defaultRequire": 1
   }

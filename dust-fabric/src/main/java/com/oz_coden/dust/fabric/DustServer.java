@@ -48,6 +48,7 @@ public final class DustServer implements DedicatedServerModInitializer {
                                             + " | paths=" + MobTrial.PATHS.modeName()
                                             + " | uniform=" + UniformPacking.modeName()
                                             + " | pacing=" + SavePacing.modeName()
+                                            + " | goals=" + MobTrial.GOALS.modeName()
                                             + " | walk=" + MobTrial.WALK.modeName()), false);
                             return 1;
                         }))
@@ -68,6 +69,7 @@ public final class DustServer implements DedicatedServerModInitializer {
                         .then(ChunkRanges.command())
                         .then(MobTrial.PATHS.command())
                         .then(MobTrial.WALK.command())
+                        .then(MobTrial.GOALS.command())
                         .then(SavePacing.command())
                         .then(Commands.literal("chunks").executes(ctx -> {
                             ctx.getSource().sendSuccess(() -> Component.literal(ChunkObserver.report()), false);
@@ -91,6 +93,7 @@ public final class DustServer implements DedicatedServerModInitializer {
         ChunkRanges.stop();
         MobTrial.PATHS.stop();
         MobTrial.WALK.stop();
+        MobTrial.GOALS.stop();
         SavePacing.stop();
         reset();
     }
@@ -108,6 +111,7 @@ public final class DustServer implements DedicatedServerModInitializer {
         ChunkRanges.clear();
         MobTrial.PATHS.clear();
         MobTrial.WALK.clear();
+        MobTrial.GOALS.clear();
         SavePacing.clear();
         ChunkProfile.clear();
         EntityProfile.clear();

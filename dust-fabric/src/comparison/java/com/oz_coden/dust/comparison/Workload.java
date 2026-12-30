@@ -26,7 +26,7 @@ import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 
 /** Loaded in a separate GameTestServer for each case, including the no-Dust control. */
 public final class Workload {
-    private static final List<String> SWITCHES = List.of("noise", "biomes", "loads", "selection", "palettes", "uniform", "blend", "ranges", "paths", "walk");
+    private static final List<String> SWITCHES = List.of("noise", "biomes", "loads", "selection", "palettes", "uniform", "blend", "ranges", "paths", "walk", "goals");
 
     private static final class Sink implements CommandSource {
         String reply = "";
@@ -102,7 +102,8 @@ public final class Workload {
             for (String name : SWITCHES) {
                 boolean on = mode.equals(name) || mode.equals("all");
                 boolean verify = mode.equals("verify") && (name.equals("palettes") || name.equals("uniform")
-                        || name.equals("blend") || name.equals("paths") || name.equals("walk"));
+                        || name.equals("blend") || name.equals("paths") || name.equals("walk")
+                        || name.equals("goals"));
                 String state = verify ? "verify" : on ? "on" : "off";
                 if (!run(test, name + " " + state).startsWith("Dust | " + name + " " + state + " |")) {
                     throw new AssertionError("Cannot configure " + name);
