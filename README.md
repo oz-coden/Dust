@@ -6,8 +6,9 @@ Dust is a server-side optimization project for small Minecraft: Java Edition ser
 
 **Fabric server preview.** Try the [server-only preview for Minecraft 26.4.1](docs/fabric.md) with Fabric API and Java 25. Operators can inspect tick timings with `/dust stats` and chunk activity with `/dust chunks`. Use `/dust timings start` for a short [stage profile](docs/timings.md). Use `/dust entities start` and `/dust entities stop` to [count navigation checks, AI steps and attribute reads](docs/mobs.md). Players need no Dust installation.
 
-Nine independent experiments start disabled.
+Ten independent experiments start disabled.
 
+- [Save pacing](docs/saves.md) can spread small bursts of eager chunk saves across passes. Use `/dust pacing observe` first. Use `/dust timings autosave` to profile the next automatic save independently.
 - [Walking path search](docs/mobs.md) classifies one or two cells without building a set. Use `/dust walk verify` to check each eligible column against Minecraft.
 - [Mob paths](docs/mobs.md) rebuild the chosen route in linear time. Use `/dust paths verify` to compare every node with Minecraft.
 - [Chunk ranges](docs/ranges.md) collect results from 3×3 and 5×5 neighborhoods in request order. Use `/dust ranges` to check coverage.

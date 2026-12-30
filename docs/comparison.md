@@ -54,6 +54,10 @@ The combined run also enables [walking path search and route reconstruction](mob
 
 ## Save audit / 保存内容の検査
 
+Only the combined save audit enables [eager-save pacing](saves.md). The timed terrain comparison leaves it off. The server GameTest exercises a controlled burst separately.
+
+[先行保存の分散](saves.md)は保存検査の全機能オン構成で有効にする。地形の時間比較では無効のままにし、保存が集中する状況は別途サーバー GameTest で検査する。
+
 `check_saves.py` runs a separate control without structures. With structures enabled it tests Fabric alone, Dust verifying both [structure blending](blend.md) and palette encodings, palette reuse alone and all switches on. It checks coordinates and groups early records by exact NBT equality after dropping only `xPos` and `zPos` on copies. It compares every saved section and the counts of generation stages, structure starts and structure reference keys across writers. Counts refer to the four measured neighborhoods and exclude warm-up.
 
 `check_saves.py` は構造物なしの対照試験に加え、構造物ありで Fabric 単体・[接合](blend.md)とパレットの照合・パレット再利用のみ・全機能オンを試す。座標を確認してから、生成初期のレコードの複製から `xPos` と `zPos` だけを外し、NBT の一致で分類する。全セクションの内容、生成段階別の件数、構造物の開始数・参照キー数を構成間で比較する。集計は計測 4 地点の周辺が対象で予熱地点を含まない。

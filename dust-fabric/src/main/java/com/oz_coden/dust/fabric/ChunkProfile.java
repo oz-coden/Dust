@@ -22,7 +22,25 @@ public final class ChunkProfile {
 
     static final TickProbe TICKS = new TickProbe();
 
+    private static boolean armed;
+
     private ChunkProfile() {}
+
+    static void clear() {
+        armed = false;
+        TIMINGS.clear();
+        TICKS.clear();
+    }
+
+    public static boolean beginAutosave() {
+        if (!armed) return false;
+        armed = false;
+        return TIMINGS.start();
+    }
+
+    public static void endAutosave() {
+        TIMINGS.stop();
+    }
 
     public static TickPhases serverPhases() {
         return TIMINGS.isActive() ? TICKS.current() : null;
@@ -73,7 +91,17 @@ public final class ChunkProfile {
     static LiteralArgumentBuilder<CommandSourceStack> command() {
         return Commands.literal("timings")
                 .executes(ctx -> show(ctx.getSource()))
+                .then(Commands.literal("autosave").executes(ctx -> {
+                    if (TIMINGS.isActive()) {
+                        ctx.getSource().sendSuccess(() -> Component.literal("Dust | timings already active"), false);
+                        return 1;
+                    }
+                    clear();
+                    armed = true;
+                    return show(ctx.getSource());
+                }))
                 .then(Commands.literal("start").executes(ctx -> {
+                    armed = false;
                     boolean started = TIMINGS.start();
                     if (started) TICKS.start();
                     String message = started ? "started for up to " + ChunkTimings.MAX_TICKS + " ticks"
@@ -82,12 +110,17 @@ public final class ChunkProfile {
                     return 1;
                 }))
                 .then(Commands.literal("stop").executes(ctx -> {
+                    armed = false;
                     TIMINGS.stop();
                     return show(ctx.getSource());
                 }));
     }
 
     private static int show(CommandSourceStack source) {
+        if (armed) {
+            source.sendSuccess(() -> Component.literal("Dust | timings waiting for next autosave"), false);
+            return 1;
+        }
         var s = TIMINGS.snapshot();
         var message = new StringBuilder("Dust | timings ").append(s.active() ? "active" : "stopped")
                 .append(" | ticks=").append(s.ticks()).append(" pending=").append(s.pending())

@@ -95,6 +95,10 @@ public final class Workload {
             return;
         }
         if (dust) {
+            if (Boolean.getBoolean("dust.compare.audit") && mode.equals("all")
+                    && !run(test, "pacing on").startsWith("Dust | pacing on |")) {
+                throw new AssertionError("Cannot configure save pacing");
+            }
             for (String name : SWITCHES) {
                 boolean on = mode.equals(name) || mode.equals("all");
                 boolean verify = mode.equals("verify") && (name.equals("palettes") || name.equals("blend")
