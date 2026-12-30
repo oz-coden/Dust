@@ -32,7 +32,7 @@ abstract class HopperMixin {
                     + "Lnet/minecraft/world/level/block/state/BlockState;"
                     + "Lnet/minecraft/world/level/block/entity/HopperBlockEntity;Ljava/util/function/BooleanSupplier;)Z"))
     private static void dust$idle(Level level, BlockPos pos, BlockState state, HopperBlockEntity hopper, CallbackInfo ci) {
-        ServerOptions options = ServerOptions.get();
+        var options = ServerOptions.get();
         int idle = options.idle();
         if (hopper.getClass() != HopperBlockEntity.class) return;
         var self = (HopperMixin) (Object) hopper;

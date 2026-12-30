@@ -16,7 +16,7 @@ public final class BarrelTransfer {
     private BarrelTransfer() {}
 
     public static int limit(Level level, HopperBlockEntity hopper, Container destination, Direction face) {
-        ServerOptions options = ServerOptions.get();
+        var options = ServerOptions.get();
         if (destination.getClass() == BarrelBlockEntity.class) return options.amount();
         if (options.chestAmount() == 1) return 1;
         var pos = hopper.getBlockPos().relative(face.getOpposite());

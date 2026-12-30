@@ -6,7 +6,7 @@ val compilerVersion = if (subprojects.any { it.name in adapters }) 25 else 21
 subprojects {
     apply(plugin = "java-library")
     group = "com.oz_coden.dust"
-    version = "0.1.0-alpha.25"
+    version = "0.1.0-alpha.26"
     extensions.configure<JavaPluginExtension> {
         toolchain.languageVersion.set(JavaLanguageVersion.of(compilerVersion))
     }
@@ -26,6 +26,9 @@ project(":dust-optimization") {
 }
 
 project(":dust-benchmark") {
+    for (module in listOf(":dust-server", ":dust-client", ":dust-network")) {
+        dependencies { add("implementation", project(module)) }
+    }
     dependencies { add("implementation", project(":dust-optimization")) }
     dependencies { add("implementation", project(":dust-monitor")) }
     val sources = extensions.getByType<SourceSetContainer>()

@@ -3,7 +3,13 @@ plugins {
 }
 
 loom {
-    serverOnlyMinecraftJar()
+    splitEnvironmentSourceSets()
+    mods {
+        create("oz_coden_dust") {
+            sourceSet(sourceSets["main"])
+            sourceSet(sourceSets["client"])
+        }
+    }
 }
 
 dependencies {
@@ -11,6 +17,9 @@ dependencies {
     implementation("net.fabricmc:fabric-loader:0.20.1")
     implementation("net.fabricmc.fabric-api:fabric-api:0.170.1+26.4.1")
     implementation(project(":dust-monitor"))
+    implementation(project(":dust-server"))
+    implementation(project(":dust-network"))
+    "clientImplementation"(project(":dust-client"))
     implementation(project(":dust-optimization"))
 }
 
@@ -30,7 +39,7 @@ tasks.jar {
         include("com/oz_coden/dust/optimization/BiomeCell.class")
         include("com/oz_coden/dust/optimization/RangeResults.class")
     }
-    for (module in listOf(":dust-core", ":dust-monitor")) {
+    for (module in listOf(":dust-core", ":dust-monitor", ":dust-server", ":dust-network", ":dust-client")) {
         from(project(module).extensions.getByType<SourceSetContainer>()["main"].output)
     }
 }

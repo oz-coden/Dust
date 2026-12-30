@@ -1,5 +1,10 @@
 package com.oz_coden.dust.benchmark;
 
+import com.oz_coden.dust.client.BatchPlan;
+import com.oz_coden.dust.client.FrameSamples;
+import com.oz_coden.dust.network.ReuseWindow;
+import com.oz_coden.dust.server.ServerPolicy;
+import java.util.List;
 import com.oz_coden.dust.core.TickBudget;
 import com.oz_coden.dust.core.Work;
 import com.oz_coden.dust.optimization.FairQueue;
@@ -81,7 +86,47 @@ public final class Checks {
         q.complete(1);
     }
 
+    private static void sides() {
+        var policy = ServerPolicy.parse(List.of("preset=performance", "feature.goals=false", "priority=cpu"));
+        check(policy.enabled().contains("walk") && !policy.enabled().contains("goals")
+                && policy.mixedLimit() == 8, "server overrides");
+        check(ServerPolicy.parse(List.of()).enabled().isEmpty(), "vanilla defaults");
+        for (var invalid : List.of(List.of("feature.unknown=true"), List.of("hopper.amount=0"),
+                List.of("priority=cpu", "priority=memory"))) {
+            try {
+                ServerPolicy.parse(invalid);
+                throw new AssertionError("invalid policy accepted");
+            } catch (IllegalArgumentException expected) {
+                check(policy.mixedLimit() == 8, "immutable policy");
+            }
+        }
+        var window = new ReuseWindow();
+        check(window.tryReuse() && window.keepAfterMiss(), "retain first encoding");
+        window.hit();
+        check(window.keepAfterMiss() && !window.keepAfterMiss(), "hit breaks miss streak");
+        for (int i = 0; i < 8; i++) check(!window.tryReuse(), "busy stream");
+        check(window.tryReuse() && window.keepAfterMiss(), "recovery");
+
+        var plan = BatchPlan.scenes(false);
+        check(plan.size() == 34 && BatchPlan.scenes(true).size() == 36, "optional map");
+        for (int i = 0; i < plan.size() / 2; i++) {
+            var a = plan.get(i);
+            var b = plan.get(plan.size() - 1 - i);
+            check(a.pass() == 1 && b.pass() == 2 && a.kind() == b.kind()
+                    && a.distance() == b.distance() && a.reduced() == b.reduced(), "balanced order");
+        }
+        check(!BatchPlan.reduce(false, false, 300) && !BatchPlan.reduce(true, true, 300)
+                && !BatchPlan.reduce(true, false, 256) && BatchPlan.reduce(true, false, 257), "detail guard");
+        var samples = new FrameSamples();
+        for (int i = 100; i > 0; i--) samples.record(i, i * 2);
+        check(samples.percentile(false, 95) == 95 && samples.percentile(true, 50) == 100, "frame ranks");
+        samples.clear();
+        samples.record(3, 1);
+        check(samples.size() == 1 && samples.percentile(false, 99) == 3, "scene reset");
+    }
+
     public static void main(String[] args) {
+        sides();
         budget();
         AdaptiveChecks.run();
         EagerSaveChecks.run();

@@ -1,5 +1,6 @@
 package com.oz_coden.dust.fabric;
 
+import com.oz_coden.dust.server.ServerPolicy;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.oz_coden.dust.monitor.ServerMonitor;
 import java.util.List;
@@ -67,6 +68,11 @@ public final class DustServer implements DedicatedServerModInitializer {
 
     @Override
     public void onInitializeServer() {
+        var names = featureNames();
+        if (names.size() != ServerPolicy.FEATURES.size() || !names.containsAll(ServerPolicy.FEATURES)) {
+            throw new IllegalStateException("Feature handlers do not match the server policy");
+        }
+        PeerChannel.advertiseServer();
         ChunkObserver.register();
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {
             resetServer();
@@ -128,7 +134,7 @@ public final class DustServer implements DedicatedServerModInitializer {
         return FEATURES.stream().map(Feature::name).toList();
     }
 
-    static void configure(ServerOptions options) {
+    static void configure(ServerPolicy options) {
         for (var feature : FEATURES) {
             if (options.enabled().contains(feature.name)) feature.enable.run();
             else feature.stop.run();

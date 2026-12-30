@@ -18,7 +18,7 @@ public final class EntityCadence {
     }
 
     public static boolean pauseDecoration(ServerLevel level, Entity entity) {
-        ServerOptions options = ServerOptions.get();
+        var options = ServerOptions.get();
         if (options.frames() == 1 && options.paintings() == 1 && options.stands() == 1) return false;
         int period;
         if (entity.getClass() == ItemFrame.class) period = options.frames();

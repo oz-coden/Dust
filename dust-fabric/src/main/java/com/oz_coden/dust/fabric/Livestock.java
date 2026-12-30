@@ -14,7 +14,7 @@ public final class Livestock {
     private Livestock() {}
 
     public static boolean pause(Mob mob) {
-        ServerOptions options = ServerOptions.get();
+        var options = ServerOptions.get();
         if (mob.isPassenger()) {
             return options.passenger() > 1 && !due(mob, options.passenger())
                     && mob.getVehicle() instanceof Boat && eligible(mob);
