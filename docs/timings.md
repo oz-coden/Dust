@@ -2,6 +2,31 @@
 
 [Server setup / 導入](fabric.md) · [Benchmark protocol / 性能検証](benchmarks.md)
 
+## Inspect individual ticks / Tick ごとの内訳
+
+On a dedicated Fabric server, run `/dust trace start`, reproduce a delay, then run `/dust trace stop`. The report shows the longest completed tick. `/dust trace` shows the current or frozen report and `/dust trace 12` selects the twelfth valid sample. The trace works independently of `/dust timings` and the optimization switches. Only the console and operators with admin command permission can use it.
+
+Fabric 専用サーバーで `/dust trace start` を実行し、遅延を再現してから `/dust trace stop` で最長 Tick の内訳を確認する。`/dust trace` で計測中または停止後の結果を表示し、`/dust trace 12` で有効なサンプルの12番目を選択できる。`/dust timings` や最適化スイッチとは独立している。コンソールと管理コマンド権限のあるプレイヤーだけが使用できる。
+
+| Field / 項目 | Measurement / 計測対象 |
+| --- | --- |
+| `#`, `serverTick` | One-based sample number and the server counter at the Fabric start callback / 1から始まるサンプル番号と開始イベント時のサーバーカウンター |
+| `ms`, `cpuMs` | Elapsed time and server-thread CPU time in milliseconds. Missing CPU time is `n/a`. / 経過時間とサーバースレッドの CPU 時間。単位は ms、取得不能時は `n/a` |
+| `level`, `entities` | World tick remainder and entity list iteration / ワールド更新の残りとエンティティリスト走査 |
+| `chunks`, `distance` | Chunk cache tick remainder and distance manager updates / チャンク管理の残りと距離管理の更新 |
+| `simulation`, `broadcast`, `tracking` | Chunk simulation including spawning, changed chunk broadcasts and entity tracking updates / スポーンを含むチャンク更新、変更通知、エンティティ追跡の更新 |
+| `unload`, `eager_save`, `autosave` | Unload processing, eager save passes and server autosave / アンロード処理、先行保存、自動保存 |
+| `connection`, `send`, `other` | Connection tick, chunk sender passes and all remaining tick time / 接続処理、チャンク送信処理、その他の時間 |
+| `saveQueue`, `sendQueue` | Largest queue observed at entry to one eager save pass or one player's send pass. Zero means empty, −1 means no pass. / 先行保存とプレイヤー別送信の各処理開始時に観測した待ち件数の最大値。空なら0、呼び出しなしは−1 |
+
+Stage times charge only the innermost measured method on the server thread. They sum to the tick duration before rounding and include waits within the methods. Background CPU time, client latency and work between ticks are outside this breakdown. Queue sizes do not measure completed writes or deliveries. Compare like workloads with tracing enabled on both sides.
+
+各処理の経過時間はサーバースレッドで計測中の最も内側の処理にだけ加算する。処理中の待機を含み、丸め前の合計は Tick の経過時間に一致する。別スレッドの CPU 時間、クライアントの遅延、Tick 間の処理は対象外。待ち件数から保存・送信の完了数は分からない。比較時は両条件で計測を有効にし、同じ負荷をかける。
+
+A capture stops after 1,200 ticks including discarded samples (`dropped`, e.g. unbalanced hooks). Partial ticks at start and stop are excluded. Starting again while active keeps the capture. Starting after a stop replaces it. Reset or shutdown clears the in-memory trace. Dust records no player identities or coordinates.
+
+開始・停止時に途中の Tick は除外する。開始と終了が対応しないなどで破棄したサンプル（`dropped`）も含め1,200 Tick で自動停止する。計測中の再開始は結果を維持し、停止後の再開始は前回の結果を消去する。リセットとサーバー終了で記録を消去する。メモリ内にのみ保持し、プレイヤーの識別情報や座標は記録しない。
+
 ## Capture one activity / 操作を一つずつ測る
 
 On a test world, let startup work settle. Run `/dust timings start`, explore new terrain, and run `/dust timings stop`. Repeat on a previously saved route after its chunks have unloaded. Keep the server, route, view distance and player count fixed. Record the elapsed time to usable terrain separately.

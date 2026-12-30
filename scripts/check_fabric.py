@@ -31,7 +31,9 @@ with ZipFile(archive) as jar:
              "ChunkSelectionMixin", "ChunkLoadMixin", "BiomeUpscaleMixin", "SmearAccess", "NoiseMixin", "BlendMixin",
              "HolderTimingMixin", "SubmitTimingMixin", "RangeMixin", "PathMixin", "WalkMixin",
              "NavigationScanMixin", "MobAiMixin", "AttributeReadMixin", "AttributeValueMixin",
-             "PlayerSaveMixin", "ServerSaveMixin", "SavePacingMixin", "StrategyAccess", "UniformMixin", "GoalLocksMixin"}
+             "PlayerSaveMixin", "ServerSaveMixin", "SavePacingMixin", "StrategyAccess", "UniformMixin", "GoalLocksMixin",
+             "ServerLevelTraceMixin", "EntityTickListTraceMixin", "ServerChunkCacheTraceMixin",
+             "ChunkMapTraceMixin", "PlayerChunkSenderTraceMixin", "MinecraftServerTraceMixin"}
     if (mixins["package"] != "com.oz_coden.dust.fabric.mixin"
             or set(mixins["server"]) != hooks):
         raise SystemExit("Unexpected server hooks")
@@ -40,7 +42,7 @@ with ZipFile(archive) as jar:
     for name in ("fabric/DustServer", "fabric/ChunkObserver", "fabric/ChunkProfile", "fabric/ChunkSelection",
                  "fabric/ChunkLoads", "fabric/BiomeUpscale", "fabric/TerrainNoise", "fabric/NoiseColumns", "fabric/SavePalettes",
                  "fabric/SavePacing", "fabric/UniformPacking", "fabric/GoalLocks", "fabric/EntityProfile", "fabric/MobTrial", "fabric/MobPaths", "fabric/WalkColumns", "fabric/ChunkRanges",
-                 "fabric/BlendTiles", "fabric/StructureBlend", "fabric/TickProbe", "monitor/TickPhases", "monitor/TickWindow", "monitor/ChunkTimings", "monitor/ChunkActivity", "monitor/ServerMonitor", "core/EagerSavePolicy", "core/EagerSaveBudget", "core/TickBudget"):
+                 "fabric/BlendTiles", "fabric/StructureBlend", "fabric/TickProbe", "monitor/TickPhases", "monitor/TickTrace", "fabric/TraceProfile", "monitor/TickWindow", "monitor/ChunkTimings", "monitor/ChunkActivity", "monitor/ServerMonitor", "core/EagerSavePolicy", "core/EagerSaveBudget", "core/TickBudget"):
         jar.getinfo(f"com/oz_coden/dust/{name}.class")
     policies = {f"com/oz_coden/dust/optimization/{name}.class"
                 for name in ("CandidateFilter", "EmptyChunkDispatch", "BiomeCell", "RangeResults")}

@@ -4,7 +4,7 @@
 
 Dust は少人数で遊ぶ Minecraft Java 版サーバー向けの軽量化プロジェクトです。最初の検証環境は Raspberry Pi 4（8 GiB）です。5 人のうち 1 人が未生成の地形を探索しても、拠点にいる 4 人が快適に遊び続けられることを目指します。
 
-**Fabric 上で Tick とチャンク処理を計測できます。** [サーバー専用の試作版](docs/fabric.md) は Minecraft 26.4.1、Fabric API、Java 25 で動作します。管理者は `/dust stats` で Tick 処理時間、`/dust chunks` でチャンクの生成・読み込み・保存の状況を確認できます。処理別の所要時間は [詳細計測](docs/timings.md) を `/dust timings start` で開始すると確認できます。`/dust entities start` から `/dust entities stop` までの [Mob の経路判定、AI 処理、属性参照](docs/mobs.md)も集計できます。プレイヤー側の導入は不要です。
+**Fabric 上で Tick とチャンク処理を計測できます。** [サーバー専用の試作版](docs/fabric.md) は Minecraft 26.4.1、Fabric API、Java 25 で動作します。管理者は `/dust stats` で Tick 処理時間、`/dust chunks` でチャンクの生成・読み込み・保存の状況を確認できます。処理別の所要時間は [詳細計測](docs/timings.md) を `/dust timings start` で開始すると確認できます。`/dust trace start` から `/dust trace stop` までの各 Tick の内訳と待ち件数も確認できます。`/dust entities start` から `/dust entities stop` までの [Mob の経路判定、AI 処理、属性参照](docs/mobs.md)も集計できます。プレイヤー側の導入は不要です。
 
 **[Paper・Forge 試作版](docs/platforms.md)** でも共通の Tick・チャンク集計を使えます。観測用の管理コマンド4種に対応しています。
 
