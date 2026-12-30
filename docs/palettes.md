@@ -13,9 +13,9 @@
 | `/dust palettes on` | Copy matching templates within each eligible save. / 条件を満たす保存処理の中でテンプレートを複製。 |
 | `/dust palettes off` | Use Minecraft's encoder for all new writes. / 新たに開始する保存で常に元の変換を使用。 |
 
-Use a disposable world. Explore fresh terrain and leave the area to let neighbors unload. Look for a positive `checked` count and zero `mismatches` in verification mode. A mismatch stops matching for that session. Resetting statistics or choosing a mode opens a new session. An in-flight encoding retains its original session.
+Use a disposable world. Explore fresh terrain and leave the area to let neighbors unload. Look for a positive `checked` count and zero `mismatches` in verification mode. A mismatch switches the feature off. Reset clears the counters and leaves it off until an explicit mode selection. An in-flight encoding retains its original session.
 
-試験用ワールドで新しい地形を探索し、その場を離れて周辺のアンロードを待つ。照合モードで `checked` が増え、`mismatches` が 0 であることを確認する。不一致が出るとそのセッションでは照合を停止する。統計のリセットまたはモード選択で新たなセッションが始まる。処理中の保存は開始時のセッションを維持する。
+試験用ワールドで新しい地形を探索し、その場を離れて周辺のアンロードを待つ。照合モードで `checked` が増え、`mismatches` が 0 であることを確認する。不一致で自動的に無効になる。統計をリセットしても無効のまま維持し、明示的なモード選択で再開する。処理中の保存は開始時のセッションを維持する。
 
 ## Scope / 適用範囲
 

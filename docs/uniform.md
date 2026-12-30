@@ -14,9 +14,9 @@ Use a copy of the world and the same route for each mode. From the console or an
 | `/dust uniform verify` | Check the original palette and every temporary index, retaining the original result. / 元のパレットと一時配列の全要素を照合し、元の結果を返す。 |
 | `/dust uniform on` | Skip the temporary array when eligible. / 適用条件を満たす場合に一時配列を省く。 |
 
-`checked` counts comparisons. A nonzero `mismatches` disables further checks in the session. Keep the feature off and investigate before switching to `on`. Only `verify` compares results. `skipped` counts avoided arrays. Each would contain 4,096 integers (16 KiB of payload). The counter says nothing about peak heap, GC pauses or physical writes.
+`checked` counts comparisons. A nonzero `mismatches` switches the feature off. Reset keeps it off. Keep the feature off and investigate before switching to `on`. Only `verify` compares results. `skipped` counts avoided arrays. Each would contain 4,096 integers (16 KiB of payload). The counter says nothing about peak heap, GC pauses or physical writes.
 
-`checked` は照合件数。`mismatches` が 1 以上になると、そのセッションでの照合を停止する。原因を調べるまで `off` に戻す。照合するのは `verify` だけ。`skipped` は省いた一時配列の数で、1 件につき整数 4,096 個分（データ部 16 KiB）に相当する。ヒープの最大使用量、GC 停止時間、物理書き込み量は別途計測する。
+`checked` は照合件数。`mismatches` が 1 以上になると、自動的に無効になり、リセットしても再開しない。原因を調べるまで無効のままにする。照合するのは `verify` だけ。`skipped` は省いた一時配列の数で、1 件につき整数 4,096 個分（データ部 16 KiB）に相当する。ヒープの最大使用量、GC 停止時間、物理書き込み量は別途計測する。
 
 ## Scope / 適用範囲
 
