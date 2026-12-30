@@ -6,6 +6,22 @@ Use this test to check whether the same work finishes with the same terrain acro
 
 同じ地形を生成して保存するまでの仕事量と結果を 11 構成で比較する。プレイヤー接続なしで、未生成地形の一括要求、残った仕事の完了、独立した送信待ち行列を測る。操作の遅延、継続的な TPS、障害復旧、Raspberry Pi での性能は別途実測する。
 
+## GitHub Actions / CI の範囲
+
+Every pull request to main and every main push keeps the Java checks, simulations, platform builds, Fabric GameTests and JAR checks. Only superseded runs on the same pull request are cancelled. The Fabric job logs its scope in **Select Fabric checks**.
+
+main 宛ての PR と main への push では、Java の検査、シミュレーション、各プラットフォームのビルド、Fabric GameTest と JAR 検査を毎回実行する。同じ PR が更新されると古い実行を中止する。Fabric ジョブの **Select Fabric checks** に実行範囲を表示する。
+
+| Scope / 範囲 | When / 条件 | Additional artifacts / 追加の成果物 |
+| --- | --- | --- |
+| `build` | Only independent changes such as client rendering, documentation or alpha version bumps. 描画・文書・α版番号などサーバーから独立した変更のみ。 | — |
+| `saves` | Server, shared logic, build logic or unclassified paths. サーバー・共通処理・ビルド処理・未分類のパス。 | `dust-saved-terrain` |
+| `full` | Manual, weekly, v-prefixed tag, comparison harness changes or unavailable diff. 手動・週次・v で始まるタグ・比較試験本体の変更・差分取得不可。 | `dust-saved-terrain`, `dust-fabric-comparison` |
+
+Before release, select the candidate branch under [Dust → Run workflow](https://github.com/oz-coden/Dust/actions/workflows/ci.yml) and verify the full run for the intended commit. The weekly run targets main on Sundays at 19:17 UTC. See [ci_scope.py](../scripts/ci_scope.py) for exact path rules.
+
+リリース前に [Dust → Run workflow](https://github.com/oz-coden/Dust/actions/workflows/ci.yml) で候補ブランチを選び、対象コミットの全検証の成功を確認する。週次実行は日本時間の月曜 04:17 に main を対象とする。パスの判定条件は [ci_scope.py](../scripts/ci_scope.py) を参照。
+
 ## Run / 実行方法
 
 Use a full JDK 25, Gradle 9.9.4 and Python 3.10 or newer. Run from the repository root. Each case uses its own temporary directory and JVM. The runner never opens a configured server world.

@@ -2,8 +2,15 @@ name: Dust
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
     branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 19 * * 0'
+concurrency:
+  group: dust-ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:
@@ -25,6 +32,14 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - run: python3 -B scripts/test_ci_scope.py
+      - name: Select Fabric checks
+        id: checks
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 -B scripts/ci_scope.py
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -37,16 +52,20 @@ jobs:
       - name: Check GameTest execution and server JAR contents
         run: python3 scripts/check_fabric.py
       - name: Audit saved terrain with structures and reopen without Dust
+        if: steps.checks.outputs.scope != 'build'
         run: python3 -B scripts/check_saves.py
       - uses: actions/upload-artifact@v6
+        if: steps.checks.outputs.scope != 'build'
         with:
           name: dust-saved-terrain
           path: dust-fabric/build/comparison/saves-*/*
           if-no-files-found: error
           retention-days: 7
       - name: Compare fresh GameTest processes and verify saved terrain
+        if: steps.checks.outputs.scope == 'full'
         run: python3 scripts/compare_fabric.py --rounds 2 --structures --profile --output dust-fabric/build/comparison/report
       - uses: actions/upload-artifact@v6
+        if: steps.checks.outputs.scope == 'full'
         with:
           name: dust-fabric-comparison
           path: dust-fabric/build/comparison/report/
