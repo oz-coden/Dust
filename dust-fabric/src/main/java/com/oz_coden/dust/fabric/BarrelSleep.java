@@ -1,5 +1,6 @@
 package com.oz_coden.dust.fabric;
 
+import com.oz_coden.dust.server.ServerPolicy;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
@@ -11,12 +12,12 @@ public final class BarrelSleep {
     }
 
     private BarrelBlockEntity source;
-    private ServerOptions policy;
+    private ServerPolicy policy;
     private int changes;
     private int remaining;
     private boolean skip;
 
-    public boolean observe(Level level, BlockPos pos, ServerOptions options) {
+    public boolean observe(Level level, BlockPos pos, ServerPolicy options) {
         skip = false;
         if (source != null && !source.isRemoved() && policy == options) {
             if (remaining > 0 && changes == ((Changes) source).dust$changes()) {

@@ -17,16 +17,29 @@ for case in tests:
 archive, = (build / "libs").glob("dust-*.jar")
 with ZipFile(archive) as jar:
     metadata = json.loads(jar.read("fabric.mod.json"))
-    if metadata["id"] != "oz_coden_dust" or metadata["environment"] != "server":
+    if metadata["id"] != "oz_coden_dust" or metadata["environment"] != "*":
         raise SystemExit("Unexpected mod identity or environment")
-    if metadata.get("entrypoints") != {"server": ["com.oz_coden.dust.fabric.DustServer"]}:
-        raise SystemExit("Unexpected server entrypoint")
+    if metadata.get("entrypoints") != {
+            "server": ["com.oz_coden.dust.fabric.DustServer"],
+            "client": ["com.oz_coden.dust.fabric.client.DustClient"]}:
+        raise SystemExit("Unexpected entrypoints")
     if archive.name != f"dust-{metadata['version']}.jar":
         raise SystemExit("JAR and mod versions differ")
     config = "oz_coden_dust.mixins.json"
-    if metadata.get("mixins") != [config]:
+    client = "oz_coden_dust.client.mixins.json"
+    if metadata.get("mixins") != [config, {"config": client, "environment": "client"}]:
         raise SystemExit("Missing mixin configuration")
+    client_hooks = json.loads(jar.read(client))
+    if (client_hooks["package"] != "com.oz_coden.dust.fabric.client.mixin"
+            or client_hooks["client"] != ["RenderMixin"] or client_hooks.get("mixins") or client_hooks.get("server")):
+        raise SystemExit("Unexpected client hooks")
     mixins = json.loads(jar.read(config))
+    if mixins.get("mixins") or mixins.get("client"):
+        raise SystemExit("Server hooks must be dedicated-only")
+    for name in ("server/ServerPolicy", "server/ServerCadence", "client/DetailPolicy", "core/Percentiles",
+                 "network/ReuseWindow", "client/BatchPlan", "client/FrameSamples",
+                 "fabric/PeerChannel", "fabric/client/DustClient", "fabric/client/mixin/RenderMixin"):
+        jar.getinfo(f"com/oz_coden/dust/{name}.class")
     hooks = {"RegionStorageMixin", "RegionWriteMixin", "ChunkStepMixin", "SaveRequestMixin", "SaveDataMixin",
              "ChunkSelectionMixin", "ChunkLoadMixin", "BiomeUpscaleMixin", "SmearAccess", "NoiseMixin", "BlendMixin",
              "HolderTimingMixin", "SubmitTimingMixin", "RangeMixin", "PathMixin", "WalkMixin",
@@ -52,7 +65,16 @@ with ZipFile(archive) as jar:
     for path in jar.namelist():
         if path.endswith("/") or path == "META-INF/MANIFEST.MF":
             continue
-        if path in ("fabric.mod.json", config) or path in policies:
+        if path.endswith(".class"):
+            code = jar.read(path)
+            if "/fabric/client/" not in path and any(token in code for token in (
+                    b"net/minecraft/client/", b"net/fabricmc/fabric/api/client/",
+                    b"com/oz_coden/dust/fabric/client/", b"com/oz_coden/dust/client/")) and "/dust/client/" not in path:
+                raise SystemExit(f"Client dependency in shared or server class: {path}")
+            if "/dust/fabric/" not in path and any(token in code for token in (
+                    b"net/minecraft/", b"net/fabricmc/", b"com/oz_coden/dust/fabric/")):
+                raise SystemExit(f"Platform dependency in policy: {path}")
+        if path in ("fabric.mod.json", config, client) or path in policies:
             continue
         if (not path.startswith("com/oz_coden/dust/") or not path.endswith(".class")
                 or any(test in path for test in ("CollisionBoxesTest", "BlockContactsTest", "RestingItemsTest", "ItemCandidatesTest", "EmptySlotTest", "TuningTest", "BatchTest", "ObserverTest", "SelectionTest", "SelectionChecks", "ChunkLoadTest", "BiomeTest", "NoiseTest", "PaletteTest", "UniformTest", "BlendTest", "RangeTest", "SpawnTest", "SpawnBatch", "SpawnMixin", "MobPathTest", "WalkTest", "EntityTest", "GoalLocksTest", "SaveTest"))

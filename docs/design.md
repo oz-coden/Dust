@@ -9,22 +9,25 @@ Minecraft を最初の対象とし、ゲームを起動せずに制御判断を�
 
 ## Module boundaries / モジュールの責務
 
-Current Gradle projects and their direct dependencies. The [Fabric preview](fabric.md) packages core, monitor and four optimization classes for [chunk ranges](ranges.md), [biomes](biomes.md), [empty loads](loads.md) and [send selection](selection.md) with the adapter. [Terrain noise](noise.md) stays in the Fabric adapter because it uses the game’s gradient table, coordinate wrapping and interpolation. [Palette encoding](palettes.md) also uses Minecraft-specific container and codec types. [Structure blending](blend.md) delegates density calculations to the game. [Walking path search](mobs.md) reuses the foot cell within a single path type calculation. [Route reconstruction](mobs.md) keeps the original node references in a new mutable list. The policies, configuration and scheduling described below are design targets.
+Current Gradle projects and their direct dependencies. The [Fabric preview](fabric.md) packages core, server, client, network, monitor and four optimization classes for [chunk ranges](ranges.md), [biomes](biomes.md), [empty loads](loads.md) and [send selection](selection.md) with the adapter. [Terrain noise](noise.md) stays in the Fabric adapter because it uses the game’s gradient table, coordinate wrapping and interpolation. [Palette encoding](palettes.md) also uses Minecraft-specific container and codec types. [Structure blending](blend.md) delegates density calculations to the game. [Walking path search](mobs.md) reuses the foot cell within a single path type calculation. [Route reconstruction](mobs.md) keeps the original node references in a new mutable list. The policies, configuration and scheduling described below are design targets.
 
-現在の Gradle プロジェクトと直接依存先を示す。[Fabric 試作版](fabric.md) は接続部分に Core、Monitor、最適化モジュールのうち[周辺チャンクの集約](ranges.md)・[バイオーム生成](biomes.md)・[空の読み込み](loads.md)・[送信候補の絞り込み](selection.md)の 4 クラスを同梱する。[地形ノイズ](noise.md)は Minecraft の勾配表・座標の折り返し・補間に依存するため Fabric 側に置く。[パレット変換](palettes.md)も Minecraft 固有の型に依存するため Fabric 側に置く。[構造物と地形の接合](blend.md)では密度の計算を Minecraft に任せる。[歩行経路探索](mobs.md)では 1 回の通行判定で足元の分類結果を再利用する。[経路復元](mobs.md)では Minecraft のノードへの参照を新しい変更可能なリストに格納する。後述の最適化方針、設定、スケジューリングは設計目標。
+現在の Gradle プロジェクトと直接依存先を示す。[Fabric 試作版](fabric.md) は接続部分に Core、Server、Client、Network、Monitor、最適化モジュールのうち[周辺チャンクの集約](ranges.md)・[バイオーム生成](biomes.md)・[空の読み込み](loads.md)・[送信候補の絞り込み](selection.md)の 4 クラスを同梱する。[地形ノイズ](noise.md)は Minecraft の勾配表・座標の折り返し・補間に依存するため Fabric 側に置く。[パレット変換](palettes.md)も Minecraft 固有の型に依存するため Fabric 側に置く。[構造物と地形の接合](blend.md)では密度の計算を Minecraft に任せる。[歩行経路探索](mobs.md)では 1 回の通行判定で足元の分類結果を再利用する。[経路復元](mobs.md)では Minecraft のノードへの参照を新しい変更可能なリストに格納する。後述の最適化方針、設定、スケジューリングは設計目標。
 
 | Module | Responsibility / 責務 | Depends on |
 | --- | --- | --- |
 | dust-core | State, contracts and decisions / 状態・共通型・制御判断 | — |
+| dust-server | Presets and cadence / 設定検証・処理間隔 | — |
+| dust-client | Render detail, scene plan, frame samples / 表示の省略判定・計測計画・集計 | dust-core |
+| dust-network | Encoding reuse and backoff / 再符号化の抑制と再試行 | — |
 | dust-monitor | Tick, chunk and stage statistics / Tick、チャンク、処理段階別の統計 | dust-core |
 | dust-optimization | Independent policies / 機能別の最適化方針 | dust-core |
-| dust-fabric | Server hooks, commands and packaging / サーバーへの接続、管理コマンド、配布用 JAR | dust-monitor, dust-optimization, dust-core (packaging) |
+| dust-fabric | Dedicated hooks, client rendering and peer discovery / 専用サーバー・描画・接続先の判別 | dust-server, dust-network, dust-client (client source set), dust-monitor, dust-optimization, dust-core (packaging) |
 | dust-paper, dust-forge | [Server events and operator commands / イベントの取得・管理コマンド](platforms.md) | dust-monitor, dust-core (packaging) |
-| dust-benchmark | Replays and regression tests / 負荷の再現・回帰試験 | dust-optimization, dust-monitor |
+| dust-benchmark | Replays and regression tests / 負荷の再現・回帰試験 | dust-server, dust-client, dust-network, dust-optimization, dust-monitor |
 
-Each adapter owns its platform types, permissions and lifecycle. Core decides the eager-save limit from timing and queue inputs. Fabric owns the hook, the queue and the successful-save signal. Monitor owns tick and chunk reports. The Paper and Forge distributions include only the counters, tick budget and reports they use. No adapter depends on another. Benchmark code stays out of all three distributions. Internal interfaces may change.
+Each adapter owns its platform types, permissions and lifecycle. Core decides the eager-save limit from timing and queue inputs. Fabric owns the hook, the queue and the successful-save signal. Monitor owns tick and chunk reports. The Paper and Forge distributions include only the counters, tick budget, percentile calculation and reports they use. No adapter depends on another. The replay harness and server test mod stay out of all distributions. [Batch 4](client.md) is part of the Fabric client. Internal interfaces may change.
 
-各環境の型・権限・起動と停止は接続先ごとに実装する。先行保存の上限は Core が時間と待ち件数から決める。Fabric 側は Minecraft のキューを参照し、保存の成功を伝える。Tick・チャンクの集計と表示は Monitor が担当する。Paper・Forge 版には使用するカウンターと Tick 予算・表示処理だけを同梱する。接続先同士は依存せず、ベンチマークは配布物に含めない。内部インターフェースは変更可能とする。
+各環境の型・権限・起動と停止は接続先ごとに実装する。先行保存の上限は Core が時間と待ち件数から決める。Fabric 側は Minecraft のキューを参照し、保存の成功を伝える。Tick・チャンクの集計と表示は Monitor が担当する。Paper・Forge 版には使用するカウンターと Tick 予算・分位点計算・表示処理だけを同梱する。接続先同士は依存せず、リプレイとサーバー試験用 Mod は配布物に含めない。[Batch 4](client.md) は Fabric クライアントに同梱する。内部インターフェースは変更可能とする。
 
 ## Policy / 最適化の範囲
 

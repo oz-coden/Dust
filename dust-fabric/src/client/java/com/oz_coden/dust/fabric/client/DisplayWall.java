@@ -1,0 +1,108 @@
+package com.oz_coden.dust.fabric.client;
+
+import com.oz_coden.dust.client.BatchPlan.Kind;
+import com.oz_coden.dust.client.BatchPlan.Scene;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.state.level.LevelRenderState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.decoration.GlowItemFrame;
+import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.WallSignBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.entity.SignText;
+import net.minecraft.world.level.block.entity.SignTextSlot;
+
+/** Unregistered objects. Only their per-frame render snapshots reach the renderer. */
+final class DisplayWall {
+    private final List<Entity> entities = new ArrayList<>();
+    private final List<BlockEntity> blocks = new ArrayList<>();
+
+    DisplayWall(Minecraft mc, BlockPos origin, Direction look, Scene scene, ItemStack map) {
+        Kind kind = scene.kind();
+        if (kind == Kind.BASELINE) return;
+        Direction face = look.getOpposite();
+        boolean stand = kind == Kind.STAND || kind == Kind.EQUIPPED;
+        for (int i = 0; i < (stand ? 30 : 60); i++) {
+            var pos = origin.relative(look, scene.distance()).relative(look.getClockWise(), i % 10 - 5)
+                    .above((i / 10) * (stand ? 2 : 1) - 3);
+            switch (kind) {
+                case CHEST -> blocks.add(new ChestBlockEntity(pos,
+                        Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, face)));
+                case TEXT, GLOW_TEXT, BLANK_SIGN -> {
+                    List<Component> lines = List.of(Component.literal("Dust " + i), Component.literal("123456789"),
+                            Component.literal("Storage"), Component.literal("Oak planks"));
+                    var text = kind == Kind.BLANK_SIGN ? SignText.EMPTY
+                            : new SignText(lines, lines, DyeColor.WHITE, kind == Kind.GLOW_TEXT);
+                    // setText would notify the level. Supply immutable fixture text directly.
+                    blocks.add(new SignBlockEntity(pos,
+                            Blocks.OAK_WALL_SIGN.defaultBlockState().setValue(WallSignBlock.FACING, face)) {
+                        @Override
+                        public SignText getText(SignTextSlot slot) {
+                            return slot == SignTextSlot.FRONT ? text : SignText.EMPTY;
+                        }
+                    });
+                }
+                case STAND, EQUIPPED -> {
+                    var armor = new ArmorStand(mc.level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+                    armor.setSilent(true);
+                    armor.setYRot(face.toYRot());
+                    armor.yBodyRot = armor.getYRot();
+                    if (kind == Kind.EQUIPPED) {
+                        armor.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET));
+                        armor.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
+                        armor.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.DIAMOND_LEGGINGS));
+                        armor.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.DIAMOND_BOOTS));
+                    }
+                    entities.add(armor);
+                }
+                default -> {
+                    var frame = kind == Kind.GLOW_ITEM ? new GlowItemFrame(mc.level, pos, face)
+                            : new ItemFrame(mc.level, pos, face);
+                    frame.setSilent(true);
+                    if (kind == Kind.MAP) frame.setItem(map.copy(), false);
+                    else if (kind != Kind.EMPTY_FRAME) {
+                        frame.setItem(new ItemStack(kind == Kind.BLOCK ? Items.CRAFTING_TABLE : Items.DIAMOND), false);
+                    }
+                    entities.add(frame);
+                }
+            }
+        }
+        // The item renderer requires a nonzero seed ID even for detached objects.
+        int id = -1;
+        for (var entity : entities) {
+            entity.setId(id--);
+            entity.setOldPosAndRot();
+        }
+        for (var block : blocks) block.setLevel(mc.level);
+    }
+
+    int size() { return blocks.size() + entities.size(); }
+
+    void extract(Minecraft mc, LevelRenderState level, boolean reduced) {
+        int firstEntity = level.entityRenderStates.size();
+        int firstBlock = level.blockEntityRenderStates.size();
+        for (var entity : entities) {
+            level.entityRenderStates.add(mc.getEntityRenderDispatcher().extractEntity(entity, 1.0f));
+        }
+        for (var block : blocks) {
+            var state = mc.getBlockEntityRenderDispatcher().tryExtractRenderState(block, 1.0f, null, false);
+            if (state == null) throw new IllegalStateException("Block renderer unavailable");
+            level.blockEntityRenderStates.add(state);
+        }
+        if (reduced) DustClient.reduceDetails(level, firstEntity, firstBlock);
+    }
+}

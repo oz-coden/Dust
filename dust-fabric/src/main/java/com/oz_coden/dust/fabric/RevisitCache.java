@@ -1,6 +1,9 @@
 package com.oz_coden.dust.fabric;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.oz_coden.dust.network.ReuseWindow;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
 import java.util.LinkedHashMap;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
@@ -14,11 +17,12 @@ public final class RevisitCache {
         Object dust$stamp();
     }
 
-    private static final LinkedHashMap<ChunkPos, RevisitCache> CACHE = new LinkedHashMap<>(64, 0.75f, true);
+    private record Key(ResourceKey<Level> dimension, ChunkPos pos) {}
+
+    private static final LinkedHashMap<Key, RevisitCache> CACHE = new LinkedHashMap<>(64, 0.75f, true);
     private Object[] stamps;
     private byte[] data;
-    private boolean missed;
-    private int cooldown;
+    private final ReuseWindow window = new ReuseWindow();
 
     private RevisitCache() {}
 
@@ -31,29 +35,24 @@ public final class RevisitCache {
             original.call(out, chunk);
             return;
         }
-        // Position collisions across dimensions only cause a miss. Every stamp must match by identity.
-        var entry = CACHE.computeIfAbsent(chunk.getPos(), key -> new RevisitCache());
+        var entry = CACHE.computeIfAbsent(new Key(level.dimension(), chunk.getPos()), key -> new RevisitCache());
         if (CACHE.size() > 64) CACHE.pollFirstEntry();
-        if (entry.cooldown > 0) {
-            entry.cooldown--;
+        if (!entry.window.tryReuse()) {
             original.call(out, chunk);
             return;
         }
         var sections = chunk.getSections();
         if (entry.matches(sections, out.capacity())) {
             out.writeBytes(entry.data);
-            entry.missed = false;
+            entry.window.hit();
             return;
         }
         entry.data = null;
         entry.stamps = null;
-        if (entry.missed) {
-            entry.cooldown = 8;
-            entry.missed = false;
+        if (!entry.window.keepAfterMiss()) {
             original.call(out, chunk);
             return;
         }
-        entry.missed = true;
         var stamps = new Object[sections.length];
         for (int i = 0; i < stamps.length; i++) stamps[i] = ((Stamp) sections[i]).dust$stamp();
         original.call(out, chunk);

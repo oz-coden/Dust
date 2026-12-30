@@ -2,7 +2,9 @@
 
 [English](../README.md) · [日本語](../README.ja.md) · [Design / 設計](design.md)
 
-Minecraft Java Edition 26.4.1 · Java 25 · Dust 0.1.0-alpha.25
+See [client commands and Batch 4 / クライアント版と描画計測](client.md) for optional client installation.
+
+Minecraft Java Edition 26.4.1 · Java 25 · Dust 0.1.0-alpha.26
 
 | Server | Artifact | Directory | Scope / 対応範囲 |
 | --- | --- | --- | --- |
