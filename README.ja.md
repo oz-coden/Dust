@@ -14,6 +14,7 @@ Fabric では 14 の試験機能を個別に切り替えられます。起動時
 - [チャンクの先行保存](docs/saves.md)は Tick の負荷に合わせて分散できます。`/dust pacing observe` で判断を確認し、複製したワールドで `/dust pacing adaptive` を試せます。独立して `/dust timings autosave` で次の自動保存の内訳も確認できます。
 - [ブロックとの接触判定](docs/fabric.md#contacts)で静止中や短距離移動時の一時オブジェクトを減らします。`/dust contacts verify` で座標の順序を照合できます。
 - [衝突判定](docs/fabric.md#collisions)で、変位ゼロの箱を再利用し、接触先が1個の場合の計算を軽量化します。`/dust collisions verify` で照合できます。
+- [接地アイテム](docs/fabric.md#items)で、空間が空いているときのブロック形状の列挙を省きます。`/dust items verify` で確認できます。
 - [メニュー同期](docs/fabric.md#slots)で空のスタックを返す処理を共有し、中身がある枠では必要になった時点でコピーを1つ作って共有します。`/dust slots verify` で空スタックの同一性を確認できます。
 - [Mob の行動選択](docs/mobs.md)では、4 種類のフラグを直接調べ、終了した行動が使っていたフラグを解放します。`/dust goals verify` で解放後の状態を Minecraft と照合できます。
 - [Mob の歩行経路探索](docs/mobs.md)では、足元とその上のマスを集合を作らずに判定します。`/dust walk verify` で対象の列ごとに Minecraft の判定と照合できます。

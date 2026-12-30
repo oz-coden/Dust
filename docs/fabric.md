@@ -2,9 +2,9 @@
 
 [English overview](../README.md) · [日本語概要](../README.ja.md) · [Benchmark protocol / 性能検証](benchmarks.md)
 
-This preview measures tick times, entity activity and chunk activity on a dedicated server. By default Minecraft handles all chunk work. The [block contact](#contacts), [collision box](#collisions), [menu synchronization](#slots), [goal cleanup](mobs.md), [walking path search](mobs.md), [route reconstruction](mobs.md), [chunk range](ranges.md), [structure blending](blend.md), [terrain noise](noise.md), [biome generation](biomes.md), [empty load](loads.md), [palette encoding](palettes.md), [uniform sections](uniform.md), [save pacing](saves.md) and [send selection](selection.md) switches are independent. Dust keeps measurements in memory and does no periodic statistics writes. Normal server logs and world saves continue.
+This preview measures tick times, entity activity and chunk activity on a dedicated server. By default Minecraft handles all chunk work. The [block contact](#contacts), [collision box](#collisions), [resting items](#items), [menu synchronization](#slots), [goal cleanup](mobs.md), [walking path search](mobs.md), [route reconstruction](mobs.md), [chunk range](ranges.md), [structure blending](blend.md), [terrain noise](noise.md), [biome generation](biomes.md), [empty load](loads.md), [palette encoding](palettes.md), [uniform sections](uniform.md), [save pacing](saves.md) and [send selection](selection.md) switches are independent. Dust keeps measurements in memory and does no periodic statistics writes. Normal server logs and world saves continue.
 
-専用サーバーの Tick、エンティティ処理、チャンク処理を計測する試作版。既定ではすべてのチャンク処理を Minecraft に任せる。[ブロック接触](#contacts)・[衝突判定](#collisions)・[メニュー同期](#slots)・[行動終了時のフラグ解放](mobs.md)・[歩行経路の探索](mobs.md)・[経路復元](mobs.md)・[周辺チャンクの集約](ranges.md)・[構造物と地形の接合](blend.md)・[地形ノイズ](noise.md)・[バイオーム生成](biomes.md)・[読み込み結果が空のときの処理](loads.md)・[保存時のパレット変換](palettes.md)・[単一値の変換](uniform.md)・[先行保存の分散](saves.md)・[送信候補の選択](selection.md)を個別に切り替えられる。統計はメモリに保持し、定期書き込みは行わない。サーバー本来のログ出力とワールド保存は継続する。
+専用サーバーの Tick、エンティティ処理、チャンク処理を計測する試作版。既定ではすべてのチャンク処理を Minecraft に任せる。[ブロック接触](#contacts)・[衝突判定](#collisions)・[接地アイテム](#items)・[メニュー同期](#slots)・[行動終了時のフラグ解放](mobs.md)・[歩行経路の探索](mobs.md)・[経路復元](mobs.md)・[周辺チャンクの集約](ranges.md)・[構造物と地形の接合](blend.md)・[地形ノイズ](noise.md)・[バイオーム生成](biomes.md)・[読み込み結果が空のときの処理](loads.md)・[保存時のパレット変換](palettes.md)・[単一値の変換](uniform.md)・[先行保存の分散](saves.md)・[送信候補の選択](selection.md)を個別に切り替えられる。統計はメモリに保持し、定期書き込みは行わない。サーバー本来のログ出力とワールド保存は継続する。
 
 ## Try it / 導入と確認
 
@@ -15,9 +15,9 @@ Tested with Minecraft Java Edition **26.4.1**, **Java 25**, **Fabric Loader 0.20
 1. Download the `dust-fabric-observer` ZIP from a successful [main workflow run](https://github.com/oz-coden/Dust/actions/workflows/ci.yml?query=branch%3Amain) while available, or build below.
 
    [main の CI](https://github.com/oz-coden/Dust/actions/workflows/ci.yml?query=branch%3Amain) で成功した実行の Artifacts から `dust-fabric-observer` を取得して展開する。保管期限後は下記の手順でビルドできる。
-2. With the server stopped, place `dust-0.1.0-alpha.21.jar` alongside Fabric API in the server's `mods/` directory. Remove any previous Dust JAR before starting the server. No client installation or Dust configuration is required.
+2. With the server stopped, place `dust-0.1.0-alpha.22.jar` alongside Fabric API in the server's `mods/` directory. Remove any previous Dust JAR before starting the server. No client installation or Dust configuration is required.
 
-   サーバーを停止し、Fabric API が入っているサーバーの `mods/` に `dust-0.1.0-alpha.21.jar` を追加し、旧版の Dust があれば外してから起動する。クライアントへの導入や Dust の設定は不要。
+   サーバーを停止し、Fabric API が入っているサーバーの `mods/` に `dust-0.1.0-alpha.22.jar` を追加し、旧版の Dust があれば外してから起動する。クライアントへの導入や Dust の設定は不要。
 3. Use the console (omit the slash) or a player with admin command permission. Run `/dust status`, then `/dust reset`. Explore a few chunks, then run `/dust stats` and `/dust chunks`. A paused server may have no new samples.
 
    コンソール（先頭の `/` は省略）か管理コマンド権限のあるプレイヤーで `/dust status`、`/dust reset` の順に実行する。少し探索してから `/dust stats` と `/dust chunks` を確認する。サーバーの一時停止中はサンプルが増えない場合がある。
@@ -55,6 +55,17 @@ Tick frequency, block effects, pickup delays, merging and despawn rules are unch
 Run `/dust collisions verify` while moving across solid blocks and fluids. Minecraft still supplies the results. `checks` counts eligible comparisons, including `shifts` for zero offsets during movement resolution. The other checks compare the swept intersection with one target box. `fallback` counts unsupported calls. A mismatch disables the experiment. Check `/dust collisions` before enabling `/dust collisions on`. Use `/dust collisions off` to disable it. Counters are collected only in verification mode.
 
 `/dust collisions verify` で、地面や水中を移動しながら照合する。判定には Minecraft の結果を使う。`checks` は対象の照合数、うち `shifts` は移動の各軸を処理するときに変位がゼロで当たり判定の箱を再利用できる回数。残りは接触先の箱が1個の場合の交差判定。対象外は `fallback` に数え、不一致があれば自動で無効にする。`/dust collisions` で確認してから `/dust collisions on` で有効化し、`/dust collisions off` で解除する。計数は照合時のみ。
+
+<a id="items"></a>
+## `/dust items` · Grounded item collision checks / 接地アイテムの衝突判定
+
+Use `/dust items verify` with dropped items resting on a solid floor. For a grounded vanilla item with zero horizontal velocity, Dust checks whether its shrunken collision box lies in a single normal air cell. The surrounding cells must be in the same loaded chunk. Large collision shapes on faces and moving pistons on edges force the original path. Changes are read every time. No world state or previous collision result is retained.
+
+In verification mode, `checks` counts eligible block queries, `clear` counts confirmations from Minecraft and `fallback` counts other queries. A mismatch disables the trial. `/dust items on` skips the block shape iterator only for eligible queries. The counters are collected only in verification mode. Entity and world border checks, movement, block effects, fluid updates, merging, pickup and aging stay in Minecraft. Use `/dust items off` to restore the default. Leave this off with mods that replace collision rules or alter the collision of air.
+
+固い床にアイテムを落とし、`/dust items verify` で照合する。水平速度がゼロの接地した標準アイテムで、判定用に縮めた箱が通常の空気1マスに収まり、周囲も同じ読み込み済みチャンク内にある場合が対象。面で隣接する大きな当たり判定や辺で接する移動中のピストンがあるときは元の処理を使う。周囲の状態は毎回読み直し、判定結果を次回に持ち越さない。
+
+照合時のみ、対象件数を `checks`、元のブロック判定で衝突なしを確認した件数を `clear`、対象外を `fallback` に数える。不一致なら機能を停止する。`/dust items on` で対象のブロック形状の列挙を省く。ほかの個体やワールド境界の判定、移動、接触効果、流体、結合、拾得、寿命の処理はそのまま続く。`/dust items off` で既定に戻す。衝突規則や空気の当たり判定を変更するModとの併用時は無効のままにする。
 
 <a id="slots"></a>
 ## `/dust slots` · Menu synchronization / メニュー同期
