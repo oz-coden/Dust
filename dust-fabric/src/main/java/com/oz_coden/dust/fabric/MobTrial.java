@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Component;
 public final class MobTrial {
     public static final MobTrial PATHS = new MobTrial("paths", "paths", "nodes");
     public static final MobTrial WALK = new MobTrial("walk", "columns", "cells");
+    public static final MobTrial GOALS = new MobTrial("goals", "passes", "locks");
 
     enum Mode { OFF, VERIFY, ON }
 

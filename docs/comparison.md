@@ -27,7 +27,7 @@ The default two rounds reverse the order. Subsequent pairs rotate the first case
 | `fabric` | Fabric API and the comparison fixture only. Dust must be absent. / Fabric API と比較用 Mod のみ。Dust の混入は失敗。 |
 | `off` | Packaged Dust with all switches off. / 配布用 JAR を読み込み、全機能をオフ。 |
 | `noise`, `biomes`, `loads`, `selection`, `palettes`, `uniform`, `blend`, `ranges` | One switch per process. / 各機能を 1 つずつオン。 |
-| `all` | All ten comparison switches on. Save pacing stays off. / 比較対象の 10 機能を有効にし、先行保存の分散は無効にする。 |
+| `all` | All eleven comparison switches on. Save pacing stays off. / 比較対象の 11 機能を有効にし、先行保存の分散は無効にする。 |
 
 The [range experiment](ranges.md) must handle 3×3 requests. Its 3×3 and 5×5 counts must match those in the combined run, with no fallbacks. A run without a 5×5 request gives no coverage of that path.
 
@@ -37,9 +37,9 @@ With structures enabled, the blend-only and combined modes must cover the same e
 
 構造物を有効にした比較では、接合のみと全オンで対象領域数・除外した候補数の一致を確認する。構造物を無効にした対照試験では両方のカウンターが 0 のままであることを確認する。
 
-The combined run also enables [walking path search and route reconstruction](mobs.md). The player-free terrain workload and separate save verification expect zero path activity. The GameTest exercises real walking paths and a separate test-only spawning prototype.
+The combined run also enables [goal cleanup, walking path search and route reconstruction](mobs.md). The player-free terrain workload and separate save verification expect zero goal cleanup and path activity. The GameTest exercises goal transitions, real walking paths and a separate test-only spawning prototype.
 
-全オンでは[歩行経路の探索と復元](mobs.md)も有効にする。地形比較と別枠の保存照合では経路探索する Mob がいないため、処理件数がゼロであることを確認する。実際の歩行経路と検証専用の湧き判定は GameTest で扱う。
+全オンでは[行動終了時のフラグ解放と歩行経路の探索・復元](mobs.md)も有効にする。地形比較と別枠の保存照合では行動を選択したり経路を探索したりする Mob がいないため、処理件数がゼロであることを確認する。行動の切り替え、実際の歩行経路、検証専用の湧き判定は GameTest で扱う。
 
 The [uniform packing](uniform.md) count in the isolated case must equal the combined count plus the number of palette template hits. Each hit bypasses one pack. A switch cannot claim the same saved allocation twice.
 
