@@ -5,6 +5,7 @@ import com.oz_coden.dust.client.DetailPolicy;
 import com.oz_coden.dust.client.DetailPolicy.Outline;
 import com.oz_coden.dust.server.ServerCadence;
 import com.oz_coden.dust.client.FrameSamples;
+import com.oz_coden.dust.client.WallProjection;
 import com.oz_coden.dust.network.ReuseWindow;
 import com.oz_coden.dust.server.ServerPolicy;
 import java.util.List;
@@ -154,7 +155,49 @@ public final class Checks {
         check(samples.size() == 1 && samples.percentile(false, 99) == 3, "scene reset");
     }
 
+    private static void occlusion() {
+        for (boolean map : new boolean[]{false, true}) {
+            var scenes = BatchPlan.batch6(map);
+            check(scenes.size() == (map ? 30 : 24), "batch 6 length");
+            int maps = 0;
+            for (int i = 0; i < scenes.size() / 2; i++) {
+                var a = scenes.get(i);
+                var b = scenes.get(scenes.size() - 1 - i);
+                if (a.kind() == BatchPlan.Kind.MAP) maps++;
+                check(a.pass() == 1 && b.pass() == 2 && a.distance() == 10 && b.distance() == 10
+                        && a.kind() == b.kind() && a.mode() == b.mode(), "paired occlusion scenes");
+            }
+            check(maps == (map ? 3 : 0), "map control and wall pair");
+        }
+        check(!WallProjection.covered(0, 0, 0, 5, false)
+                && !WallProjection.covered(0, Double.NaN, 0, 0, false), "invalid projection");
+        for (double x : new double[]{-0.2, 0, 0.5, 1.2}) {
+            for (double y : new double[]{-0.2, 0.5, 1.2}) {
+                for (double z : new double[]{-0.7, 0.0, 0.7}) {
+                    int removed = 0;
+                    for (int i = 0; i < 60; i++) {
+                        check(WallProjection.covered(i, x, y, z, false), "solid wall covers fixture");
+                        boolean half = WallProjection.covered(i, x, y, z, true);
+                        if (half) removed++;
+                        // Independent corner rays to the front plane. No exposed corner may be dropped.
+                        for (double depth : new double[]{9, 12}) {
+                            for (int edge = 0; edge <= 1; edge++) {
+                                double u = (x * (depth - 5) + (i % 10 - 5 + edge) * (5 - z)) / (depth - z);
+                                double v = (y * (depth - 5) + (i / 10 - 3 + edge) * (5 - z)) / (depth - z);
+                                check(Math.abs(u) < 4 && Math.abs(v) < 3 && (!half || u < 0), "exposed corner");
+                            }
+                        }
+                    }
+                    check(removed > 0 && removed < 60, "partial coverage");
+                }
+            }
+        }
+        check(!WallProjection.covered(4, 0, 0, 0, true)
+                && WallProjection.covered(3, 0, 0, 0, true), "keep touching edge");
+    }
+
     public static void main(String[] args) {
+        occlusion();
         sides();
         budget();
         AdaptiveChecks.run();

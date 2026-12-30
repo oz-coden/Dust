@@ -54,7 +54,7 @@ public final class DustClient implements ClientModInitializer {
                 c.getSource().sendFeedback(Component.literal("Dust | full detail"));
                 return 1;
             })));
-            for (int number : new int[]{4, 5}) {
+            for (int number : new int[]{4, 5, 6}) {
                 String command = "dustbatch" + number;
                 dispatcher.register(ClientCommands.literal(command).executes(c -> {
                     var source = c.getSource();
@@ -63,7 +63,8 @@ public final class DustClient implements ClientModInitializer {
                         return 0;
                     }
                     run = new BatchRun(source, number);
-                    run.message("Batch " + number + " started. Keep still. /" + command + " stop to cancel.");
+                    String detail = number == 6 ? (run.hasMap() ? " (with map)" : " (no map)") : "";
+                    run.message("Batch " + number + detail + " started. Keep still. /" + command + " stop to cancel.");
                     return 1;
                 }).then(ClientCommands.literal("stop").executes(c -> {
                     if (run == null || run.number() != number) return 0;

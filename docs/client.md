@@ -2,9 +2,9 @@
 
 Minecraft Java Edition 26.4.1 · Java 25 · Fabric Loader 0.20.1 · Fabric API 0.170.1+26.4.1
 
-Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.27.jar` in `mods/`. The same JAR can run on a dedicated server, on a client, or on both. Client installation does not activate dedicated server hooks in singleplayer.
+Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.28.jar` in `mods/`. The same JAR can run on a dedicated server, on a client, or on both. Client installation does not activate dedicated server hooks in singleplayer.
 
-検証用のゲームディレクトリを用意し、`mods/` に Fabric API と `dust-0.1.0-alpha.27.jar` を各1個入れる。専用サーバーだけ、クライアントだけ、両方のいずれでも使える。シングルプレイで専用サーバー向けの処理は動かない。
+検証用のゲームディレクトリを用意し、`mods/` に Fabric API と `dust-0.1.0-alpha.28.jar` を各1個入れる。専用サーバーだけ、クライアントだけ、両方のいずれでも使える。シングルプレイで専用サーバー向けの処理は動かない。
 
 | Command | Effect / 効果 |
 | --- | --- |
@@ -15,6 +15,8 @@ Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.27
 | `/dustclient signs near` | Keep original outlines within six blocks, using shadows farther away where applicable. 6ブロック以内は通常、より遠い縁取りは影に置換。 |
 | `/dustclient signs vanilla` | Restore sign outlines only. 縁取りだけを通常に戻す。 |
 | `/dustclient full` | Restore full detail (default, also reset on disconnect). 通常表示に戻す。切断時にもリセット。 |
+| `/dustbatch6` | Compare visible and occluded storage, signs and optional map frames in singleplayer. 倉庫・看板・地図の遮蔽試験を開始。 |
+| `/dustbatch6 stop` | Cancel Batch 6. Batch 6 を中止。 |
 | `/dustbatch5` | Run the sign and frame comparison in singleplayer. 看板・額縁の比較試験を開始。 |
 | `/dustbatch5 stop` | Cancel Batch 5. Batch 5 を中止。 |
 | `/dustbatch4` | Start the singleplayer rendering experiment. シングルプレイで描画計測を開始。 |
@@ -27,6 +29,23 @@ The peer flag reflects the current Fabric connection. No Dust application payloa
 Black glowing text retains its special outline. Scoping retains normal outline behavior. Distance reduction is independent and takes precedence beyond 16 blocks. It now skips non-map item models before resolution. All settings are connection-local and disabled by default. These are visual tradeoffs. Check readability against light and dark backgrounds.
 
 黒い発光文字の専用の縁取りと望遠鏡の使用中の縁取りは保持する。遠距離の省略は独立した設定で、16ブロックを超えると優先する。地図以外の額縁の中身はモデルの準備前に省略する。初期状態はすべて通常表示。変更は切断時にリセットする。背景によって文字の読みやすさが変わるため、明暗両方で確認する。
+
+## Batch 6
+
+Use the Batch 4 singleplayer setup below and run `/dustbatch6`. Keep the game focused with **Reduce FPS When** set to **Minimized**. The test runs in both orders, nominally 72 seconds (24 intervals). An initialized filled map in the offhand adds six intervals for a total of 90 seconds. Check the start message for “with map”. One loaded map is repeated in 60 frames. The test does not simulate 60 independent textures or server updates. Results go to `dust-results/Dust-Batch6-*.zip`. The wall and objects are client render fixtures only. This command never enables occlusion culling during gameplay.
+
+下の Batch 4 と同じシングルプレイ環境で「FPS制限の条件」を「最小化時」にして `/dustbatch6` を実行する。画面を切り替えず、往復24区間で約72秒。使用済みで読み込み済みの地図をオフハンドに持つと、開始時に「with map」と表示され、往復30区間で約90秒になる。同じ地図を額縁60個に複製するため、異なる60枚のテクスチャやサーバーの更新は測定しない。出力先は `dust-results/Dust-Batch6-*.zip`。壁と対象は描画試験専用で、通常プレイの遮蔽判定は変更しない。
+
+| Mode / モード | Fixture / 配置 | Work / 処理 |
+| --- | --- | --- |
+| STANDARD | Open / 壁なし | Prepare and submit all / 全件を準備して渡す |
+| HALF, WALL | Left or full wall / 左半分または全面の壁 | Prepare and submit all / 全件を準備して渡す |
+| WALL_LATE | Full wall / 全面の壁 | Prepare all, then omit hidden objects / 準備後に隠れた対象を省く |
+| HALF_EARLY, WALL_EARLY | Left or full wall / 左半分または全面の壁 | Omit fully covered cells before extraction / 完全に隠れた区画を準備前に省く |
+
+Compare modes with the **same wall**. A stone block display at five blocks covers a 10 × 6 grid at ten blocks. STORAGE places 60 diamond frames in front of 60 chests. Each frame projects the padded cell bounds onto the known wall, retaining edge cases. The wall itself is excluded from `objects`, `prepared` and `submitted` (per-frame counts of targets, states extracted and states passed to rendering). Timing includes the display and filtering. The test bypasses world traversal and measures potential savings once a wall is known. It does not include the cost of finding reliable occluders in a real world. Use default opaque stone textures.
+
+**同じ壁の条件同士**を比較する。5ブロック先の石の表示で10ブロック先の10列×6段の対象を隠す。STORAGE ではチェスト60個の手前にダイヤ入り額縁60個を置く。判定時は余裕を持たせた区画を壁に投影し、端にかかる対象を残す。`objects`、`prepared`、`submitted` は1フレームの対象数・準備数・描画に渡した数。壁は件数から除くが、壁の処理や判定の時間は含む。実ワールドで遮蔽物を探すコストは含まない。石が不透明な標準テクスチャで測定する。
 
 ## Batch 5
 
@@ -46,10 +65,10 @@ Follow the setup below and run `/dustbatch5` instead of `/dustbatch4`. Nine case
 
 ## Interpretation / 読み方
 
-The wall submits 60 fresh render states per frame (30 for armor stands, zero for the baseline). Objects are never registered with the world. Each case warms for 1 s and samples for 2 s, in forward and reverse order. Distances are nominal grid offsets. Far pairs use the same detail policy as the client command, scoped to the wall. The ambient scene uses normal detail during the experiment.
+In Batches 4 and 5 the wall submits 60 fresh render states per frame (30 for armor stands, zero for the baseline). Objects are never registered with the world. Each case warms for 1 s and samples for 2 s, in forward and reverse order. Distances are nominal grid offsets. Far pairs use the same detail policy as the client command, scoped to the wall. The ambient scene uses normal detail during the experiment.
 
 `frames.csv` uses nearest-rank percentiles in nanoseconds. Divide by 1,000,000 for milliseconds. Intervals include the whole client frame and any waiting. Extraction covers only building and filtering the synthetic states. Check both passes and sample counts before interpreting tails. Sign scenes measure the block entity text pass. Static sign geometry baked into chunks is absent. This bypasses world visibility selection and does not measure GPU time in isolation, server tick costs, map traffic or a Dust-free baseline.
 
-描画データだけを毎フレーム60個（防具立ては30個、基準は0個）追加し、ワールドに登録しない。各条件は準備1秒・記録2秒で順方向と逆方向の2回。距離は配置の基準値。遠距離の省略あり・なしは測定物だけに適用し、周囲は測定中に通常表示する。
+Batch 4・5 では描画データだけを毎フレーム60個（防具立ては30個、基準は0個）追加し、ワールドに登録しない。各条件は準備1秒・記録2秒で順方向と逆方向の2回。距離は配置の基準値。遠距離の省略あり・なしは測定物だけに適用し、周囲は測定中に通常表示する。
 
 `frames.csv` の時間はナノ秒。100万で割るとミリ秒になる。p50・p95・p99 は待機も含むフレーム間隔、extract は測定物の描画データ準備と省略処理の経過時間。フレーム数と往復の差も確認する。看板で測るのは文字の描画処理。チャンクに含まれる板の形状は描画しない。可視性判定を経由しないため、遮蔽の効果、GPU 単独の時間、サーバーの Tick、地図の通信量、Dust 未導入時との差は測れない。
