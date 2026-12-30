@@ -1,16 +1,17 @@
 plugins { base }
 
-val compilerVersion = if (providers.gradleProperty("fabric").isPresent) 25 else 21
+val adapters = setOf("dust-fabric", "dust-paper", "dust-forge")
+val compilerVersion = if (subprojects.any { it.name in adapters }) 25 else 21
 
 subprojects {
     apply(plugin = "java-library")
     group = "com.oz_coden.dust"
-    version = "0.1.0-alpha.17"
+    version = "0.1.0-alpha.18"
     extensions.configure<JavaPluginExtension> {
         toolchain.languageVersion.set(JavaLanguageVersion.of(compilerVersion))
     }
     tasks.withType<JavaCompile>().configureEach {
-        options.release.set(if (project.name == "dust-fabric") 25 else 21)
+        options.release.set(if (project.name in adapters) 25 else 21)
         options.encoding = "UTF-8"
         options.compilerArgs.addAll(listOf("-Xlint:all", "-Werror"))
     }
@@ -44,3 +45,22 @@ project(":dust-benchmark") {
 }
 
 tasks.named("check") { dependsOn(":dust-benchmark:check") }
+
+configure(subprojects.filter { it.name == "dust-paper" || it.name == "dust-forge" }) {
+    dependencies { add("implementation", project(":dust-monitor")) }
+    tasks.named<ProcessResources>("processResources") {
+        val release = project.version.toString()
+        inputs.property("version", release)
+        filesMatching(listOf("plugin.yml", "META-INF/mods.toml")) {
+            expand("version" to release)
+        }
+    }
+    tasks.named<Jar>("jar") {
+        from(project(":dust-monitor").extensions.getByType<SourceSetContainer>()["main"].output) {
+            include("**/ServerMonitor.class", "**/TickWindow*.class", "**/ChunkActivity*.class")
+        }
+        from(project(":dust-core").extensions.getByType<SourceSetContainer>()["main"].output) {
+            include("**/TickBudget.class")
+        }
+    }
+}

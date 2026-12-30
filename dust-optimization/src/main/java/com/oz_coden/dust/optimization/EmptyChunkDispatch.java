@@ -21,7 +21,7 @@ public final class EmptyChunkDispatch {
 
     public Executor route(CompletableFuture<?> source, Executor background) {
         // Subclasses can have different completion and execution semantics.
-        if (source.getClass() != CompletableFuture.class) return background;
+        if (background == null || source.getClass() != CompletableFuture.class) return background;
         return task -> {
             // CompletableFuture submits this stage after successful completion.
             // Inspect the result without blocking, including for already completed reads.

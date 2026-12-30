@@ -6,7 +6,9 @@ Dust は少人数で遊ぶ Minecraft Java 版サーバー向けの軽量化プ�
 
 **Fabric 上で Tick とチャンク処理を計測できます。** [サーバー専用の試作版](docs/fabric.md) は Minecraft 26.4.1、Fabric API、Java 25 で動作します。管理者は `/dust stats` で Tick 処理時間、`/dust chunks` でチャンクの生成・読み込み・保存の状況を確認できます。処理別の所要時間は [詳細計測](docs/timings.md) を `/dust timings start` で開始すると確認できます。`/dust entities start` から `/dust entities stop` までの [Mob の経路判定、AI 処理、属性参照](docs/mobs.md)も集計できます。プレイヤー側の導入は不要です。
 
-12 の試験機能は個別に切り替えられます。起動時はすべて無効です。
+**[Paper・Forge 試作版](docs/platforms.md)** でも共通の Tick・チャンク集計を使えます。観測用の管理コマンド4種に対応しています。
+
+Fabric では12 の試験機能を個別に切り替えられます。起動時はすべて無効です。
 
 - [単一値のセクションの変換](docs/uniform.md)で一時配列を省きます。`/dust uniform verify` で元の処理と照合できます。
 - [チャンクの先行保存](docs/saves.md)は Tick の負荷に合わせて分散できます。`/dust pacing observe` で判断を確認し、複製したワールドで `/dust pacing adaptive` を試せます。独立して `/dust timings autosave` で次の自動保存の内訳も確認できます。

@@ -1,0 +1,23 @@
+modLoader="javafml"
+loaderVersion="[68,69)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="oz_coden_dust"
+version="${version}"
+displayName="Dust"
+description="Tick and chunk activity monitor for dedicated Forge servers."
+
+[[dependencies.oz_coden_dust]]
+modId="forge"
+mandatory=true
+versionRange="[68.0.4,69)"
+ordering="NONE"
+side="SERVER"
+
+[[dependencies.oz_coden_dust]]
+modId="minecraft"
+mandatory=true
+versionRange="[26.4.1]"
+ordering="NONE"
+side="SERVER"

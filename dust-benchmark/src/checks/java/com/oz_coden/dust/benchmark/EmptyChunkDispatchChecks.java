@@ -115,6 +115,8 @@ final class EmptyChunkDispatchChecks {
         require(!output.isDone() && queue.size() == 1, "custom future inlined");
         queue.remove().run();
         require(output.join().isEmpty(), "custom future changed");
+        var empty = CompletableFuture.completedFuture(Optional.empty());
+        require(stage.route(empty, null) == null, "missing executor hidden by inline routing");
         var unknown = CompletableFuture.completedFuture(null);
         var task = unknown.thenApplyAsync(value -> value, stage.route(unknown, queue::add));
         require(!task.isDone() && queue.size() == 1, "null treated as an empty Optional");

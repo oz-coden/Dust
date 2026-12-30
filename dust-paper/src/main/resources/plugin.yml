@@ -1,0 +1,13 @@
+name: Dust
+version: '${version}'
+main: com.oz_coden.dust.paper.DustPaper
+api-version: '26.4.1'
+description: Tick and chunk activity monitor for Paper
+commands:
+  dust:
+    description: Inspect server activity or clear the current samples
+    usage: /dust <status|stats|chunks|reset>
+    permission: dust.admin
+permissions:
+  dust.admin:
+    default: op
