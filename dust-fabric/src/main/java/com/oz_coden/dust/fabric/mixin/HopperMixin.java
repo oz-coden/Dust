@@ -2,13 +2,13 @@ package com.oz_coden.dust.fabric.mixin;
 
 import com.llamalad7.mixinextras.sugar.Local;
 import com.oz_coden.dust.fabric.BarrelTransfer;
+import com.oz_coden.dust.fabric.BarrelSleep;
 import com.oz_coden.dust.fabric.ServerOptions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.Container;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.HopperBlock;
-import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
@@ -23,6 +23,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class HopperMixin {
     @Unique private int dust$wait;
 
+    @Unique private BarrelSleep dust$sleep;
+
     // Vanilla has already updated tickedGameTime and reset the cooldown. Entity pickup is independent.
     @Inject(method = "pushItemsTick", allow = 1, cancellable = true, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/block/entity/HopperBlockEntity;tryMoveItems("
@@ -30,9 +32,20 @@ abstract class HopperMixin {
                     + "Lnet/minecraft/world/level/block/state/BlockState;"
                     + "Lnet/minecraft/world/level/block/entity/HopperBlockEntity;Ljava/util/function/BooleanSupplier;)Z"))
     private static void dust$idle(Level level, BlockPos pos, BlockState state, HopperBlockEntity hopper, CallbackInfo ci) {
-        int idle = ServerOptions.get().idle();
+        ServerOptions options = ServerOptions.get();
+        int idle = options.idle();
         if (hopper.getClass() != HopperBlockEntity.class) return;
         var self = (HopperMixin) (Object) hopper;
+        if (options.wake() && state.getValue(HopperBlock.ENABLED) && hopper.isEmpty()) {
+            if (self.dust$sleep == null) self.dust$sleep = new BarrelSleep();
+            if (self.dust$sleep.observe(level, pos, options)) {
+                self.dust$wait = 0;
+                if (self.dust$sleep.skip()) ci.cancel();
+                return;
+            }
+        } else {
+            self.dust$sleep = null;
+        }
         if (idle == 1 || !state.getValue(HopperBlock.ENABLED) || !hopper.isEmpty()) self.dust$wait = 0;
         else if (self.dust$wait <= 0 || self.dust$wait >= idle) self.dust$wait = idle - 1;
         else {
@@ -53,9 +66,9 @@ abstract class HopperMixin {
     private static void dust$batch(Level level, BlockPos pos, HopperBlockEntity hopper,
                                    CallbackInfoReturnable<Boolean> cir, @Local Container destination,
                                    @Local Direction face) {
-        int limit = ServerOptions.get().amount();
-        if (limit == 1 || destination.getClass() != BarrelBlockEntity.class
-                || hopper.getClass() != HopperBlockEntity.class) return;
+        if (hopper.getClass() != HopperBlockEntity.class) return;
+        int limit = BarrelTransfer.limit(level, hopper, destination, face);
+        if (limit == 1) return;
         for (int slot = 0; slot < hopper.getContainerSize(); slot++) {
             if (BarrelTransfer.push(hopper, destination, face, slot, limit)) {
                 cir.setReturnValue(true);

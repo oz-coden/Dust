@@ -45,3 +45,40 @@ These keys are independent of presets. All default to false or vanilla timing. C
 AI throttling only covers adult pigs, cows and sheep. Movement, environmental damage and world ticks continue. The enclosure check requires full collision blocks at two heights on four sides, away from chunk edges. Breeding, leashes, targets, recent damage, fire and fluids disqualify a mob. Interactions can still be delayed. Use separate settings for riding and confinement.
 
 AI間引きの対象は成体のブタ・ウシ・ヒツジ。物理更新や環境ダメージ、ワールドのTickは継続する。囲い判定はチャンク内部で四方が高さ2の完全な衝突ブロックで囲まれた場合に限定する。繁殖中、リード装着中、攻撃対象あり、負傷直後、炎上中、水中や溶岩中などでは間引かない。プレイヤーへの反応が遅れる可能性がある。乗船中と囲い内の設定は独立している。
+
+## Additional Fabric experiments / 追加の試験設定
+
+All keys below are opt-in even under `performance`. Existing configurations retain the previous timing. Test on a copy before changing a live world. / 下記の項目は `performance` でも自動的に有効にならない。従来の設定ファイルでは従来の動作を維持する。実運用前に複製したワールドで試すこと。
+
+| Key | Default / 既定 | Scope / 対象 |
+| --- | --- | --- |
+| hopper.chestAmount | 1 | 1–16 items pushed from one slot to a normal single or double chest / 通常のチェストとダブルチェストへ1枠から押し出す最大数 |
+| hopper.wake | false | Watch the plain barrel above an empty hopper / 空ホッパーの直上の通常の樽を監視 |
+| mob.distant | 1 | 1–20 ticks per unobserved livestock AI step / 未追跡の家畜のAI実行間隔 |
+| mob.push | 1 | 1–20 ticks per unobserved livestock push and cramming check / 未追跡の家畜の押し合いと密集ダメージ判定の間隔 |
+| decor.frames | 1 | 1–20 ticks per unobserved empty, non-glowing frame update / 未追跡の空の通常額縁の更新間隔 |
+| decor.paintings | 1 | 1–20 ticks per unobserved painting update / 未追跡の絵画の更新間隔 |
+| decor.stands | 1 | 1–20 ticks per unobserved stationary, gravity-free armor stand update / 未追跡の重力なしで静止中の防具立ての更新間隔 |
+| chunk.revisit | false | Adaptive reuse of serialized sections for repeated sends / 再送時にチャンクのセクションのバイト列を再利用 |
+
+**Hoppers / ホッパー**
+
+`hopper.amount` still applies only to barrels. `hopper.chestAmount` excludes trapped chests and other inventory types. Both share `hopper.interval`, including its effect on pulls. For example, 16 ticks with two items per push matches the average rate of eight ticks with one item only with sufficient stock in one slot and free space at the destination. Pulse timing changes.
+
+`hopper.amount` は従来通り樽専用。`hopper.chestAmount` はトラップチェストなどを除外する。吸引にも影響する `hopper.interval` は共通。例えば16 Tickごとに2個送ると、同じ枠に十分な在庫があり送り先に空きがある場合、8 Tickごとに1個送る場合と平均搬送量が一致する。信号のタイミングは変わる。
+
+With `hopper.wake=true`, an empty hopper checks for changes to an empty barrel above it instead of using `hopper.idle` for that source. It retries on the next eligible tick after a change or replacement and at least once every 64 eligible ticks if a change was silent. Power and cooldown still take priority. Other sources keep the configured polling interval.
+
+`hopper.wake=true` の空ホッパーは、直上の通常の空樽に限り `hopper.idle` より変更検知を優先する。変更や交換の次の動作可能なTickで再確認し、通知がなくても動作可能な64回ごとに再確認する。動力による停止と待機時間は維持し、他の搬入元には設定した確認間隔を適用する。
+
+**Entities / エンティティ**
+
+Unobserved means that no player tracks the entity and no player in the dimension is within 64 blocks. Distant AI takes priority over confinement for eligible livestock. Riding uses its own setting. Slower push checks can change crowd movement and damage. Decoration intervals skip the entire entity update and can delay detachment, equipment updates and environmental reactions. Filled frames, glow frames and signs are unaffected. These settings do not optimize client drawing.
+
+未追跡は誰も追跡しておらず、同じディメンションの半径64ブロック以内にプレイヤーもいない状態を指す。対象の家畜では遠距離AI設定を囲い設定より優先し、乗船時は別設定を使う。押し合いの間引きは移動や密集時のダメージを変え得る。装飾は個体の更新全体を間引くため、支持ブロックを外した後の脱落、装備更新や環境への反応が遅れ得る。中身のある額縁、輝く額縁、看板は対象外。クライアントの描画には作用しない。
+
+**Chunk packets / チャンク送信**
+
+The server thread keeps up to 64 section payloads of at most 128 KiB each. Two consecutive misses trigger eight ordinary writes. Reloading the configuration clears the cache. Block entities, heightmaps and light data are not cached. This preserves packet frequency and does not keep chunks loaded. Disable when using mods that customize per-player packets or modify retained palette references without section updates.
+
+サーバースレッドで1件128 KiB以下、最大64件のセクションデータを保持する。連続2回再利用できない場合は次の8回を通常処理に戻す。設定の再読み込みで破棄する。ブロックエンティティ・高さマップ・光源データは対象外。送信頻度は変えず、チャンクのロードも維持しない。プレイヤー別に送信内容を加工するModや、保持したパレットをセクション更新を通さず直接書き換えるModと併用する場合は無効にすること。
