@@ -15,15 +15,39 @@ public final class Livestock {
 
     public static boolean pause(Mob mob) {
         ServerOptions options = ServerOptions.get();
-        int period = mob.isPassenger() ? options.passenger() : options.confined();
-        if (period == 1 || (mob.tickCount + mob.getId()) % period == 0) return false;
+        if (mob.isPassenger()) {
+            return options.passenger() > 1 && !due(mob, options.passenger())
+                    && mob.getVehicle() instanceof Boat && eligible(mob);
+        }
+        if (options.distant() == 1 && options.confined() == 1) return false;
+        if (!eligible(mob) || !(mob.level() instanceof ServerLevel level)) return false;
+        if (options.distant() > 1 && EntityCadence.unobserved(level, mob)) {
+            return !due(mob, options.distant());
+        }
+        return options.confined() > 1 && !due(mob, options.confined()) && enclosed((Animal) mob);
+    }
+
+    public static boolean pausePush(Mob mob) {
+        int period = ServerOptions.get().push();
+        return period > 1 && !due(mob, period) && !mob.isPassenger() && eligible(mob)
+                && mob.level() instanceof ServerLevel level && EntityCadence.unobserved(level, mob);
+    }
+
+    private static boolean due(Mob mob, int period) {
+        return (mob.tickCount + mob.getId()) % period == 0;
+    }
+
+    private static boolean eligible(Mob mob) {
         if (mob.getClass() != Pig.class && mob.getClass() != Cow.class && mob.getClass() != Sheep.class) return false;
         Animal animal = (Animal) mob;
         if (!animal.isAlive() || animal.isBaby() || animal.isInLove() || animal.isLeashed()
                 || animal.isVehicle() || animal.hurtTime > 0 || animal.isOnFire()
                 || animal.isInWater() || animal.isInLava() || animal.getTarget() != null
                 || animal.getLastHurtByMob() != null) return false;
-        if (animal.isPassenger()) return animal.getVehicle() instanceof Boat;
+        return true;
+    }
+
+    private static boolean enclosed(Animal animal) {
         if (!animal.onGround() || animal.getDeltaMovement().horizontalDistanceSqr() > 1.0E-6
                 || !(animal.level() instanceof ServerLevel level)) return false;
         BlockPos pos = animal.blockPosition();
