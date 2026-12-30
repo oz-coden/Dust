@@ -54,7 +54,8 @@ final class BatchRun {
         this.number = number;
         csv = new StringBuilder("pass,scene,distance,").append(number == 4 ? "reduced" : "mode")
                 .append(",objects,frames,p50_ns,p95_ns,p99_ns,extract_p50_ns,extract_p95_ns")
-                .append(number == 6 ? ",prepared,submitted" : "").append('\n');
+                .append(number >= 6 ? ",prepared,submitted" : "")
+                .append(number == 7 ? ",reads,hits,reused" : "").append('\n');
         this.source = source;
         var held = source.getPlayer().getOffhandItem();
         var id = held.get(DataComponents.MAP_ID);
@@ -63,6 +64,7 @@ final class BatchRun {
         plan = switch (number) {
             case 4 -> BatchPlan.scenes(!map.isEmpty());
             case 5 -> BatchPlan.batch5();
+            case 7 -> BatchPlan.batch7(!map.isEmpty());
             case 6 -> BatchPlan.batch6(!map.isEmpty());
             default -> throw new IllegalArgumentException("Unknown batch");
         };
@@ -70,15 +72,17 @@ final class BatchRun {
 
     void message(String text) { source.sendFeedback(Component.literal("Dust | " + text)); }
 
-    private String settings() {
+    private String settings() { return settings(source, number, !map.isEmpty()); }
+
+    static String settings(FabricClientCommandSource source, int number, boolean hasMap) {
         var mc = source.getClient();
         var window = mc.getWindow();
         return "Batch " + number + " / 26.4.1\nwidth=" + window.getWidth() + "\nheight=" + window.getHeight()
                 + "\nfov=" + mc.options.fov().get() + "\nvsync=" + mc.options.enableVsync().get()
                 + "\nrenderDistance=" + mc.options.getEffectiveRenderDistance()
                 + "\nlimit=" + mc.options.framerateLimit().get() + "\nidle=" + mc.options.inactivityFpsLimit().get()
-                + "\nmap=" + !map.isEmpty() + "\n"
-                + (number == 6 ? "cutoutLeaves=" + mc.options.cutoutLeaves().get() + "\n" : "");
+                + "\nmap=" + hasMap + "\n"
+                + (number >= 6 ? "cutoutLeaves=" + mc.options.cutoutLeaves().get() + "\n" : "");
     }
 
     boolean frame(LevelRenderState level) throws IOException {
@@ -127,7 +131,10 @@ final class BatchRun {
             previous = 0;
         }
         long now = System.nanoTime();
-        if (previous != 0) samples.record(now - previous, cost);
+        if (previous != 0) {
+            samples.record(now - previous, cost);
+            if (wall.trial() != null) wall.trial().record();
+        }
         if (now - start >= 3_000_000_000L) {
             if (samples.size() == 0 || !settings.equals(settings())) {
                 message("Cancelled. Insufficient frames or settings changed.");
@@ -138,7 +145,11 @@ final class BatchRun {
                     .append(',').append(samples.percentile(false, 50)).append(',').append(samples.percentile(false, 95))
                     .append(',').append(samples.percentile(false, 99)).append(',').append(samples.percentile(true, 50))
                     .append(',').append(samples.percentile(true, 95));
-            if (number == 6) csv.append(',').append(prepared).append(',').append(submitted);
+            if (number >= 6) csv.append(',').append(prepared).append(',').append(submitted);
+            if (number == 7) {
+                if (wall.trial() == null) csv.append(",0,0,0");
+                else wall.trial().append(csv, samples.size());
+            }
             csv.append('\n');
             samples.clear();
             wall = null;
@@ -156,7 +167,7 @@ final class BatchRun {
             skipModels = false;
         }
         cost = System.nanoTime() - before;
-        if (number == 6) {
+        if (number >= 6) {
             if (samples.size() > 0 && (prepared != wall.prepared() || submitted != wall.submitted())) {
                 message("Cancelled. Visibility changed. Keep still.");
                 return true;
@@ -168,6 +179,10 @@ final class BatchRun {
     }
 
     private void save() throws IOException {
+        save(number, csv, settings, source);
+    }
+
+    static void save(int number, StringBuilder csv, String settings, FabricClientCommandSource source) throws IOException {
         var directory = FabricLoader.getInstance().getGameDir().resolve("dust-results");
         Files.createDirectories(directory);
         var file = Files.createTempFile(directory, "Dust-Batch" + number + "-", ".zip");
@@ -177,6 +192,6 @@ final class BatchRun {
             out.putNextEntry(new ZipEntry("settings.txt"));
             out.write(settings.getBytes(StandardCharsets.UTF_8));
         }
-        message("Complete. dust-results/" + file.getFileName());
+        source.sendFeedback(Component.literal("Dust | Complete. dust-results/" + file.getFileName()));
     }
 }

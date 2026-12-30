@@ -198,6 +198,7 @@ public final class Checks {
 
     public static void main(String[] args) {
         occlusion();
+        OcclusionChecks.run();
         sides();
         budget();
         AdaptiveChecks.run();

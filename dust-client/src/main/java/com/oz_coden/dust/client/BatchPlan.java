@@ -12,7 +12,8 @@ public final class BatchPlan {
     }
 
     public enum Mode { STANDARD, PLAIN, SHADOW, REDUCED, EARLY,
-        WALL, WALL_LATE, WALL_EARLY, HALF, HALF_EARLY }
+        WALL, WALL_LATE, WALL_EARLY, HALF, HALF_EARLY,
+        OPEN_SCAN, OPEN_CACHE, HALF_SCAN, HALF_CACHE, WALL_SCAN, WALL_CACHE, LEAF_CLEAR, LEAF_OPAQUE }
 
     public record Scene(int pass, Kind kind, int distance, Mode mode) {
         public boolean reduced() { return mode == Mode.REDUCED; }
@@ -59,6 +60,22 @@ public final class BatchPlan {
         for (Kind kind : List.of(Kind.GLOW_TEXT, Kind.MAP)) {
             if (kind == Kind.MAP && !map) continue;
             for (Mode mode : List.of(Mode.STANDARD, Mode.WALL, Mode.WALL_EARLY)) {
+                plan.add(new Scene(1, kind, 10, mode));
+            }
+        }
+        return mirror(plan);
+    }
+
+    public static List<Scene> batch7(boolean map) {
+        var plan = new ArrayList<Scene>();
+        for (Mode mode : List.of(Mode.STANDARD, Mode.OPEN_SCAN, Mode.OPEN_CACHE,
+                Mode.HALF, Mode.HALF_SCAN, Mode.HALF_CACHE, Mode.WALL, Mode.WALL_SCAN, Mode.WALL_CACHE,
+                Mode.LEAF_CLEAR, Mode.LEAF_OPAQUE)) {
+            plan.add(new Scene(1, Kind.STORAGE, 10, mode));
+        }
+        for (Kind kind : List.of(Kind.GLOW_TEXT, Kind.MAP)) {
+            if (kind == Kind.MAP && !map) continue;
+            for (Mode mode : List.of(Mode.WALL, Mode.WALL_SCAN, Mode.WALL_CACHE)) {
                 plan.add(new Scene(1, kind, 10, mode));
             }
         }
