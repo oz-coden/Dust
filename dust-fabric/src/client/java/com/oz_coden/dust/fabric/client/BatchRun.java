@@ -1,6 +1,8 @@
 package com.oz_coden.dust.fabric.client;
 
+import com.mojang.blaze3d.platform.FramerateLimitTracker.FramerateThrottleReason;
 import com.oz_coden.dust.client.BatchPlan;
+import com.oz_coden.dust.client.BatchPlan.Mode;
 import com.oz_coden.dust.client.BatchPlan.Scene;
 import com.oz_coden.dust.client.FrameSamples;
 import java.io.IOException;
@@ -27,8 +29,13 @@ final class BatchRun {
     private final List<Scene> plan;
     private final ItemStack map;
     private final FrameSamples samples = new FrameSamples();
-    private final StringBuilder csv = new StringBuilder(
-            "pass,scene,distance,reduced,objects,frames,p50_ns,p95_ns,p99_ns,extract_p50_ns,extract_p95_ns\n");
+    private final int number;
+    private final StringBuilder csv;
+    private boolean skipModels;
+
+    int number() { return number; }
+    boolean skipModels() { return skipModels; }
+
     private Vec3 origin;
     private BlockPos anchor;
     private float yaw;
@@ -40,13 +47,16 @@ final class BatchRun {
     private long previous;
     private long cost;
 
-    BatchRun(FabricClientCommandSource source) {
+    BatchRun(FabricClientCommandSource source, int number) {
+        this.number = number;
+        csv = new StringBuilder("pass,scene,distance,").append(number == 4 ? "reduced" : "mode")
+                .append(",objects,frames,p50_ns,p95_ns,p99_ns,extract_p50_ns,extract_p95_ns\n");
         this.source = source;
         var held = source.getPlayer().getOffhandItem();
         var id = held.get(DataComponents.MAP_ID);
         map = held.is(Items.FILLED_MAP) && id != null && source.getLevel().getMapData(id) != null
                 ? held.copy() : ItemStack.EMPTY;
-        plan = BatchPlan.scenes(!map.isEmpty());
+        plan = number == 4 ? BatchPlan.scenes(!map.isEmpty()) : BatchPlan.batch5();
     }
 
     void message(String text) { source.sendFeedback(Component.literal("Dust | " + text)); }
@@ -54,10 +64,11 @@ final class BatchRun {
     private String settings() {
         var mc = source.getClient();
         var window = mc.getWindow();
-        return "Batch 4 / 26.4.1\nwidth=" + window.getWidth() + "\nheight=" + window.getHeight()
+        return "Batch " + number + " / 26.4.1\nwidth=" + window.getWidth() + "\nheight=" + window.getHeight()
                 + "\nfov=" + mc.options.fov().get() + "\nvsync=" + mc.options.enableVsync().get()
                 + "\nrenderDistance=" + mc.options.getEffectiveRenderDistance()
-                + "\nlimit=" + mc.options.framerateLimit().get() + "\nmap=" + !map.isEmpty() + "\n";
+                + "\nlimit=" + mc.options.framerateLimit().get() + "\nidle=" + mc.options.inactivityFpsLimit().get()
+                + "\nmap=" + !map.isEmpty() + "\n";
     }
 
     boolean frame(LevelRenderState level) throws IOException {
@@ -66,6 +77,10 @@ final class BatchRun {
         if (mc.level != source.getLevel() || mc.isPaused() || !mc.isWindowActive() || mc.gui.screen() != null
                 || mc.getCameraEntity() != source.getPlayer() || !mc.options.getCameraType().isFirstPerson()) {
             message("Cancelled. Stay in first person with the game focused.");
+            return true;
+        }
+        if (mc.getFramerateLimitTracker().getThrottleReason() != FramerateThrottleReason.NONE) {
+            message("Cancelled. Set Video Settings > Reduce FPS When to Minimized and retry.");
             return true;
         }
         var camera = level.cameraRenderState;
@@ -109,7 +124,7 @@ final class BatchRun {
                 return true;
             }
             csv.append(scene.pass()).append(',').append(scene.kind()).append(',').append(scene.distance())
-                    .append(',').append(scene.reduced()).append(',').append(wall.size()).append(',').append(samples.size())
+                    .append(',').append(number == 4 ? Boolean.toString(scene.reduced()) : scene.mode().name()).append(',').append(wall.size()).append(',').append(samples.size())
                     .append(',').append(samples.percentile(false, 50)).append(',').append(samples.percentile(false, 95))
                     .append(',').append(samples.percentile(false, 99)).append(',').append(samples.percentile(true, 50))
                     .append(',').append(samples.percentile(true, 95)).append('\n');
@@ -121,7 +136,13 @@ final class BatchRun {
         }
         previous = now - start >= 1_000_000_000L ? now : 0;
         long before = System.nanoTime();
-        wall.extract(mc, level, scene.reduced());
+        // Scope the early filter to this wall, never to ordinary world extraction during a run.
+        skipModels = scene.mode() == Mode.EARLY;
+        try {
+            wall.extract(mc, level, scene.mode());
+        } finally {
+            skipModels = false;
+        }
         cost = System.nanoTime() - before;
         return false;
     }
@@ -129,7 +150,7 @@ final class BatchRun {
     private void save() throws IOException {
         var directory = FabricLoader.getInstance().getGameDir().resolve("dust-results");
         Files.createDirectories(directory);
-        var file = Files.createTempFile(directory, "Dust-Batch4-", ".zip");
+        var file = Files.createTempFile(directory, "Dust-Batch" + number + "-", ".zip");
         try (var out = new ZipOutputStream(Files.newOutputStream(file))) {
             out.putNextEntry(new ZipEntry("frames.csv"));
             out.write(csv.toString().getBytes(StandardCharsets.UTF_8));

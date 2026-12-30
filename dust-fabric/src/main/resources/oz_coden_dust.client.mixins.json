@@ -2,6 +2,6 @@
   "required": true,
   "package": "com.oz_coden.dust.fabric.client.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["RenderMixin"],
+  "client": ["RenderMixin", "SignStateMixin", "SignRendererMixin", "FrameModelMixin"],
   "injectors": {"defaultRequire": 1}
 }

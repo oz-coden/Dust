@@ -1,16 +1,22 @@
-# Fabric client and Batch 4 / クライアント版と描画計測
+# Fabric client and rendering batches / クライアント版と描画計測
 
 Minecraft Java Edition 26.4.1 · Java 25 · Fabric Loader 0.20.1 · Fabric API 0.170.1+26.4.1
 
-Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.26.jar` in `mods/`. The same JAR can run on a dedicated server, on a client, or on both. Client installation does not activate dedicated server hooks in singleplayer.
+Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.27.jar` in `mods/`. The same JAR can run on a dedicated server, on a client, or on both. Client installation does not activate dedicated server hooks in singleplayer.
 
-検証用のゲームディレクトリを用意し、`mods/` に Fabric API と `dust-0.1.0-alpha.26.jar` を各1個入れる。専用サーバーだけ、クライアントだけ、両方のいずれでも使える。シングルプレイで専用サーバー向けの処理は動かない。
+検証用のゲームディレクトリを用意し、`mods/` に Fabric API と `dust-0.1.0-alpha.27.jar` を各1個入れる。専用サーバーだけ、クライアントだけ、両方のいずれでも使える。シングルプレイで専用サーバー向けの処理は動かない。
 
 | Command | Effect / 効果 |
 | --- | --- |
 | `/dustclient` | Show the current server’s Fabric peer_v1 advertisement and detail setting. 接続先の対応状況と描画設定を表示。 |
 | `/dustclient reduce` | Hide sign text and non-map frame contents beyond 16 blocks for this connection. 16ブロックより遠い看板の文字と額縁の中身を非表示にする。地図は維持。 |
+| `/dustclient signs plain` | Remove colored glowing outlines while retaining brightness and text. 発光と文字色を保って縁取りを省略。 |
+| `/dustclient signs shadow` | Replace these outlines with a font shadow. 縁取りを文字の影に置換。 |
+| `/dustclient signs near` | Keep original outlines within six blocks, using shadows farther away where applicable. 6ブロック以内は通常、より遠い縁取りは影に置換。 |
+| `/dustclient signs vanilla` | Restore sign outlines only. 縁取りだけを通常に戻す。 |
 | `/dustclient full` | Restore full detail (default, also reset on disconnect). 通常表示に戻す。切断時にもリセット。 |
+| `/dustbatch5` | Run the sign and frame comparison in singleplayer. 看板・額縁の比較試験を開始。 |
+| `/dustbatch5 stop` | Cancel Batch 5. Batch 5 を中止。 |
 | `/dustbatch4` | Start the singleplayer rendering experiment. シングルプレイで描画計測を開始。 |
 | `/dustbatch4 stop` | Cancel without writing results. 測定を中止。 |
 
@@ -18,13 +24,23 @@ The peer flag reflects the current Fabric connection. No Dust application payloa
 
 対応状況は Fabric が接続ごとに通知するチャンネルで確認する。Dust 独自のデータ送信は行わない。サーバー側のセクション再利用は通常のクライアントでも使え、再利用時も Minecraft の更新パケットは省略しない。
 
+Black glowing text retains its special outline. Scoping retains normal outline behavior. Distance reduction is independent and takes precedence beyond 16 blocks. It now skips non-map item models before resolution. All settings are connection-local and disabled by default. These are visual tradeoffs. Check readability against light and dark backgrounds.
+
+黒い発光文字の専用の縁取りと望遠鏡の使用中の縁取りは保持する。遠距離の省略は独立した設定で、16ブロックを超えると優先する。地図以外の額縁の中身はモデルの準備前に省略する。初期状態はすべて通常表示。変更は切断時にリセットする。背景によって文字の読みやすさが変わるため、明暗両方で確認する。
+
+## Batch 5
+
+Follow the setup below and run `/dustbatch5` instead of `/dustbatch4`. Nine cases in each order take about 54 seconds. The output is `dust-results/Dust-Batch5-*.zip`. The CSV replaces `reduced` with `mode`. On the same 60 white glowing signs at 10 blocks, compare STANDARD, PLAIN and SHADOW. On 60 glow frames holding diamonds at 24 blocks compare STANDARD, REDUCED (clear after extraction) and EARLY (skip the item during extraction). The final two render the same empty frame. Controls are baseline, ordinary text and near glow frames. No map is required. Batch 4 keeps its original comparison and format.
+
+下記の準備後に `/dustbatch5` を実行。9条件を往復して約54秒。出力は `dust-results/Dust-Batch5-*.zip`。CSV の reduced 列が mode 列に変わる。10ブロック先の白い発光文字の看板60枚で通常・縁取りなし・影の3条件を比較する。24ブロック先のダイヤ入り発光額縁60枚では通常・描画準備後に中身を省略・準備前に省略を比較する。後者2条件は同じ空の額縁を表示する。基準、通常文字、近距離の発光額縁も測定する。地図は不要。Batch 4 の比較条件と形式は維持する。
+
 ## Procedure / 測定手順
 
-1. Create a disposable creative superflat world, preferably peaceful. Fly at least 10 blocks above ground in an open area. Use first person, normal FOV and an unobstructed view for 30 blocks. Turn off VSync and raise the FPS cap for the test. Keep resolution and other mods constant. A loaded filled map in the off hand adds the optional shared-map case.
+1. Create a disposable creative superflat world, preferably peaceful. Fly at least 10 blocks above ground in an open area. Use first person, normal FOV and an unobstructed view for 30 blocks. Turn off VSync and raise the FPS cap for the test. Set Reduce FPS When to Minimized. Active idle throttling cancels the run. Keep resolution and other mods constant. A loaded filled map in the off hand adds the optional shared-map case.
 2. Look horizontally along a cardinal direction. With commands enabled, use `/tp @s ~ ~ ~ 0 0` while hovering. Let loading finish, then run `/dustbatch4`. The starting area must have an empty 10 × 6 × 26 block volume. Keep still and focused for about two minutes. Movement, a menu or focus loss can cancel the run.
 3. Find the new `dust-results/Dust-Batch4-*.zip` under the game directory. It contains only scene statistics and graphics settings. No automatic upload. Restore your usual display settings.
 
-1. クリエイティブのスーパーフラットで、できればピースフルにする。空中飛行で地面から10ブロック以上離れ、前方30ブロックを空ける。開始時に幅10・高さ6・奥行き26の範囲が空気か確認する。一人称・標準視野で垂直同期をオフ、FPS 上限を高くする。解像度や他の Mod は途中で変えない。読み込み済みの記入済み地図を左手に持つと、同じ地図を60枚並べる条件が加わる。
+1. クリエイティブのスーパーフラットで、できればピースフルにする。空中飛行で地面から10ブロック以上離れ、前方30ブロックを空ける。開始時に幅10・高さ6・奥行き26の範囲が空気か確認する。一人称・標準視野で垂直同期をオフ、FPS 上限を高くする。「ビデオ設定」の「FPS制限の条件」を「最小化時」に変更する。放置時の制限が作動した場合は測定を打ち切る。解像度や他の Mod は途中で変えない。読み込み済みの記入済み地図を左手に持つと、同じ地図を60枚並べる条件が加わる。
 2. 東西南北のいずれかを水平に向く。コマンドを許可したワールドならホバリング中に `/tp @s ~ ~ ~ 0 0` で向きを合わせられる。読み込みが落ち着いたら `/dustbatch4` を実行し、約2分間そのまま待つ。移動、メニュー表示、別ウィンドウへの切り替えで中断する場合がある。
 3. ゲームディレクトリの `dust-results/Dust-Batch4-*.zip` に測定結果と表示設定が入る。自動送信はない。終了後は表示設定を元に戻す。
 
