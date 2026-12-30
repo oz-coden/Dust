@@ -63,6 +63,8 @@ public final class SavePacing {
         }
     }
 
+    static void enable() { current = new SavePacing(Mode.ON); }
+
     static void stop() { current = new SavePacing(Mode.OFF); }
     static void clear() { current = new SavePacing(current.mode); }
     static String modeName() { return current.mode.name().toLowerCase(Locale.ROOT); }

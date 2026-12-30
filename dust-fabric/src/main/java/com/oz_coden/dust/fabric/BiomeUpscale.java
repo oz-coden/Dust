@@ -89,6 +89,8 @@ public final class BiomeUpscale {
         current = new BiomeUpscale(current.effectiveMode());
     }
 
+    static void enable() { current = new BiomeUpscale(Mode.ON); }
+
     static void stop() {
         current = new BiomeUpscale(Mode.OFF);
     }

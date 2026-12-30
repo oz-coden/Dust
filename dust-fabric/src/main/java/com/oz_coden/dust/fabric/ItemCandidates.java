@@ -38,11 +38,4 @@ public final class ItemCandidates {
         var trial = FeatureTrial.CANDIDATES.active();
         return trial != null && BOX.isBound() && BOX.get() == box ? trial : null;
     }
-
-    public static boolean itemsOnly(Iterable<?> entries) {
-        for (var entity : entries) {
-            if (entity.getClass() != ItemEntity.class) return false;
-        }
-        return true;
-    }
 }

@@ -8,7 +8,7 @@ Dust is a server-side optimization project for small Minecraft: Java Edition ser
 
 **[Paper and Forge previews](docs/platforms.md)** share the same tick and chunk monitor. These builds provide four operator commands for observation only.
 
-On Fabric, fourteen independent experiments start disabled.
+Fabric experiments default to off. [Server profiles](docs/profiles.md) select startup switches and optional hopper, livestock and crop settings.
 
 - [Uniform section packing](docs/uniform.md) avoids a temporary index array for a zero-bit section. Use `/dust uniform verify` to check the original output.
 - [Save pacing](docs/saves.md) can spread small bursts of eager chunk saves across passes. Preview tick-based limits with `/dust pacing observe` before trying `/dust pacing adaptive` on a copy. Use `/dust timings autosave` to profile the next automatic save independently.

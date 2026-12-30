@@ -6,6 +6,8 @@ This preview measures tick times, entity activity and chunk activity on a dedica
 
 専用サーバーの Tick、エンティティ処理、チャンク処理を計測する試作版。既定ではすべてのチャンク処理を Minecraft に任せる。[ブロック接触](#contacts)・[衝突判定](#collisions)・[接地アイテム](#items)・[アイテムの衝突候補](#candidates)・[メニュー同期](#slots)・[行動終了時のフラグ解放](mobs.md)・[歩行経路の探索](mobs.md)・[経路復元](mobs.md)・[周辺チャンクの集約](ranges.md)・[構造物と地形の接合](blend.md)・[地形ノイズ](noise.md)・[バイオーム生成](biomes.md)・[読み込み結果が空のときの処理](loads.md)・[保存時のパレット変換](palettes.md)・[単一値の変換](uniform.md)・[先行保存の分散](saves.md)・[送信候補の選択](selection.md)を個別に切り替えられる。統計はメモリに保持し、定期書き込みは行わない。サーバー本来のログ出力とワールド保存は継続する。
 
+[Server profiles and gameplay options / プリセットと挙動変更](profiles.md)
+
 ## Try it / 導入と確認
 
 Tested with Minecraft Java Edition **26.4.1**, **Java 25**, **Fabric Loader 0.20.1** and **Fabric API 0.170.1+26.4.1**. Use a separate test server with a disposable world.
@@ -15,9 +17,9 @@ Tested with Minecraft Java Edition **26.4.1**, **Java 25**, **Fabric Loader 0.20
 1. Download the `dust-fabric-observer` ZIP from a successful [main workflow run](https://github.com/oz-coden/Dust/actions/workflows/ci.yml?query=branch%3Amain) while available, or build below.
 
    [main の CI](https://github.com/oz-coden/Dust/actions/workflows/ci.yml?query=branch%3Amain) で成功した実行の Artifacts から `dust-fabric-observer` を取得して展開する。保管期限後は下記の手順でビルドできる。
-2. With the server stopped, place `dust-0.1.0-alpha.23.jar` alongside Fabric API in the server's `mods/` directory. Remove any previous Dust JAR before starting the server. No client installation or Dust configuration is required.
+2. With the server stopped, place `dust-0.1.0-alpha.24.jar` alongside Fabric API in the server's `mods/` directory. Remove any previous Dust JAR before starting the server. No client installation or Dust configuration is required.
 
-   サーバーを停止し、Fabric API が入っているサーバーの `mods/` に `dust-0.1.0-alpha.23.jar` を追加し、旧版の Dust があれば外してから起動する。クライアントへの導入や Dust の設定は不要。
+   サーバーを停止し、Fabric API が入っているサーバーの `mods/` に `dust-0.1.0-alpha.24.jar` を追加し、旧版の Dust があれば外してから起動する。クライアントへの導入や Dust の設定は不要。
 3. Use the console (omit the slash) or a player with admin command permission. Run `/dust status`, then `/dust reset`. Explore a few chunks, then run `/dust stats` and `/dust chunks`. A paused server may have no new samples.
 
    コンソール（先頭の `/` は省略）か管理コマンド権限のあるプレイヤーで `/dust status`、`/dust reset` の順に実行する。少し探索してから `/dust stats` と `/dust chunks` を確認する。サーバーの一時停止中はサンプルが増えない場合がある。
@@ -70,13 +72,13 @@ In verification mode, `checks` counts eligible block queries, `clear` counts con
 <a id="candidates"></a>
 ## `/dust candidates` · Item collision candidates / アイテムの衝突候補
 
-Use `/dust candidates verify` near a pile of drops. For a vanilla item querying entity collisions on the server thread, Dust classifies each section on first use and invalidates the classification on addition or removal, including section crossings. With `/dust candidates on`, the query skips bounds checks in sections containing only exact `ItemEntity` instances. Mixed sections and subclasses keep the normal scan. Merge searches, pickup, block collisions and tick frequency are unchanged. This switch works independently of `/dust items`.
+Use `/dust candidates verify` near a pile of drops. For a vanilla item querying entity collisions on the server thread, Dust classifies each section on first use and invalidates the classification on addition or removal, including section crossings. With `/dust candidates on`, the query skips bounds checks in sections containing only exact `ItemEntity` instances. Eligible mixed sections retain a bounded list of other entities, including item subclasses, in their original order. Other sections keep the normal scan. Merge searches, pickup, block collisions and tick frequency are unchanged. This switch works independently of `/dust items`.
 
-Verification keeps Minecraft's scan. `sections` counts eligible section visits, `entries` counts the bounds checks that could be skipped and `fallback` counts mixed visits. A stale classification or a returned vanilla item disables the trial. Leave it off (the default, `/dust candidates off`) with mods that change collision rules or bypass section membership updates. Verification covers observed queries only.
+Verification keeps Minecraft's scan. `sections` counts eligible section visits, `entries` counts the bounds checks that could be skipped and `fallback` counts visits that require the full scan. A stale classification or a returned vanilla item disables the trial. Leave it off (the default, `/dust candidates off`) with mods that change collision rules or bypass section membership updates. Verification covers observed queries only.
 
-ドロップが密集した場所で `/dust candidates verify` を実行する。サーバースレッドで通常のアイテムが他のエンティティとの衝突を調べるとき、セクションの中身を初回に分類する。境界をまたぐ移動を含め、追加・削除のたびに分類を破棄する。`/dust candidates on` では、通常の `ItemEntity` だけの区画で各個体の当たり判定の参照を省く。別種や派生クラスが混ざると通常通り探索する。結合相手の検索、拾得、ブロック衝突、更新頻度は変わらない。`/dust items` と独立して使える。
+ドロップが密集した場所で `/dust candidates verify` を実行する。サーバースレッドで通常のアイテムが他のエンティティとの衝突を調べるとき、セクションの中身を初回に分類する。境界をまたぐ移動を含め、追加・削除のたびに分類を破棄する。`/dust candidates on` では、通常の `ItemEntity` だけの区画で各個体の当たり判定の参照を省く。条件を満たす混在区画では、派生クラスを含む他の個体を元の順序で保持し、それ以外では通常通り探索する。結合相手の検索、拾得、ブロック衝突、更新頻度は変わらない。`/dust items` と独立して使える。
 
-照合中は元の探索を実行し、対象区画を訪れた回数を `sections`、省略可能な参照数を `entries`、混在区画の訪問回数を `fallback` に記録する。分類のずれや通常アイテムの衝突候補への混入を検出すると停止する。照合できるのは観測した状況に限る。衝突ルールや所属区画の更新方法を変える Mod と併用する場合は既定の `/dust candidates off` を保つ。
+照合中は元の探索を実行し、対象区画を訪れた回数を `sections`、省略可能な参照数を `entries`、全件走査が必要な区画の訪問回数を `fallback` に記録する。分類のずれや通常アイテムの衝突候補への混入を検出すると停止する。照合できるのは観測した状況に限る。衝突ルールや所属区画の更新方法を変える Mod と併用する場合は既定の `/dust candidates off` を保つ。
 
 <a id="slots"></a>
 ## `/dust slots` · Menu synchronization / メニュー同期
@@ -151,7 +153,7 @@ Use `/dust loads observe` before exploring new terrain. Read the two counters wi
 
 The server starts with `selection=off`. Use `/dust selection verify` to compare ordered candidates and `/dust selection` to read counters. Verification doubles selection work on qualifying batches. Use `/dust selection off` to stop or `/dust selection on` to test the filter alone. See [scope and measurements](selection.md) before enabling.
 
-起動時は `selection=off`。`/dust selection verify` で順序を含めた照合を開始し、`/dust selection` で集計を表示する。照合中は対象の候補選択を二重に実行する。`/dust selection off` で終了し、`/dust selection on` で最適化だけを試せる。有効化の前に[対象条件と測定結果](selection.md)を確認する。
+既定は `selection=off`。`/dust selection verify` で順序を含めた照合を開始し、`/dust selection` で集計を表示する。照合中は対象の候補選択を二重に実行する。`/dust selection off` で終了し、`/dust selection on` で最適化だけを試せる。有効化の前に[対象条件と測定結果](selection.md)を確認する。
 
 ## `/dust stats` · Tick timings / Tick 処理時間
 

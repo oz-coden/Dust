@@ -60,6 +60,8 @@ public final class ChunkSelection {
         checked = mismatches = applied = 0;
     }
 
+    static void enable() { mode = Mode.ON; }
+
     static void stop() {
         mode = Mode.OFF;
     }
