@@ -72,7 +72,29 @@ final class EmptySlotTest implements ContainerListener, ContainerSynchronizer {
         return events;
     }
 
+    private static void checkSnapshot(GameTestHelper test) {
+        var items = new ItemStack(Items.STONE, 12);
+        int[] calls = {0};
+        var lazy = new SlotSnapshot(() -> {
+            if (++calls[0] == 1) throw new IllegalStateException("copy");
+            return items.copy();
+        });
+        test.assertTrue(calls[0] == 0, "Eager slot copy");
+        try {
+            lazy.get();
+            throw new AssertionError("Missing copy failure");
+        } catch (IllegalStateException expected) {
+            test.assertTrue(calls[0] == 1, "Unexpected copy count");
+        }
+        items.shrink(1);
+        var first = lazy.get();
+        items.shrink(1);
+        test.assertTrue(first == lazy.get() && first.getCount() == 11 && calls[0] == 2,
+                "Local and remote snapshots diverged");
+    }
+
     static void check(GameTestHelper test, Function<String, String> command) {
+        checkSnapshot(test);
         var player = test.makeMockPlayer(GameType.SURVIVAL);
         try {
             var inventory = player.getInventory();
@@ -103,7 +125,7 @@ final class EmptySlotTest implements ContainerListener, ContainerSynchronizer {
     private static void measure(Inventory inventory) {
         if (!(ManagementFactory.getThreadMXBean() instanceof com.sun.management.ThreadMXBean bean)
                 || !bean.isThreadAllocatedMemoryEnabled() || !bean.isThreadCpuTimeEnabled()) return;
-        for (int filled : new int[]{0, 27, 54}) {
+        for (int filled : new int[]{0, 27, 54, 90}) {
             var menu = ChestMenu.sixRows(1, inventory);
             menu.setSynchronizer(new EmptySlotTest());
             for (int n = 0; n < filled; n++) menu.getSlot(n).set(new ItemStack(Items.STONE));

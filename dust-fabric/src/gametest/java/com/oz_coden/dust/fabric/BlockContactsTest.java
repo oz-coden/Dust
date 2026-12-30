@@ -64,11 +64,34 @@ final class BlockContactsTest {
         }
     }
 
+    static void crossings(int count) {
+        var random = new Random(21);
+        for (int i = 0; i < count; i++) {
+            double edge = i % 7 == 0 ? 29_999_979 : i % 7 == 1 ? -29_999_979 : random.nextInt(512) - 256;
+            double width = .01 + random.nextDouble() * .94;
+            double lo = edge + switch (i % 11) {
+                case 0 -> 1.0e-5;
+                case 1 -> 1 - width - 1.0e-5;
+                default -> (.001 + random.nextDouble() * .998) * (1 - width);
+            };
+            var box = new AABB(lo, lo, lo, lo + width, lo + width, lo + width);
+            var to = new Vec3(lo, lo, lo);
+            double d = (i % 2 == 0 ? -1 : 1) * (i % 5 < 2 ? 1 : .6 + .4 * random.nextDouble());
+            var from = switch (i % 3) {
+                case 0 -> to.add(d, 0, 0);
+                case 1 -> to.add(0, d, 0);
+                default -> to.add(0, 0, d);
+            };
+            for (int limit = 0; limit <= 2; limit++) compare(from, to, box, limit);
+        }
+    }
+
     static void check(GameTestHelper test, Function<String, String> command) {
         try {
             for (String mode : List.of("verify", "on")) {
                 command.apply("contacts " + mode);
                 cases(1024);
+                crossings(512);
                 String report = command.apply("contacts");
                 test.assertTrue(report.matches(".*contacts " + mode
                         + " .+scans=[1-9][0-9]* still=[1-9][0-9]* fallback=[1-9][0-9]* mismatches=0"), report);

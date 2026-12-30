@@ -4,6 +4,7 @@ import com.google.common.base.Supplier;
 import com.google.common.base.Suppliers;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.oz_coden.dust.fabric.FeatureTrial;
+import com.oz_coden.dust.fabric.SlotSnapshot;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
@@ -23,8 +24,8 @@ abstract class EmptySlotMixin {
     private Supplier<ItemStack> dust$emptySlot(Supplier<ItemStack> copy, @Local ItemStack stack) {
         var session = FeatureTrial.SLOTS.active();
         if (session == null) return Suppliers.memoize(copy);
-        if (session.verifying()) session.record(stack == ItemStack.EMPTY ? 1 : 0);
-        if (stack != ItemStack.EMPTY) return Suppliers.memoize(copy);
+        boolean empty = stack == ItemStack.EMPTY;
+        if (session.verifying()) session.record(empty ? 1 : 0);
         Class<?> type = copy.getClass();
         if (type != dust$copyType) {
             if (dust$copyType != null || !type.isHidden() || type.getNestHost() != AbstractContainerMenu.class) {
@@ -33,7 +34,8 @@ abstract class EmptySlotMixin {
             }
             dust$copyType = type;
         }
-        if (!session.verifying()) return DUST_EMPTY;
+        if (!session.verifying()) return empty ? DUST_EMPTY : new SlotSnapshot(copy);
+        if (!empty) return Suppliers.memoize(copy);
         // Preserve lazy execution and share one snapshot even if both consumers ask for it.
         return Suppliers.memoize(() -> {
             var result = copy.get();
