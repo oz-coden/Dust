@@ -26,7 +26,7 @@ import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 
 /** Loaded in a separate GameTestServer for each case, including the no-Dust control. */
 public final class Workload {
-    private static final List<String> SWITCHES = List.of("noise", "biomes", "loads", "selection", "palettes", "uniform", "blend", "ranges", "paths", "walk", "goals", "contacts", "collisions", "items", "slots");
+    private static final List<String> SWITCHES = List.of("noise", "biomes", "loads", "selection", "palettes", "uniform", "blend", "ranges", "paths", "walk", "goals", "contacts", "collisions", "items", "candidates", "slots");
 
     private static final class Sink implements CommandSource {
         String reply = "";
@@ -103,7 +103,7 @@ public final class Workload {
                 boolean on = mode.equals(name) || mode.equals("all");
                 boolean verify = mode.equals("verify") && (name.equals("palettes") || name.equals("uniform")
                         || name.equals("blend") || name.equals("paths") || name.equals("walk")
-                        || name.equals("goals") || name.equals("contacts") || name.equals("collisions") || name.equals("items") || name.equals("slots"));
+                        || name.equals("goals") || name.equals("contacts") || name.equals("collisions") || name.equals("items") || name.equals("candidates") || name.equals("slots"));
                 String state = verify ? "verify" : on ? "on" : "off";
                 if (!run(test, name + " " + state).startsWith("Dust | " + name + " " + state + " |")) {
                     throw new AssertionError("Cannot configure " + name);

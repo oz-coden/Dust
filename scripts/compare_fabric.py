@@ -16,7 +16,7 @@ import xml.etree.ElementTree as ET
 BUILD = Path(__file__).resolve().parents[1] / "dust-fabric/build/comparison"
 DIMENSION = Path("world/dimensions/oz_coden_dust_test/terrain_a")
 SWITCHES = ("noise", "biomes", "loads", "selection", "palettes", "uniform", "blend", "ranges")
-CONTROLS = (*SWITCHES, "paths", "walk", "goals", "contacts", "collisions", "items", "slots")
+CONTROLS = (*SWITCHES, "paths", "walk", "goals", "contacts", "collisions", "items", "candidates", "slots")
 # This workload has no players or mob navigation. Exercise the mob switches in the server GameTest.
 MODES = ("fabric", "off", *SWITCHES, "all")
 CENTERS = ((-120, 450), (-63, 349), (-6, 248), (51, 147), (108, 46))
@@ -113,11 +113,14 @@ def validate(mode, data):
     counts = {}
     for name, report in data["counters"].items():
         active = mode in (name, "all")
-        checking = mode == "verify" and name in ("palettes", "uniform", "blend", "paths", "walk", "goals", "contacts", "collisions", "items", "slots")
+        checking = mode == "verify" and name in ("palettes", "uniform", "blend", "paths", "walk", "goals", "contacts", "collisions", "items", "candidates", "slots")
         state = "verify" if checking else "on" if active else "off"
         prefix = f"Dust | {name} {state} | "
         require(report.startswith(prefix), report)
         rest = report[len(prefix):]
+        if name == "candidates":
+            require(rest == "sections=0 entries=0 fallback=0 mismatches=0", report)
+            continue
         if name == "items":
             require(rest == "checks=0 clear=0 fallback=0 mismatches=0", report)
             continue

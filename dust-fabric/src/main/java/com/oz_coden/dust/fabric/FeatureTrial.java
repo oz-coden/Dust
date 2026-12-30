@@ -15,6 +15,7 @@ public final class FeatureTrial {
     public static final FeatureTrial CONTACTS = new FeatureTrial("contacts", "scans", "still");
     public static final FeatureTrial COLLISIONS = new FeatureTrial("collisions", "checks", "shifts");
     public static final FeatureTrial ITEMS = new FeatureTrial("items", "checks", "clear");
+    public static final FeatureTrial CANDIDATES = new FeatureTrial("candidates", "sections", "entries");
     public static final FeatureTrial SLOTS = new FeatureTrial("slots", "checked", "empty");
 
     enum Mode { OFF, VERIFY, ON }

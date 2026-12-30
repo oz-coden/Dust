@@ -15,7 +15,8 @@ final class RestingItemsTest {
     static void check(GameTestHelper test, Function<String, String> command) {
         var level = test.getLevel();
         var origin = test.absolutePos(BlockPos.ZERO);
-        var pos = new BlockPos((origin.getX() & ~15) + 8, origin.getY() + 9, (origin.getZ() & ~15) + 8);
+        // Keep the fall clear of the GameTest enclosure even when its roof spans the chunk centre.
+        var pos = new BlockPos((origin.getX() & ~15) + 8, (origin.getY() & ~15) + 40, (origin.getZ() & ~15) + 8);
         var floor = pos.below();
         var old = level.getBlockState(pos);
         var support = level.getBlockState(floor);
