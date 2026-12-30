@@ -40,7 +40,7 @@ public final class ObserverTest {
     public void observe(GameTestHelper test) {
         var admin = PermissionSet.ALL_PERMISSIONS;
         test.assertTrue(run(test, "status", admin).matches(
-                "Dust .+samples=.+selection=off .+loads=off .+biomes=off .+noise=off .+palettes=off .+blend=off .+ranges=off .+paths=off .+walk=off"), "Missing Dust status");
+                "Dust .+samples=.+selection=off .+loads=off .+biomes=off .+noise=off .+palettes=off .+blend=off .+ranges=off .+paths=off .+pacing=off .+walk=off"), "Missing Dust status");
         test.assertTrue(run(test, "reset", admin).contains("samples cleared"), "Reset failed");
         test.assertTrue(run(test, "stats", admin).contains("no completed ticks"), "Reset left samples");
         test.assertTrue(run(test, "timings start", admin).contains("timings started"), "Tick capture failed");
@@ -65,10 +65,11 @@ public final class ObserverTest {
                 "paths", "paths verify", "paths on", "paths off",
                 "walk", "walk verify", "walk on", "walk off",
                 "entities", "entities start", "entities stop",
+                "pacing", "pacing observe", "pacing on", "pacing off",
                 "blend", "blend off", "blend verify", "blend on",
                 "palettes", "palettes off", "palettes verify", "palettes on",
                 "status", "stats", "chunks", "timings", "timings start",
-                "timings stop", "reset"}) {
+                "timings autosave", "timings stop", "reset"}) {
             test.assertTrue(!run(test, cmd, PermissionSet.NO_PERMISSIONS).startsWith("Dust |"),
                     "Unprivileged access to " + cmd);
         }
@@ -124,7 +125,7 @@ public final class ObserverTest {
                 + "saves=1 flushes=1 last=.+"), report);
         String profile = run(test, "timings stop", admin);
         System.out.println("GameTest flush and readback\n" + profile);
-        checkProfile(test, profile, "region_read", "save_copy", "save_tag", "save_request", "region_write");
+        checkProfile(test, profile, "region_read", "save_copy", "save_tag", "save_request", "region_write", "save_worlds");
         test.assertTrue(run(test, "timings", admin).equals(profile), "Stopped timings changed");
         run(test, "reset", admin);
         test.assertTrue(!run(test, "timings", admin).contains(" n="), "Stale timings after reset");
@@ -171,6 +172,7 @@ public final class ObserverTest {
                     SpawnTest.check(test);
                     WalkTest.check(test, cmd -> run(test, cmd, admin));
                     EntityTest.check(test, cmd -> run(test, cmd, admin));
+                    SaveTest.check(test, cmd -> run(test, cmd, admin));
                 }).thenSucceed();
     }
 

@@ -12,6 +12,8 @@ On a test world, let startup work settle. Run `/dust timings start`, explore new
 - `start` opens a fresh capture. Repeating it while active preserves samples. `stop` freezes the results. The capture also stops automatically after 1,200 tick ends. / 開始時に前回の詳細計測を消去。計測中の再指定では消去しない。手動停止または Tick 終了 1,200 回で結果を確定。
 - `/dust reset` clears all Dust reports. A late callback cannot enter a later capture. The mod makes no periodic report writes. / 全統計を消去。前回の処理が遅れて完了しても新しい計測には混ざらない。定期的な統計の書き込みは行わない。
 
+[Capture the next automatic save / 自動保存の内訳を 1 回だけ計測](saves.md) · `/dust timings autosave`
+
 ## Locating a stall / 停止した区間を調べる
 
 During a capture Dust also samples the server thread at Fabric's start and end events. This keeps the longest tick, the longest gap and the longest complete cycle in memory. The first partial tick after starting and any incomplete cycle at the end are excluded from their respective measurements.
