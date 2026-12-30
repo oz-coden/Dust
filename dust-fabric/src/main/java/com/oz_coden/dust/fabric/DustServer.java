@@ -24,10 +24,12 @@ public final class DustServer implements DedicatedServerModInitializer {
         ServerTickEvents.START_SERVER_TICK.register(server -> {
             long now = System.nanoTime();
             window.begin(now);
+            SavePacing.begin(now, server.tickRateManager().nanosecondsPerTick());
             if (ChunkProfile.TIMINGS.isActive()) ChunkProfile.TICKS.begin(now);
         });
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             long now = System.nanoTime();
+            SavePacing.end(now);
             window.end(now, server.tickRateManager().nanosecondsPerTick());
             if (ChunkProfile.TIMINGS.isActive()) ChunkProfile.TICKS.end(now);
             ChunkProfile.TIMINGS.tick();

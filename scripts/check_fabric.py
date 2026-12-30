@@ -40,7 +40,7 @@ with ZipFile(archive) as jar:
     for name in ("fabric/DustServer", "fabric/ChunkObserver", "fabric/ChunkProfile", "fabric/ChunkSelection",
                  "fabric/ChunkLoads", "fabric/BiomeUpscale", "fabric/TerrainNoise", "fabric/NoiseColumns", "fabric/SavePalettes",
                  "fabric/SavePacing", "fabric/UniformPacking", "fabric/GoalLocks", "fabric/EntityProfile", "fabric/MobTrial", "fabric/MobPaths", "fabric/WalkColumns", "fabric/ChunkRanges",
-                 "fabric/BlendTiles", "fabric/StructureBlend", "fabric/TickProbe", "monitor/TickPhases", "monitor/TickWindow", "monitor/ChunkTimings", "monitor/ChunkActivity", "core/TickBudget"):
+                 "fabric/BlendTiles", "fabric/StructureBlend", "fabric/TickProbe", "monitor/TickPhases", "monitor/TickWindow", "monitor/ChunkTimings", "monitor/ChunkActivity", "core/EagerSaveBudget", "core/TickBudget"):
         jar.getinfo(f"com/oz_coden/dust/{name}.class")
     policies = {f"com/oz_coden/dust/optimization/{name}.class"
                 for name in ("CandidateFilter", "EmptyChunkDispatch", "BiomeCell", "RangeResults")}

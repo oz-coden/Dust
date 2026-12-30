@@ -66,6 +66,7 @@ public final class Checks {
     public static void main(String[] args) {
         budget();
         AdaptiveChecks.run();
+        EagerSaveChecks.run();
         WindowChecks.run();
         ChunkActivityChecks.run();
         TimingChecks.run();

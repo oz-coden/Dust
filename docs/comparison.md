@@ -64,9 +64,9 @@ The comparison JVM needs HotSpot thread allocation counters. The difference in c
 
 ## Save audit / 保存内容の検査
 
-Only the combined save audit enables [eager-save pacing](saves.md). The timed terrain comparison leaves it off. The server GameTest exercises a controlled burst separately.
+Only the combined save audit selects [adaptive eager-save pacing](saves.md). A reset inside the test tick clears its start time, so this checks coexistence, not a pressure transition. The timed terrain comparison leaves it off. The server GameTest exercises a controlled burst separately.
 
-[先行保存の分散](saves.md)は保存検査の全機能オン構成で有効にする。地形の時間比較では無効のままにし、保存が集中する状況は別途サーバー GameTest で検査する。
+保存検査の全機能オン構成で[先行保存の自動制御](saves.md)を選択する。試験中のリセットでその Tick の開始時刻が消えるため、ここでは併用時の整合性を確認する。地形の時間比較では無効のままにし、保存が集中する状況は別途サーバー GameTest で検査する。
 
 `check_saves.py` runs a separate control without structures. With structures enabled it tests Fabric alone, Dust verifying [structure blending](blend.md), palette encodings and uniform indices, palette reuse alone and all switches on. It checks coordinates and groups early records by exact NBT equality after dropping only `xPos` and `zPos` on copies. It compares every saved section and the counts of generation stages, structure starts and structure reference keys across writers. Counts refer to the four measured neighborhoods and exclude warm-up.
 
