@@ -14,7 +14,7 @@ On Fabric, fourteen independent experiments start disabled.
 - [Save pacing](docs/saves.md) can spread small bursts of eager chunk saves across passes. Preview tick-based limits with `/dust pacing observe` before trying `/dust pacing adaptive` on a copy. Use `/dust timings autosave` to profile the next automatic save independently.
 - [Entity block contacts](docs/fabric.md#contacts) visit nearby blocks without a duplicate set for eligible short movements. Use `/dust contacts verify` to compare traversal order.
 - [Collision boxes](docs/fabric.md#collisions) reuse unshifted boxes and check single targets during movement. Compare with Minecraft using `/dust collisions verify`.
-- [Empty menu slots](docs/fabric.md#slots) reuse a supplier for the empty stack during inventory synchronization. Test with `/dust slots verify`.
+- [Menu synchronization](docs/fabric.md#slots) reuses an empty stack supplier and shares a lazy snapshot per occupied slot. Test empty stack identity with `/dust slots verify`.
 - [Mob goal selection](docs/mobs.md) checks the four control flags directly to release stopped goals. Use `/dust goals verify` to compare the remaining owners with Minecraft.
 - [Walking path search](docs/mobs.md) classifies one or two cells without building a set. Use `/dust walk verify` to check each eligible column against Minecraft.
 - [Mob paths](docs/mobs.md) rebuild the chosen route in linear time. Use `/dust paths verify` to compare every node with Minecraft.

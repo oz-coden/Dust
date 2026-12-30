@@ -29,7 +29,8 @@ public final class CollisionBoxes {
         Class<?> type = targets.getClass();
         if ((type != IMMUTABLE && type != ArrayList.class) || targets.size() != 1
                 || box.getClass() != AABB.class || motion.getClass() != Vec3.class
-                || targets.getFirst().getClass() != AABB.class) {
+                || targets.getFirst().getClass() != AABB.class
+                || !(box.getXsize() >= 2.0e-7 && box.getYsize() >= 2.0e-7 && box.getZsize() >= 2.0e-7)) {
             if (session.verifying()) session.fallback();
             return box.collidedAlongVector(motion, targets);
         }
@@ -47,9 +48,15 @@ public final class CollisionBoxes {
         double y = box.minY + .5 * (box.maxY - box.minY);
         double z = box.minZ + .5 * (box.maxZ - box.minZ);
         double ex = x + motion.x, ey = y + motion.y, ez = z + motion.z;
-        var expanded = target.inflate(box.getXsize() * .5 - 1.0e-7,
-                box.getYsize() * .5 - 1.0e-7, box.getZsize() * .5 - 1.0e-7);
-        return expanded.contains(ex, ey, ez) || expanded.contains(x, y, z)
-                || expanded.clip(new Vec3(x, y, z), new Vec3(ex, ey, ez)).isPresent();
+        // Positive padding preserves face order. Let Minecraft normalize smaller boxes.
+        double dx = box.getXsize() * .5 - 1.0e-7;
+        double dy = box.getYsize() * .5 - 1.0e-7;
+        double dz = box.getZsize() * .5 - 1.0e-7;
+        double x0 = target.minX - dx, x1 = target.maxX + dx;
+        double y0 = target.minY - dy, y1 = target.maxY + dy;
+        double z0 = target.minZ - dz, z1 = target.maxZ + dz;
+        if (ex >= x0 && ex < x1 && ey >= y0 && ey < y1 && ez >= z0 && ez < z1) return true;
+        if (x >= x0 && x < x1 && y >= y0 && y < y1 && z >= z0 && z < z1) return true;
+        return AABB.clip(x0, y0, z0, x1, y1, z1, new Vec3(x, y, z), new Vec3(ex, ey, ez)).isPresent();
     }
 }
