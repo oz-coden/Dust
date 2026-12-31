@@ -18,6 +18,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CrafterBlock;
+import net.minecraft.world.level.block.entity.CrafterBlockEntity;
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.minecraft.world.level.block.entity.BrewingStandBlockEntity;
 import net.minecraft.world.phys.Vec3;
@@ -111,6 +114,13 @@ final class ActiveAreaTest {
             level.setBlock(east, Blocks.WATER.defaultBlockState(), 2);
             test.assertTrue(state.getFlow(level, p).equals(flow.sample(level, p, state))
                     && WaterFlow.hits() == before + 1, "Stale neighbour flow");
+            var next = level.getFluidState(east);
+            flow.sample(level, east, next);
+            test.assertTrue(flow.sample(level, p, state).equals(state.getFlow(level, p))
+                    && WaterFlow.hits() == before + 2, "Cross-cell thrashing");
+            level.setBlock(east, Blocks.STONE.defaultBlockState(), 2);
+            test.assertTrue(flow.sample(level, p, state).equals(state.getFlow(level, p))
+                    && WaterFlow.hits() == before + 2, "Second entry stale after neighbour write");
             WaterFlow.reset();
             test.assertTrue(state.getFlow(level, p).equals(flow.sample(level, p, state))
                     && WaterFlow.hits() == 0, "Stale reload flow");
@@ -160,6 +170,29 @@ final class ActiveAreaTest {
         level.tickBlockEntities();
         test.assertTrue(blast.getItem(1).isEmpty(), "Reload lost binding");
         blast.clearContent();
+        ServerOptions.apply(List.of("sleep.crafter=true", "sleep.shulker=true", "sleep.events=true"));
+        level.setBlock(p, Blocks.CRAFTER.defaultBlockState().setValue(CrafterBlock.CRAFTING, true), 2);
+        var crafter = (CrafterBlockEntity) level.getBlockEntity(p);
+        level.tickBlockEntities();
+        test.assertTrue(MachineSleep.sleeping(crafter), "Crafter was not parked");
+        crafter.setCraftingTicksRemaining(2);
+        test.assertTrue(!MachineSleep.sleeping(crafter), "Missed craft start");
+        level.tickBlockEntities();
+        test.assertTrue(level.getBlockState(p).getValue(CrafterBlock.CRAFTING), "Early craft finish");
+        level.tickBlockEntities();
+        test.assertTrue(!level.getBlockState(p).getValue(CrafterBlock.CRAFTING), "Lost craft countdown");
+        level.tickBlockEntities();
+        test.assertTrue(MachineSleep.sleeping(crafter), "Crafter did not sleep again");
+        level.setBlock(p, Blocks.SHULKER_BOX.defaultBlockState(), 2);
+        var box = (ShulkerBoxBlockEntity) level.getBlockEntity(p);
+        level.tickBlockEntities();
+        test.assertTrue(MachineSleep.sleeping(box) && !MachineSleep.sleeping(crafter), "Box binding");
+        box.triggerEvent(1, 1);
+        for (int i = 0; i < 12; i++) level.tickBlockEntities();
+        test.assertTrue(!MachineSleep.sleeping(box) && box.getProgress(1) == 1, "Lid did not open");
+        box.triggerEvent(1, 0);
+        for (int i = 0; i < 14; i++) level.tickBlockEntities();
+        test.assertTrue(MachineSleep.sleeping(box) && box.getProgress(1) == 0, "Closed lid still active");
         ServerOptions.apply(List.of("feature.items=true", "items.water=true", "items.flow=true", "items.cells=true"));
     }
 }

@@ -1,5 +1,7 @@
 # Fabric server profiles / Fabric サーバー設定
 
+[Fabric α44 — dropped items, machine and map wake-ups / ドロップ・設備と地図の復帰](batch21.md)
+
 [Fabric α43 — startup selection and idle machines / 起動時の選択と設備の休眠](batch20.md)
 
 [Fabric α42 — activity and caches / 稼働制御とキャッシュ](batch19.md)

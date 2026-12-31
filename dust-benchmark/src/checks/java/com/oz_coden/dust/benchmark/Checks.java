@@ -170,6 +170,14 @@ public final class Checks {
                 "network.terrain=true", "network.mib=8")).terrainMiB() == 8, "explicit transport");
         check(ServerPolicy.parse(List.of("network.auto=true", "network.initialMiB=4")).experiments().initialMiB() == 4
                 && ServerPolicy.parse(List.of("network.mib=1")).experiments().initialMiB() == 1, "history start");
+        var wake = ServerPolicy.parse(List.of()).experiments();
+        check(wake.mapWake() && !wake.crafter() && !wake.shulker(), "device defaults");
+        var cadence = new com.oz_coden.dust.server.MapCadence();
+        var token = new Object();
+        var updated = new Object();
+        check(cadence.due(12, 4, 3, token) && !cadence.due(12, 4, 3, token)
+                && cadence.due(12, 4, 3, updated) && !cadence.due(12, 4, 3, updated)
+                && cadence.due(12, 4, 3, updated), "Color wake preserves cadence");
         check(ServerPolicy.parse(List.of()).enabled().isEmpty(), "vanilla defaults");
         for (var invalid : List.of(List.of("network.initialMiB=0"),
                 List.of("network.mib=2", "network.initialMiB=3"), List.of("feature.unknown=true"), List.of("hopper.amount=0"),

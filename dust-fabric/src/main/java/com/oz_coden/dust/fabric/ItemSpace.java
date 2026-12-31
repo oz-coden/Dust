@@ -16,18 +16,32 @@ public final class ItemSpace {
         ItemSpace dust$space();
     }
 
+    private static long hits;
+    static long hits() { return hits; }
+    static void reset() { hits = 0; }
+
     private Object stamp;
     private int x0, y0, z0, x1, y1, z1;
     private boolean wet;
 
-    static boolean eligible(ItemEntity item, ServerPolicy.Experiments policy) {
-        return item.isInWater() ? policy.water() : policy.cellCache() && item.onGround()
+    private static boolean eligible(ItemEntity item, boolean water, ServerPolicy.Experiments policy) {
+        return water ? policy.water() : policy.cellCache() && item.onGround()
                 && item.getDeltaMovement().horizontalDistanceSqr() == 0;
     }
 
     public boolean clear(ServerLevel level, ItemEntity item, AABB box, ServerPolicy.Experiments policy) {
-        if (!eligible(item, policy) || !level.getServer().isSameThread()) return false;
         boolean water = item.isInWater();
+        return eligible(item, water, policy) && level.getServer().isSameThread() && prove(level, item, box, water);
+    }
+
+    static boolean cached(Member member, ServerLevel level, ItemEntity item, AABB box, ServerPolicy.Experiments policy) {
+        boolean water = item.isInWater();
+        // Allocate only on the first eligible query. A moving or flying drop usually cannot reuse a dry proof.
+        return eligible(item, water, policy) && level.getServer().isSameThread()
+                && member.dust$space().prove(level, item, box, water);
+    }
+
+    private boolean prove(ServerLevel level, ItemEntity item, AABB box, boolean water) {
         int x = Mth.floor(box.minX - 1.0E-7), y = Mth.floor(box.minY - 1.0E-7), z = Mth.floor(box.minZ - 1.0E-7);
         int a = Mth.floor(box.maxX + 1.0E-7), b = Mth.floor(box.maxY + 1.0E-7), c = Mth.floor(box.maxZ + 1.0E-7);
         if (!inside(x, a) || !inside(y, b) || !inside(z, c)
@@ -38,7 +52,10 @@ public final class ItemSpace {
         if (!(section instanceof RevisitCache.Stamp token)) return false;
         Object current = token.dust$stamp();
         if (current == stamp && water == wet && x == x0 && y == y0 && z == z0
-                && a == x1 && b == y1 && c == z1) return true;
+                && a == x1 && b == y1 && c == z1) {
+            hits++;
+            return true;
+        }
 
         var pos = new BlockPos.MutableBlockPos();
         for (int i = x - 1; i <= a + 1; i++) {

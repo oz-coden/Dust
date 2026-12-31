@@ -22,7 +22,8 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                             Experiments experiments) {
     public record Experiments(boolean cellCache, boolean water, int wetMerge, int range, int inactive, int repath,
                               boolean memories, boolean furnace, boolean brewing, boolean cooking,
-                              boolean automaticHistory, boolean eventSleep, boolean flowCache, int initialMiB) {}
+                              boolean automaticHistory, boolean eventSleep, boolean flowCache, int initialMiB,
+                              boolean crafter, boolean shulker, boolean mapWake) {}
 
 
     public static final Set<String> FEATURES = Set.of(
@@ -131,7 +132,9 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                 flag(settings, "sleep.furnace", false), flag(settings, "sleep.brewing", false),
                 flag(settings, "recipes.cooking", false), automatic, flag(settings, "sleep.events", false),
                 flag(settings, "items.flow", false),
-                number(settings, "network.initialMiB", Math.min(2, terrainMiB), terrainMiB));
+                number(settings, "network.initialMiB", Math.min(2, terrainMiB), terrainMiB),
+                flag(settings, "sleep.crafter", false), flag(settings, "sleep.shulker", false),
+                flag(settings, "decor.mapWake", true));
         if (experiments.repath() < 20) throw new IllegalArgumentException("mob.repath must be in 20..100");
         var result = new ServerPolicy(preset, priority, features,
                 number(settings, "hopper.interval", 8, 64), number(settings, "hopper.amount", batch, 64),

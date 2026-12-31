@@ -1,5 +1,6 @@
 package com.oz_coden.dust.fabric;
 
+import com.oz_coden.dust.server.ServerPolicy;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
 import net.minecraft.server.level.ServerLevel;
@@ -38,15 +39,15 @@ public final class MachineSleep {
     public static long parked() { return parked; }
     public static long resumed() { return resumed; }
 
-    static void configure(boolean furnace, boolean brewing, boolean events) {
+    static void configure(ServerPolicy.Experiments policy) {
         // Config reload can also disable sleep while machines are detached.
         for (var entry : PARKED.entrySet()) {
             var level = entry.getKey().getLevel();
             if (level != null) level.addBlockEntityTicker(entry.getValue());
         }
         clear();
-        enabled = furnace || brewing;
-        detach = enabled && events;
+        enabled = policy.furnace() || policy.brewing() || policy.crafter() || policy.shulker();
+        detach = enabled && policy.eventSleep();
         begin();
     }
 

@@ -36,8 +36,10 @@ public final class HookSwitches implements IMixinConfigPlugin {
             Map.entry("walk", List.of("WalkMixin")),
             Map.entry("repath", List.of("RepathMixin")),
             Map.entry("memoryGate", List.of("MemoryGateMixin")),
-            Map.entry("machines", List.of("MachineDispatchMixin", "MachineBindingMixin", "MachineHandleMixin",
+            Map.entry("machines", List.of("MachineDispatchMixin", "IdleCrafterMixin", "IdleShulkerMixin", "MachineBindingMixin", "MachineHandleMixin",
                     "MachineWakeMixin", "SlotWakeMixin", "IdleFurnaceMixin", "IdleBrewingMixin")),
+            Map.entry("crafter", List.of("IdleCrafterMixin")),
+            Map.entry("shulker", List.of("IdleShulkerMixin")),
             Map.entry("furnace", List.of("IdleFurnaceMixin")),
             Map.entry("brewing", List.of("IdleBrewingMixin")),
             Map.entry("mob", List.of("MobAiMixin")),
@@ -50,7 +52,7 @@ public final class HookSwitches implements IMixinConfigPlugin {
             Map.entry("crop", List.of("CropMixin")),
             Map.entry("push", List.of("PushMixin")),
             Map.entry("decor", List.of("DecorationMixin")),
-            Map.entry("maps", List.of("MapUpdateMixin")),
+            Map.entry("maps", List.of("MapUpdateMixin", "MapColorMixin")),
             Map.entry("leaves", List.of("LeafDecayMixin")),
             Map.entry("recipes", List.of("RecipeCandidatesMixin", "ShapelessAccess")),
             Map.entry("network", List.of("TerrainSenderMixin")),
@@ -79,10 +81,10 @@ public final class HookSwitches implements IMixinConfigPlugin {
         if (requested.contains("server.trim")) {
             // Do not load a Minecraft class or rely on a game config being available in the plugin.
             Set<String> include = new HashSet<>();
-            if (requested.contains("furnace") || requested.contains("brewing")) {
+            var devices = List.of("furnace", "brewing", "crafter", "shulker");
+            if (devices.stream().anyMatch(requested::contains) && !requested.contains("machines")) {
                 include.addAll(GROUPS.get("machines"));
-                if (!requested.contains("furnace") && !requested.contains("machines")) include.remove("IdleFurnaceMixin");
-                if (!requested.contains("brewing") && !requested.contains("machines")) include.remove("IdleBrewingMixin");
+                for (String key : devices) if (!requested.contains(key)) include.removeAll(GROUPS.get(key));
             }
             if (requested.contains("flow") || requested.contains("items")) include.add("SectionStampMixin");
             for (String key : requested) include.addAll(GROUPS.get(key));

@@ -23,8 +23,7 @@ public final class RestingItems {
                 && entity.level() == level && box.getClass() == AABB.class;
         // Do not allocate per-item state for flying drops or scan the halo twice on a cache miss.
         boolean proven = useCells
-                ? ItemSpace.eligible((ItemEntity) entity, policy)
-                    && ((ItemSpace.Member) entity).dust$space().clear((ServerLevel) level, (ItemEntity) entity, box, policy)
+                ? ItemSpace.cached((ItemSpace.Member) entity, (ServerLevel) level, (ItemEntity) entity, box, policy)
                 : clear(level, entity, box);
         if (!proven) {
             if (session.verifying()) session.fallback();
