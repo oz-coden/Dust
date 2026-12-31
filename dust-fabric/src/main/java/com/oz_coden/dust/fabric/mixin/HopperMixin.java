@@ -1,8 +1,11 @@
 package com.oz_coden.dust.fabric.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
-import com.oz_coden.dust.fabric.BarrelTransfer;
 import com.oz_coden.dust.fabric.BarrelSleep;
+import com.oz_coden.dust.fabric.BarrelTransfer;
+import com.oz_coden.dust.fabric.InventoryWatch;
 import com.oz_coden.dust.fabric.ServerOptions;
 import com.oz_coden.dust.server.ServerCadence;
 import net.minecraft.core.BlockPos;
@@ -10,6 +13,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.Container;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.HopperBlock;
+import net.minecraft.world.level.block.entity.Hopper;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
@@ -25,6 +29,43 @@ abstract class HopperMixin {
     @Unique private int dust$wait;
 
     @Unique private BarrelSleep dust$sleep;
+    @Unique private InventoryWatch dust$input;
+    @Unique private InventoryWatch dust$output;
+
+    @Inject(method = "suckInItems", allow = 1, cancellable = true, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/level/block/entity/HopperBlockEntity;getSlots("
+                    + "Lnet/minecraft/world/Container;Lnet/minecraft/core/Direction;)[I"))
+    private static void dust$emptySource(Level level, Hopper hopper, CallbackInfoReturnable<Boolean> cir,
+                                         @Local Container source) {
+        var options = ServerOptions.get();
+        if (!options.watchSources() || hopper.getClass() != HopperBlockEntity.class) return;
+        var self = (HopperMixin) (Object) hopper;
+        if (self.dust$input == null) self.dust$input = new InventoryWatch();
+        var watch = self.dust$input;
+        if (watch.hit(source, Direction.DOWN, options)) {
+            cir.setReturnValue(false);
+        } else if (watch.prepare(source, Direction.DOWN, options) && source.isEmpty()) {
+            watch.remember(source);
+            cir.setReturnValue(false);
+        }
+    }
+
+    @WrapOperation(method = "ejectItems", allow = 1, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/level/block/entity/HopperBlockEntity;isFullContainer("
+                    + "Lnet/minecraft/world/Container;Lnet/minecraft/core/Direction;)Z"))
+    private static boolean dust$full(Container dest, Direction face, Operation<Boolean> original,
+                                     @Local(argsOnly = true) HopperBlockEntity hopper) {
+        var options = ServerOptions.get();
+        if (!options.watchFull() || hopper.getClass() != HopperBlockEntity.class) return original.call(dest, face);
+        var self = (HopperMixin) (Object) hopper;
+        if (self.dust$output == null) self.dust$output = new InventoryWatch();
+        var watch = self.dust$output;
+        if (watch.hit(dest, face, options)) return true;
+        boolean supported = watch.prepare(dest, face, options);
+        boolean full = original.call(dest, face);
+        if (supported && full) watch.remember(dest);
+        return full;
+    }
 
     // Vanilla has already updated tickedGameTime and reset the cooldown. Entity pickup is independent.
     @Inject(method = "pushItemsTick", allow = 1, cancellable = true, at = @At(value = "INVOKE",

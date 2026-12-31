@@ -2,9 +2,9 @@
 
 Minecraft Java Edition 26.4.1 · Java 25 · Fabric Loader 0.20.1 · Fabric API 0.170.1+26.4.1
 
-Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.32.jar` in `mods/`. The same JAR can run on a dedicated server, on a client, or on both. Client installation does not activate dedicated server hooks in singleplayer.
+Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.33.jar` in `mods/`. The same JAR can run on a dedicated server, on a client, or on both. Client installation does not activate dedicated server hooks in singleplayer.
 
-検証用のゲームディレクトリを用意し、`mods/` に Fabric API と `dust-0.1.0-alpha.32.jar` を各1個入れる。専用サーバーだけ、クライアントだけ、両方のいずれでも使える。シングルプレイで専用サーバー向けの処理は動かない。
+検証用のゲームディレクトリを用意し、`mods/` に Fabric API と `dust-0.1.0-alpha.33.jar` を各1個入れる。専用サーバーだけ、クライアントだけ、両方のいずれでも使える。シングルプレイで専用サーバー向けの処理は動かない。
 
 | Command | Effect / 効果 |
 | --- | --- |
@@ -20,6 +20,7 @@ Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.32
 | `/dustclient reload` | Reload [client defaults](switches.md) for this connection. 接続中に設定ファイルを再読込。 |
 | `/dustbatch10` | Compare cached, padded and rectangle tests with idle sampling controls. 個別・旧一括・矩形再利用と休止を比較。 |
 | `/dustbatch10 stop` | Cancel Batch 10. 測定を中止。 |
+| `/dustbatch11` · `/dustbatch11 stop` | Static snapshots and virtual motion. 静的描画と仮想視点の移動試験・中止。 |
 | `/dustbatch9` | Test rest and group checks separately. 休止と一括判定を個別に測定。 |
 | `/dustbatch9 stop` | Cancel Batch 9. 測定を中止。 |
 | `/dustbatch8` | Compare automatic occlusion and gear. 自動遮蔽と装備表示の比較。 |
@@ -143,3 +144,11 @@ In Batches 4 and 5 the wall submits 60 fresh render states per frame (30 for arm
 Batch 4・5 では描画データだけを毎フレーム60個（防具立ては30個、基準は0個）追加し、ワールドに登録しない。各条件は準備1秒・記録2秒で順方向と逆方向の2回。距離は配置の基準値。遠距離の省略あり・なしは測定物だけに適用し、周囲は測定中に通常表示する。
 
 `frames.csv` の時間はナノ秒。100万で割るとミリ秒になる。p50・p95・p99 は待機も含むフレーム間隔、extract は測定物の描画データ準備と省略処理の経過時間。フレーム数と往復の差も確認する。看板で測るのは文字の描画処理。チャンクに含まれる板の形状は描画しない。可視性判定を経由しないため、遮蔽の効果、GPU 単独の時間、サーバーの Tick、地図の通信量、Dust 未導入時との差は測れない。
+
+## Batch 11 · static snapshots and a moving occlusion probe / 静的な描画データと移動判定
+
+Run `/dustbatch11` in a clear area as for Batch 10. Stay still for 26 three-second intervals. Stop with `/dustbatch11 stop`. Compare STANDARD and SNAPSHOT within each scene. SNAPSHOT reuses extracted render states only for detached, static test objects during a single scene. All objects are still submitted. It does not cache live world objects.
+
+SWEEP moves the occlusion test origin ±2 blocks across a partial wall, keeping the real camera and submissions fixed. Compare SCAN, CACHE and PLANE by reads and extraction times. `virtual_hidden` is the mean number hidden by the simulated view per frame. Different frame counts can end on different parts of the sweep.
+
+Batch 10 と同じ空き地で `/dustbatch11` を実行し、26区間（約78秒）静止する。中止は `/dustbatch11 stop`。額縁、輝く額縁、看板、発光文字の看板、倉庫ごとに通常と静的データ再利用を比較する。再利用は各試験内の固定モデルに限定し、実際のワールドには適用しない。後半は遮蔽判定用の視点のみを左右2ブロック移動し、全モデルを描画したまま3方式を比較する。virtual_hidden は仮想視点から隠れた数のフレーム平均。区間のフレーム数により移動周期の終点が異なる。

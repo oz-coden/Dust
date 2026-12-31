@@ -11,7 +11,7 @@ public final class BatchPlan {
         CHEST, STAND, EQUIPPED, MAP, STORAGE
     }
 
-    public enum Mode { STANDARD, PLAIN, SHADOW, REDUCED, EARLY,
+    public enum Mode { SNAPSHOT, SWEEP_SCAN, SWEEP_CACHE, SWEEP_PLANE, STANDARD, PLAIN, SHADOW, REDUCED, EARLY,
         WALL, WALL_LATE, WALL_EARLY, HALF, HALF_EARLY,
         OPEN_SCAN, OPEN_CACHE, HALF_SCAN, HALF_CACHE, WALL_SCAN, WALL_CACHE, LEAF_CLEAR, LEAF_OPAQUE,
         OPEN_AUTO, HALF_AUTO, WALL_AUTO, OPEN_REST, HALF_REST, WALL_REST, OPEN_GROUP, HALF_GROUP, WALL_GROUP,
@@ -114,6 +114,18 @@ public final class BatchPlan {
         for (Mode mode : List.of(Mode.OPEN_CACHE, Mode.OPEN_GROUP, Mode.OPEN_PLANE, Mode.OPEN_REST, Mode.OPEN_SMART,
                 Mode.HALF_CACHE, Mode.HALF_GROUP, Mode.HALF_PLANE, Mode.HALF_REST, Mode.HALF_SMART,
                 Mode.WALL_CACHE, Mode.WALL_GROUP, Mode.WALL_PLANE, Mode.WALL_REST, Mode.WALL_SMART)) {
+            plan.add(new Scene(1, Kind.STORAGE, 10, mode));
+        }
+        return mirror(plan);
+    }
+
+    public static List<Scene> batch11() {
+        var plan = new ArrayList<Scene>();
+        for (Kind kind : List.of(Kind.ITEM, Kind.GLOW_ITEM, Kind.TEXT, Kind.GLOW_TEXT, Kind.STORAGE)) {
+            plan.add(new Scene(1, kind, 10, Mode.STANDARD));
+            plan.add(new Scene(1, kind, 10, Mode.SNAPSHOT));
+        }
+        for (Mode mode : List.of(Mode.SWEEP_SCAN, Mode.SWEEP_CACHE, Mode.SWEEP_PLANE)) {
             plan.add(new Scene(1, Kind.STORAGE, 10, mode));
         }
         return mirror(plan);

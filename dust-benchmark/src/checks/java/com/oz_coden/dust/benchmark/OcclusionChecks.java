@@ -12,6 +12,29 @@ import java.util.Random;
 
 final class OcclusionChecks {
     private OcclusionChecks() {}
+    private static void sweep() {
+        var plan = BatchPlan.batch11();
+        check(plan.size() == 26, "batch11 size");
+        for (int i = 0; i < 13; i++) {
+            var a = plan.get(i);
+            var b = plan.get(25 - i);
+            check(a.pass() == 1 && b.pass() == 2 && a.mode() == b.mode() && a.kind() == b.kind(), "batch11 mirror");
+        }
+        var test = new Occlusion();
+        var baseline = new Occlusion();
+        for (int frame = 0; frame < 128; frame++) {
+            double eye = (Math.abs((frame & 63) - 32) - 16) / 8.0;
+            int seam = frame < 64 ? 0 : -1;
+            Occlusion.Grid wall = (x, y, z) -> z == 5 && x < seam && x >= -5 && y >= -3 && y < 3;
+            baseline.begin(eye, 0, 0, false);
+            test.begin(eye, 0, 0, true, false, false, true);
+            for (int i = 0; i < 120; i++) {
+                double x = i % 10 - 4.5, y = (i % 60) / 10 - 2.5;
+                double z = i < 60 ? 10 : 11, radius = i < 60 ? 0.85 : 1;
+                check(test.covered(wall, x, y, z, radius) == baseline.covered(wall, x, y, z, radius), "moving eye");
+            }
+        }
+    }
 
     private static void check(boolean valid, String name) {
         if (!valid) throw new AssertionError(name);
@@ -20,6 +43,7 @@ final class OcclusionChecks {
     static void run() {
         batch9();
         rectangles();
+        sweep();
         for (boolean map : new boolean[]{false, true}) {
             var plan = BatchPlan.batch7(map);
             check(plan.size() == (map ? 34 : 28), "batch 7 length");

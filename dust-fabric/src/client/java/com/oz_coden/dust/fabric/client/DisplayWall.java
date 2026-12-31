@@ -8,6 +8,8 @@ import com.oz_coden.dust.client.DetailPolicy;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.ArmorStandRenderState;
 import net.minecraft.client.renderer.entity.state.ItemFrameRenderState;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
@@ -47,19 +49,24 @@ final class DisplayWall {
     private int submitted;
     private int prepared;
     private boolean verifiedGear;
+    private final Direction sweep;
+    private int step;
+    private List<EntityRenderState> snapshots;
+    private List<BlockEntityRenderState> blockSnapshots;
 
     DisplayWall(Minecraft mc, BlockPos origin, Direction look, Scene scene, ItemStack map) {
         Kind kind = scene.kind();
+        sweep = scene.mode().name().startsWith("SWEEP_") ? look.getClockWise() : null;
         maps = kind == Kind.MAP;
         screen = switch (scene.mode()) {
-            case HALF, HALF_EARLY, WALL, WALL_LATE, WALL_EARLY, HALF_SCAN, HALF_CACHE,
+            case SWEEP_SCAN, SWEEP_CACHE, SWEEP_PLANE, HALF, HALF_EARLY, WALL, WALL_LATE, WALL_EARLY, HALF_SCAN, HALF_CACHE,
                     HALF_AUTO, WALL_AUTO, HALF_REST, HALF_GROUP, WALL_REST, WALL_GROUP,
                     HALF_PLANE, HALF_SMART, WALL_PLANE, WALL_SMART,
                     WALL_SCAN, WALL_CACHE, LEAF_CLEAR, LEAF_OPAQUE -> new ScreenWall(mc, origin, look, scene.mode());
             default -> null;
         };
         trial = switch (scene.mode()) {
-            case OPEN_PLANE, OPEN_SMART, OPEN_REST, OPEN_GROUP, OPEN_SCAN, OPEN_CACHE, HALF_SCAN, HALF_CACHE,
+            case SWEEP_SCAN, SWEEP_CACHE, SWEEP_PLANE, OPEN_PLANE, OPEN_SMART, OPEN_REST, OPEN_GROUP, OPEN_SCAN, OPEN_CACHE, HALF_SCAN, HALF_CACHE,
                     OPEN_AUTO, HALF_AUTO, WALL_AUTO, HALF_REST, HALF_GROUP, WALL_REST, WALL_GROUP,
                     HALF_PLANE, HALF_SMART, WALL_PLANE, WALL_SMART,
                     WALL_SCAN, WALL_CACHE, LEAF_CLEAR, LEAF_OPAQUE ->
@@ -157,11 +164,27 @@ final class DisplayWall {
         prepared = 0;
         submitted = 0;
         if (screen != null) screen.extract(mc, level);
-        if (trial != null) trial.begin(level.cameraRenderState.pos);
+        // Only detached, immutable fixtures within this three-second scene can reuse state.
+        if (snapshots != null) {
+            level.entityRenderStates.addAll(snapshots);
+            level.blockEntityRenderStates.addAll(blockSnapshots);
+            submitted = size();
+            return;
+        }
+        if (trial != null) {
+            var eye = level.cameraRenderState.pos;
+            if (sweep != null) {
+                double offset = (Math.abs((step++ & 63) - 32) - 16) / 8.0;
+                eye = eye.add(offset * sweep.getStepX(), 0, offset * sweep.getStepZ());
+            }
+            trial.begin(eye);
+        }
         boolean late = mode == Mode.WALL_LATE;
         for (int i = 0; i < entities.size(); i++) {
             boolean hidden = trial == null ? screen != null && screen.hidden(i)
                     : !trial.test.sleeping() && WorldOcclusion.frame(trial.test, trial, entities.get(i));
+            // Virtual visibility is measured but never applied to the real camera.
+            if (sweep != null) hidden = false;
             if (hidden && !late) continue;
             var state = mc.getEntityRenderDispatcher().extractEntity(entities.get(i), 1.0f);
             if (state instanceof ArmorStandRenderState stand && mode != Mode.STANDARD) {
@@ -183,6 +206,8 @@ final class DisplayWall {
         for (int i = 0; i < blocks.size(); i++) {
             boolean hidden = trial == null ? screen != null && screen.hidden(i)
                     : !trial.test.sleeping() && WorldOcclusion.block(trial.test, trial, blocks.get(i).getBlockPos());
+            // Virtual visibility is measured but never applied to the real camera.
+            if (sweep != null) hidden = false;
             if (hidden && !late) continue;
             var state = mc.getBlockEntityRenderDispatcher().tryExtractRenderState(blocks.get(i), 1.0f, null, false);
             if (state == null) throw new IllegalStateException("Block renderer unavailable");
@@ -191,6 +216,10 @@ final class DisplayWall {
                 level.blockEntityRenderStates.add(state);
                 submitted++;
             }
+        }
+        if (mode == Mode.SNAPSHOT) {
+            snapshots = List.copyOf(level.entityRenderStates.subList(firstEntity, level.entityRenderStates.size()));
+            blockSnapshots = List.copyOf(level.blockEntityRenderStates.subList(firstBlock, level.blockEntityRenderStates.size()));
         }
         if (mode == Mode.REDUCED) {
             // Retain the original post-extraction comparison even when gameplay uses the early path.

@@ -57,6 +57,27 @@ final class ExperienceTest {
                 if (small != 128 || large != 128 || tool.getDamageValue() != 0
                         || player.totalExperience - before != 496) throw new AssertionError("XP / repair conservation");
             }
+            ServerOptions.apply(List.of("xp.combine=true"));
+            var tool = new ItemStack(Items.DIAMOND_PICKAXE);
+            tool.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
+                    .getOrThrow(Enchantments.MENDING), 1);
+            tool.setDamageValue(32);
+            player.setItemSlot(EquipmentSlot.MAINHAND, tool);
+            int before = player.totalExperience;
+            for (int i = 0; i < 257; i++) {
+                ExperienceOrb.award(level, center, 1);
+                ExperienceOrb.award(level, center, 3);
+            }
+            var combined = level.getEntitiesOfClass(ExperienceOrb.class, box);
+            if (combined.size() != 2 || combined.stream().mapToInt(ExperienceOrb::getValue).sum() != 1028)
+                throw new AssertionError("combined XP capacity");
+            for (var orb : combined) {
+                player.takeXpDelay = 0;
+                orb.playerTouch(player);
+                if (!orb.isRemoved() || player.takeXpDelay != 2) throw new AssertionError("combined pickup");
+            }
+            if (tool.getDamageValue() != 0 || player.totalExperience - before != 1012)
+                throw new AssertionError("combined repair");
         } finally {
             for (var orb : level.getEntitiesOfClass(ExperienceOrb.class, box)) orb.discard();
             level.getServer().getPlayerList().remove(player);

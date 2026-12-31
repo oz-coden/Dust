@@ -40,9 +40,11 @@ public final class BatchTest {
             var defaults = ServerOptions.get();
             require(defaults.chestAmount() == 1 && !defaults.wake() && !defaults.revisit()
                     && defaults.distant() == 1 && defaults.push() == 1 && defaults.frames() == 1
-                    && defaults.paintings() == 1 && defaults.stands() == 1 && !defaults.xpGroup(), "preset changed timing");
+                    && defaults.paintings() == 1 && defaults.stands() == 1 && !defaults.xpGroup()
+                    && !defaults.watchSources() && !defaults.watchFull() && !defaults.combineXp(), "preset changed timing");
             for (String key : List.of("hopper.chestAmount=17", "hopper.wake=yes", "mob.push=0", "mob.distant=21",
-                    "decor.frames=-1", "decor.paintings=100", "decor.stands=0", "chunk.revisit=always", "xp.group=1")) {
+                    "decor.frames=-1", "decor.paintings=100", "decor.stands=0", "chunk.revisit=always", "xp.group=1",
+                    "hopper.sources=1", "hopper.full=always", "xp.combine=yes")) {
                 try {
                     ServerOptions.apply(List.of("preset=vanilla", key));
                     throw new AssertionError(key);
@@ -57,6 +59,7 @@ public final class BatchTest {
             packets(level, p.above(10));
             ExperienceTest.check(test, p.above(15));
             MemoryTest.check(test, p.above(20));
+            InventoryTest.check(level, p.above(25));
         } finally {
             ServerOptions.apply(List.of());
         }
@@ -79,7 +82,7 @@ public final class BatchTest {
         HopperBlockEntity.pushItemsTick(level, p, state, h);
         require(TuningTest.count(dst) == 1, "barrel setting leaked");
         for (int amount : new int[]{2, 4, 16}) {
-            ServerOptions.apply(List.of("hopper.chestAmount=" + amount));
+            ServerOptions.apply(List.of("hopper.chestAmount=" + amount, "hopper.full=true", "hopper.sources=true"));
             for (int stock : new int[]{1, 3, 4, 5, 16, 64}) {
                 for (int free : new int[]{0, 1, 2, 3, 4, 8, 16}) {
                     for (int kind = 0; kind < 3; kind++) {
