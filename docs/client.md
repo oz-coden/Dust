@@ -9,6 +9,8 @@ Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.37
 | Command | Effect / 効果 |
 | --- | --- |
 | `/dustclient` | Show the current server’s Fabric peer_v1 advertisement and detail setting. 接続先の対応状況と描画設定を表示。 |
+| `/dustclient borderCache on` · `/dustclient borderCache off` | Toggle reuse of visible frame models. 表示中の枠モデルの再利用をオン・オフ。 |
+| `/dustclient frames flat` · `/dustclient frames vanilla` | Flatten eligible items or restore standard geometry. 対応アイテムを平面化・通常の形状に戻す。 |
 | `/dustclient border hide` · `/dustclient border show` | Toggle item-only display at all distances. 全距離で中身入り額縁の枠を隠す設定をオン・オフ。 |
 | `/dustclient reduce` | Hide sign text and non-map frame contents beyond 16 blocks for this connection. 16ブロックより遠い看板の文字と額縁の中身を非表示にする。地図は維持。 |
 | `/dustclient signs plain` | Remove colored glowing outlines while retaining brightness and text. 発光と文字色を保って縁取りを省略。 |
@@ -20,11 +22,12 @@ Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.37
 | `/dustclient occlusion on\|leaves\|auto\|auto_leaves\|off` | Enable opaque walls, include opaque leaves, or disable. 壁・不透明な葉を含む壁・オフを選択。 |
 | `/dustclient gear` | Configure equipment display by subject and layer. 対象・部位別の装備表示設定。 |
 | `/dustclient reload` | Reload [client defaults](switches.md) for this connection. 接続中に設定ファイルを再読込。 |
-| `/dustbatch10` | Compare cached, padded and rectangle tests with idle sampling controls. 個別・旧一括・矩形再利用と休止を比較。 |
-| `/dustbatch10 stop` | Cancel Batch 10. 測定を中止。 |
-| `/dustbatch11` · `/dustbatch11 stop` | Static snapshots and virtual motion. 静的描画と仮想視点の移動試験・中止。 |
+| `/dustbatch14` · `/dustbatch14 stop` | Compare frame reuse, flat models and item-only rendering. 枠の再利用・平面化・中身だけの描画を比較。 |
 | `/dustbatch13` · `/dustbatch13 stop` | Compare frame geometry and flat icons. 額縁と平面アイコンの比較。 |
 | `/dustbatch12` · `/dustbatch12 stop` | Baked item models and sign outline costs. 額縁モデルと発光看板の比較・中止。 |
+| `/dustbatch11` · `/dustbatch11 stop` | Static snapshots and virtual motion. 静的描画と仮想視点の移動試験・中止。 |
+| `/dustbatch10` | Compare cached, padded and rectangle tests with idle sampling controls. 個別・旧一括・矩形再利用と休止を比較。 |
+| `/dustbatch10 stop` | Cancel Batch 10. 測定を中止。 |
 | `/dustbatch9` | Test rest and group checks separately. 休止と一括判定を個別に測定。 |
 | `/dustbatch9 stop` | Cancel Batch 9. 測定を中止。 |
 | `/dustbatch8` | Compare automatic occlusion and gear. 自動遮蔽と装備表示の比較。 |

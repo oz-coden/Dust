@@ -2,7 +2,7 @@
 
 [English overview](../README.md) · [日本語概要](../README.ja.md) · [Benchmark protocol / 性能検証](benchmarks.md)
 
-See [client commands and Batch 4 / クライアント版と描画計測](client.md) for optional client installation.
+See [client commands and rendering benchmarks / クライアント版と描画計測](client.md) for optional client installation.
 
 This preview measures tick times, entity activity and chunk activity on a dedicated server. By default Minecraft handles all chunk work. The [block contact](#contacts), [collision box](#collisions), [resting items](#items), [item collision candidates](#candidates), [menu synchronization](#slots), [goal cleanup](mobs.md), [walking path search](mobs.md), [route reconstruction](mobs.md), [chunk range](ranges.md), [structure blending](blend.md), [terrain noise](noise.md), [biome generation](biomes.md), [empty load](loads.md), [palette encoding](palettes.md), [uniform sections](uniform.md), [save pacing](saves.md) and [send selection](selection.md) switches are independent. Dust keeps measurements in memory and does no periodic statistics writes. Normal server logs and world saves continue.
 
