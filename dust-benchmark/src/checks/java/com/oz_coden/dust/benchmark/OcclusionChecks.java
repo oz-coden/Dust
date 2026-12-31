@@ -1,6 +1,8 @@
 package com.oz_coden.dust.benchmark;
 
 import com.oz_coden.dust.client.BatchPlan;
+import com.oz_coden.dust.client.ClientPolicy;
+import java.util.List;
 import com.oz_coden.dust.client.Occlusion;
 import com.oz_coden.dust.client.GearPolicy;
 import com.oz_coden.dust.client.GearPolicy.Display;
@@ -16,6 +18,7 @@ final class OcclusionChecks {
     }
 
     static void run() {
+        batch9();
         for (boolean map : new boolean[]{false, true}) {
             var plan = BatchPlan.batch7(map);
             check(plan.size() == (map ? 34 : 28), "batch 7 length");
@@ -49,6 +52,44 @@ final class OcclusionChecks {
         adaptive();
         equipment();
         randomized();
+    }
+
+    private static void batch9() {
+        var plan = BatchPlan.batch9();
+        check(plan.size() == 24 && plan.stream().map(BatchPlan.Scene::mode).distinct().count() == 12, "batch 9");
+        for (int i = 0; i < 12; i++) {
+            check(plan.get(i).mode() == plan.get(23 - i).mode() && plan.get(23 - i).pass() == 2, "reverse");
+        }
+        var defaults = ClientPolicy.parse(List.of());
+        check(!defaults.frames() && !defaults.signs() && !defaults.occlusion() && !defaults.gear().active(), "default");
+        var cfg = ClientPolicy.parse(List.of("\ufeffpreset: aggressive", "frames.reduce: false # keep",
+                "occlusion.groups: false", "gear.stands.hands: show", "gear.self.armor: hide"));
+        check(cfg.signs() && !cfg.frames() && cfg.rest() && !cfg.groups() && cfg.occlusion(), "client overrides");
+        check(cfg.gear().mask(Subject.SELF, 0) == GearPolicy.bit(Part.ARMOR)
+                && (cfg.gear().mask(Subject.STANDS, 257) & GearPolicy.bit(Part.HANDS)) == 0, "gear YAML");
+        for (String bad : List.of("preset: vanilla", "  gear: false", "unknown: true", "gear.self.hands: none",
+                "signs.reduce: 1", "occlusion.rest: [false]", "frames.reduce: false: true")) {
+            try {
+                ClientPolicy.parse(List.of("preset: balanced", bad));
+                throw new AssertionError(bad);
+            } catch (IllegalArgumentException expected) {
+                check(!expected.getMessage().isEmpty(), "diagnostic");
+            }
+        }
+        for (boolean rest : new boolean[]{true, false}) {
+            for (boolean group : new boolean[]{true, false}) {
+                var c = new Occlusion();
+                for (int i = 0; i < 4; i++) {
+                    c.begin(0, 0, 0, true, rest, group);
+                    c.covered((x, y, z) -> false, 0, 0, 10, 1);
+                }
+                check(c.sleeping() == rest, "independent sleep");
+                c.begin(0, 0, 0.1, true, rest, group);
+                Occlusion.Grid solid = (x, y, z) -> z == 5;
+                check(c.covered(solid, -1.5, 0, 10, 1) && c.covered(solid, -0.5, 1, 11, 1)
+                        && (c.groupHits() > 0) == group, "independent groups");
+            }
+        }
     }
 
     private static void adaptive() {

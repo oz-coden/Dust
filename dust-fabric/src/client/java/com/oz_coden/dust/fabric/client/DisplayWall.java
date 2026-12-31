@@ -53,11 +53,13 @@ final class DisplayWall {
         maps = kind == Kind.MAP;
         screen = switch (scene.mode()) {
             case HALF, HALF_EARLY, WALL, WALL_LATE, WALL_EARLY, HALF_SCAN, HALF_CACHE,
-                    HALF_AUTO, WALL_AUTO, WALL_SCAN, WALL_CACHE, LEAF_CLEAR, LEAF_OPAQUE -> new ScreenWall(mc, origin, look, scene.mode());
+                    HALF_AUTO, WALL_AUTO, HALF_REST, HALF_GROUP, WALL_REST, WALL_GROUP,
+                    WALL_SCAN, WALL_CACHE, LEAF_CLEAR, LEAF_OPAQUE -> new ScreenWall(mc, origin, look, scene.mode());
             default -> null;
         };
         trial = switch (scene.mode()) {
-            case OPEN_SCAN, OPEN_CACHE, HALF_SCAN, HALF_CACHE, OPEN_AUTO, HALF_AUTO, WALL_AUTO,
+            case OPEN_REST, OPEN_GROUP, OPEN_SCAN, OPEN_CACHE, HALF_SCAN, HALF_CACHE,
+                    OPEN_AUTO, HALF_AUTO, WALL_AUTO, HALF_REST, HALF_GROUP, WALL_REST, WALL_GROUP,
                     WALL_SCAN, WALL_CACHE, LEAF_CLEAR, LEAF_OPAQUE ->
                     new TrialGrid(mc, screen, scene.mode());
             default -> null;
@@ -157,7 +159,7 @@ final class DisplayWall {
         boolean late = mode == Mode.WALL_LATE;
         for (int i = 0; i < entities.size(); i++) {
             boolean hidden = trial == null ? screen != null && screen.hidden(i)
-                    : WorldOcclusion.frame(trial.test, trial, entities.get(i));
+                    : !trial.test.sleeping() && WorldOcclusion.frame(trial.test, trial, entities.get(i));
             if (hidden && !late) continue;
             var state = mc.getEntityRenderDispatcher().extractEntity(entities.get(i), 1.0f);
             if (state instanceof ArmorStandRenderState stand && mode != Mode.STANDARD) {
@@ -178,7 +180,7 @@ final class DisplayWall {
         }
         for (int i = 0; i < blocks.size(); i++) {
             boolean hidden = trial == null ? screen != null && screen.hidden(i)
-                    : WorldOcclusion.block(trial.test, trial, blocks.get(i).getBlockPos());
+                    : !trial.test.sleeping() && WorldOcclusion.block(trial.test, trial, blocks.get(i).getBlockPos());
             if (hidden && !late) continue;
             var state = mc.getBlockEntityRenderDispatcher().tryExtractRenderState(blocks.get(i), 1.0f, null, false);
             if (state == null) throw new IllegalStateException("Block renderer unavailable");

@@ -56,15 +56,16 @@ final class BatchRun {
                 .append(",objects,frames,p50_ns,p95_ns,p99_ns,extract_p50_ns,extract_p95_ns")
                 .append(number >= 6 ? ",prepared,submitted" : "")
                 .append(number >= 7 ? ",reads,hits,reused" : "")
-                .append(number == 8 ? ",grouped,resting" : "").append('\n');
+                .append(number >= 8 ? ",grouped,resting" : "").append('\n');
         this.source = source;
         var held = source.getPlayer().getOffhandItem();
         var id = held.get(DataComponents.MAP_ID);
-        map = number != 8 && held.is(Items.FILLED_MAP) && id != null && source.getLevel().getMapData(id) != null
+        map = number < 8 && held.is(Items.FILLED_MAP) && id != null && source.getLevel().getMapData(id) != null
                 ? held.copy() : ItemStack.EMPTY;
         plan = switch (number) {
             case 4 -> BatchPlan.scenes(!map.isEmpty());
             case 5 -> BatchPlan.batch5();
+            case 9 -> BatchPlan.batch9();
             case 8 -> BatchPlan.batch8();
             case 7 -> BatchPlan.batch7(!map.isEmpty());
             case 6 -> BatchPlan.batch6(!map.isEmpty());
@@ -151,7 +152,7 @@ final class BatchRun {
             if (number >= 7) {
                 if (wall.trial() == null) csv.append(",0,0,0");
                 else wall.trial().append(csv, samples.size());
-                if (number == 8) {
+                if (number >= 8) {
                     if (wall.trial() == null) csv.append(",0,0");
                     else wall.trial().appendAuto(csv, samples.size());
                 }

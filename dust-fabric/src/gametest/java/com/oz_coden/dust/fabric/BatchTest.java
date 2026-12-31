@@ -56,6 +56,7 @@ public final class BatchTest {
             entities(level, p.above(5));
             packets(level, p.above(10));
             ExperienceTest.check(test, p.above(15));
+            MemoryTest.check(test, p.above(20));
         } finally {
             ServerOptions.apply(List.of());
         }
@@ -199,7 +200,7 @@ public final class BatchTest {
         level.setBlock(p, stone, 2);
         byte[] b = bytes(chunk);
         require(!Arrays.equals(a, b) && RevisitCache.size() == 0, "packet controls");
-        ServerOptions.apply(List.of("chunk.revisit=true"));
+        ServerOptions.apply(List.of("chunk.revisit=true", "cache.share=true"));
         for (int n : new int[]{1, 8, 16, 64}) {
             for (int i = 0; i < 64; i++) {
                 if (i % n == 0) level.setBlock(p, (i / n & 1) == 0 ? dirt : stone, 2);

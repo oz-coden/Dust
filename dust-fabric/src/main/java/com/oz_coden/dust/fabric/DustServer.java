@@ -8,6 +8,7 @@ import java.util.function.Supplier;
 import net.fabricmc.api.DedicatedServerModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -78,6 +79,7 @@ public final class DustServer implements DedicatedServerModInitializer {
             resetServer();
             ServerOptions.load();
         });
+        ServerLevelEvents.UNLOAD.register((server, level) -> RevisitCache.unload(level));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> resetServer());
         ServerTickEvents.START_SERVER_TICK.register(server -> {
             long now = System.nanoTime();

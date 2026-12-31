@@ -21,7 +21,29 @@ import net.minecraft.world.phys.Vec3;
 
 /** Client-thread view, used only while extracting the current world. */
 public final class WorldOcclusion implements Occlusion.Grid {
-    enum Mode { OFF, ON, LEAVES, AUTO, AUTO_LEAVES }
+    enum Mode {
+        OFF(false, false, false), ON(false, false, false), LEAVES(true, false, false),
+        REST(false, true, false), REST_LEAVES(true, true, false),
+        GROUP(false, false, true), GROUP_LEAVES(true, false, true),
+        AUTO(false, true, true), AUTO_LEAVES(true, true, true);
+
+        final boolean leaves, rest, groups;
+
+        Mode(boolean leaves, boolean rest, boolean groups) {
+            this.leaves = leaves;
+            this.rest = rest;
+            this.groups = groups;
+        }
+
+        static Mode of(com.oz_coden.dust.client.ClientPolicy policy) {
+            if (!policy.occlusion()) return OFF;
+            for (var mode : values()) {
+                if (mode != OFF && mode.leaves == policy.leaves() && mode.rest == policy.rest()
+                        && mode.groups == policy.groups()) return mode;
+            }
+            throw new IllegalArgumentException("Invalid visibility mode");
+        }
+    }
     private final Occlusion test = new Occlusion();
     private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
     private ClientLevel level;
@@ -31,9 +53,9 @@ public final class WorldOcclusion implements Occlusion.Grid {
     void begin(ClientLevel world, Vec3 eye, Mode mode, boolean cache) {
         level = world;
         var options = Minecraft.getInstance().options;
-        leaves = (mode == Mode.LEAVES || mode == Mode.AUTO_LEAVES) && !options.cutoutLeaves().get();
+        leaves = mode.leaves && !options.cutoutLeaves().get();
         fade = Util.toMillis(options.chunkSectionFadeInTime().get());
-        test.begin(eye.x, eye.y, eye.z, cache, mode == Mode.AUTO || mode == Mode.AUTO_LEAVES);
+        test.begin(eye.x, eye.y, eye.z, cache, mode.rest, mode.groups);
     }
 
     void end() { level = null; }

@@ -1,0 +1,75 @@
+# Fabric configuration / Fabric 個別設定
+
+Minecraft 26.4.1 · Dust alpha.31
+
+Create only the UTF-8 files you need under the instance's `config/` folder. Each uses a **flat YAML subset**. Write one dotted key and plain scalar per line, with a space after the colon. Comments starting with # are allowed. Nested mappings, quotes, lists, duplicate keys and unknown options are rejected. A missing file restores defaults. Explicit values override presets in any order. Reload failures retain the last applied policy.
+
+インスタンスの `config/` に必要なファイルだけを UTF-8 で作成する。YAML のうち、階層なしの「キー、コロン、半角空白、値」と # コメントに対応。入れ子、引用符、リスト、重複、未知の項目は使えない。明示した値をプリセットより優先する。再読込の失敗時は現在値を維持し、ファイル削除後の再読込で既定値に戻る。
+
+## Dedicated server / 専用サーバー · dust.yml
+
+```yaml
+preset: aggressive
+xp.group: false
+feature.paths: false
+drops.filter: true
+drops.range: 1
+cache.entries: 64
+cache.kib: 8192
+```
+
+Use `/dust config reload`. Keep only one of `dust.yml` and `dust.properties`. All [server profile keys](profiles.md) work in either format. The default is vanilla. The example opts into performance features except path optimization, keeps ordinary XP and pickup merge distance, and enables packet caching and sharing.
+
+`/dust config reload` で適用する。`dust.properties` との併用は不可。[既存の設定一覧](profiles.md)の全項目を指定できる。既定は vanilla。例では aggressive から経路探索の最適化と経験値の集約を外し、ドロップ合流距離を通常に戻す。ホッパー・作物・Mob の間隔変更は別途指定する。
+
+| Key | Default → aggressive | Scope / 効果 |
+| --- | --- | --- |
+| xp.group | false → true | Same-value XP awards / 同じ値の経験値の集約 |
+| drops.range | 1 → 3 | Horizontal search multiplier 1–6, 0.5 blocks per step / 合流探索の水平範囲倍率。1段階あたり0.5ブロック |
+| drops.filter | false → true | Skip different ordinary item types before collecting candidates / 異種の通常アイテムを候補リストから除外 |
+| chunk.revisit | false → true | Reuse unchanged section bytes / 未変更のチャンク内セクションの再送データを再利用 |
+| cache.share | false → true | Share identical whole payloads within that cache / 同じ内容のバイト列を共有 |
+| cache.entries | 64 | 1–512 entries, including bypass windows / 休止中を含む件数 |
+| cache.kib | 8192 | 1–65536 KiB, unique payload bytes only / 重複を除く保持バイト列の上限 |
+
+A wider range can merge drops across walls, change collection order and increase search cost. XP grouping can change pickup timing. Use a test world first. Sharing trades comparison work for space and only applies with chunk.revisit. Limits exclude metadata, temporary buffers and the rest of the heap. Reload clears the cache. Level unload releases that dimension. Inspect bytes, hits, shared reuses and evictions with `/dust config`.
+
+範囲拡大は壁越しの合流や回収順の変化、探索負荷の増加を招くことがある。経験値の取得タイミングも変わり得るため、テスト用ワールドで試す。共有は chunk.revisit 使用時のみ有効で、比較処理が増える。容量上限に管理情報や一時領域、ほかのヒープ使用量は含まない。再読込で全件、ディメンション終了時に該当分を解放。`/dust config` で保持量・ヒット・共有・追い出し回数を確認できる。
+
+## Client / クライアント · dust-client.yml
+
+```yaml
+preset: aggressive
+frames.reduce: false
+signs.reduce: true
+signs.outline: near
+occlusion.enabled: true
+occlusion.rest: true
+occlusion.groups: false
+occlusion.leaves: false
+gear.self.armor: hide
+gear.others.armor: show
+gear.stands.hands: near
+```
+
+Loaded on join or `/dustclient reload`. [Commands](client.md) are temporary. `/dustclient full` resets this connection only. Vanilla shows all equipment and keeps original rendering. Balanced enables occlusion with idle sampling. Aggressive also enables groups, reduces distant frame contents and sign text, uses near outlines and sets all armor stand layers to near. Leaves are opt-in and require opaque leaves. Other equipment remains visible unless explicitly configured.
+
+接続時または `/dustclient reload` に読み込む。[コマンド](client.md)は一時変更で、`/dustclient full` は接続中だけ通常に戻す。vanilla は通常表示、balanced は遮蔽と休止、aggressive はさらに一括判定、遠距離の額縁の中身と看板文字の省略、縁取りと防具立て全装備の near を有効にする。葉は不透明描画時のみ別途指定。他人の装備は明示しない限り残る。
+
+- `signs.outline` accepts `vanilla`, `plain`, `shadow`, `near`.
+- `gear.<self|others|mobs|stands>.<armor|glint|trim|hands|wings>` accepts `show`, `near` (≤16 blocks), `hide`.
+- Other client switches accept `true` or `false`. Occlusion sub-options require `occlusion.enabled`.
+
+## Startup conflicts / 起動時の競合 · dust-hooks.yml
+
+```yaml
+xp: false
+drops: false
+```
+
+Restart after editing. A false value excludes the corresponding Mixin family even if the runtime profile requests it. True permits injection and leaves the runtime setting in control. Invalid hook files can prevent startup. Correct or remove the file to recover. Disabling hooks can remove related counters. Keep all hooks for benchmarking.
+
+変更後は再起動する。false はプリセットやコマンドにかかわらず該当する Mixin を除外する。true は差し込みを許可し、有効化は通常設定に従う。不正な場合は起動に失敗することがあるため、修正するかファイルを取り除く。関連する計測も止まる場合がある。ベンチマーク時は全フックを許可する。
+
+- Server / 専用サーバー — selection, loads, biomes, noise, palettes, blend, ranges, paths, uniform, pacing, walk, goals, contacts, collisions, items, candidates, slots, xp, drops, revisit, hopper, crop, push, decor, mob
+- Client / クライアント — occlusion, frames

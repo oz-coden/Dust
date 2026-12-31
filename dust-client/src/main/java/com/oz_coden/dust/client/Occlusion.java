@@ -27,7 +27,7 @@ public final class Occlusion {
 
     // A negative result is safe to reuse only as a decision to draw more.
     private int emptyViews, wait, groupHits;
-    private boolean automatic, sleeping;
+    private boolean automatic, grouping, sleeping;
     private Groups groups;
 
     private static final class Groups {
@@ -50,6 +50,11 @@ public final class Occlusion {
 
     /** After three unproductive views, check once per 16 views until a hit or camera movement. */
     public void begin(double x, double y, double z, boolean cache, boolean adaptive) {
+        begin(x, y, z, cache, adaptive, adaptive);
+    }
+
+    public void begin(double x, double y, double z, boolean cache, boolean adaptive, boolean group) {
+        grouping = group;
         if (!adaptive || !automatic || x != eyeX || y != eyeY || z != eyeZ || hidden != 0) {
             emptyViews = wait = 0;
         } else if (!sleeping && tested > 0 && ++emptyViews >= 3) {
@@ -81,7 +86,7 @@ public final class Occlusion {
         int slot = hash(floor(x), floor(y), floor(z));
         // Each two-block cell fits in a cube of radius two including the target's padding.
         // A failed group proof falls back to individual tests, never to a hidden result.
-        if (automatic && radius <= 1 && group(grid, floor(x) | 1, floor(y) | 1, floor(z) | 1)) {
+        if (grouping && radius <= 1 && group(grid, floor(x) | 1, floor(y) | 1, floor(z) | 1)) {
             hidden++;
             return true;
         }
