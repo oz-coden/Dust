@@ -1,6 +1,6 @@
 # Fabric configuration / Fabric 個別設定
 
-Minecraft 26.4.1 · Dust alpha.35
+Minecraft 26.4.1 · Dust alpha.36
 
 Create only the UTF-8 files you need under the instance's `config/` folder. Each uses a **flat YAML subset**. Write one dotted key and plain scalar per line, with a space after the colon. Comments starting with # are allowed. Nested mappings, quotes, lists, duplicate keys and unknown options are rejected. A missing file restores defaults. Explicit values override presets in any order. Reload failures retain the last applied policy.
 
@@ -61,6 +61,7 @@ As of alpha.32, priority also controls defaults for packet retention, sharing an
 ```yaml
 preset: aggressive
 frames.reduce: false
+frames.hideBorder: false
 signs.reduce: true
 signs.outline: near
 occlusion.enabled: true
@@ -113,4 +114,4 @@ Set `drops.autoIndex: true` to choose a single index or a scan per section. This
 
 `drops.autoIndex: true` では種類別・位置別・全走査から一つを選ぶ。種類別と位置別は個別に false を指定して除外できる。種類別は CPU 優先で32体、標準で64体、メモリ優先で128体以上が対象。先頭最大64体のうち先頭と異なる種類が8分の1以上なら種類別を優先する。位置別はその倍の個体数と4区画以上の広がりが条件。全走査の選択は出入りや設定の変更まで残り得る。優先度は探索範囲に影響しない。
 
-See [long lines](profiles.md) for the bulk preset and [frame detail](client.md) for `frames.detail`. 大量輸送と額縁の各設定はリンク先を参照。
+See [long lines](profiles.md) for the bulk preset and [frame detail](client.md) for `frames.detail` and `frames.hideBorder`. 大量輸送と額縁の各設定はリンク先を参照。

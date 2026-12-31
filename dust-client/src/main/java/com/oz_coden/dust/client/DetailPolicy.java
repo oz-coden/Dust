@@ -12,6 +12,20 @@ public final class DetailPolicy {
         return choice;
     }
 
+    /** The selected surface faces the viewer after the model's fixed display rotation. */
+    public enum Surface { NORTH, SOUTH, UNSUPPORTED }
+
+    public static Surface surface(float x, float y, float z) {
+        if (x != 0 || z != 0) return Surface.UNSUPPORTED;
+        if (y == 0) return Surface.NORTH;
+        return Math.abs(y) == 180 ? Surface.SOUTH : Surface.UNSUPPORTED;
+    }
+
+    public static boolean omitBorder(boolean always, Frame detail, boolean map, boolean itemVisible) {
+        if (map) return always;
+        return itemVisible && (always || detail == Frame.ICON);
+    }
+
     public enum Outline { VANILLA, PLAIN, SHADOW, NEAR, AUTO }
 
     private DetailPolicy() {}

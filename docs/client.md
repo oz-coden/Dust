@@ -2,13 +2,14 @@
 
 Minecraft Java Edition 26.4.1 · Java 25 · Fabric Loader 0.20.1 · Fabric API 0.170.1+26.4.1
 
-Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.35.jar` in `mods/`. The same JAR can run on a dedicated server, on a client, or on both. Client installation does not activate dedicated server hooks in singleplayer.
+Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.36.jar` in `mods/`. The same JAR can run on a dedicated server, on a client, or on both. Client installation does not activate dedicated server hooks in singleplayer.
 
-検証用のゲームディレクトリを用意し、`mods/` に Fabric API と `dust-0.1.0-alpha.35.jar` を各1個入れる。専用サーバーだけ、クライアントだけ、両方のいずれでも使える。シングルプレイで専用サーバー向けの処理は動かない。
+検証用のゲームディレクトリを用意し、`mods/` に Fabric API と `dust-0.1.0-alpha.36.jar` を各1個入れる。専用サーバーだけ、クライアントだけ、両方のいずれでも使える。シングルプレイで専用サーバー向けの処理は動かない。
 
 | Command | Effect / 効果 |
 | --- | --- |
 | `/dustclient` | Show the current server’s Fabric peer_v1 advertisement and detail setting. 接続先の対応状況と描画設定を表示。 |
+| `/dustclient border hide` · `/dustclient border show` | Toggle item-only display at all distances. 全距離で中身入り額縁の枠を隠す設定をオン・オフ。 |
 | `/dustclient reduce` | Hide sign text and non-map frame contents beyond 16 blocks for this connection. 16ブロックより遠い看板の文字と額縁の中身を非表示にする。地図は維持。 |
 | `/dustclient signs plain` | Remove colored glowing outlines while retaining brightness and text. 発光と文字色を保って縁取りを省略。 |
 | `/dustclient signs shadow` | Replace these outlines with a font shadow. 縁取りを文字の影に置換。 |
@@ -185,9 +186,22 @@ Use `frames.detail` in `config/dust-client.yml` or `/dustclient frames <mode>` f
 | border | Beyond 8 blocks, show the frame without the item. / 8ブロック超で枠だけ表示 |
 | auto | Full through 8, flat through 16, icon beyond 16. / 8以内は通常、16以内は平面、それより遠くは中身だけ |
 
-The flat mode samples the north face from the current baked model. It can change apparent size, lighting and side detail. Only simple unmodified models with a full front quad qualify. Animated, glinting, tinted, translucent and special models fall back. Up to 256 decisions per renderer are cached until resource reload. The new detail modes are suspended while scoping. The separate `frames.reduce` switch still hides distant contents when enabled. Keep it off to preserve labels in storage rooms.
+Flat mode follows the model’s fixed display rotation. Standard generated items such as diamonds use the south face with the model’s 180° turn. Simple cubes use the north face on the sprite plane. This changes depth, shading and sometimes size. Packs with additional item transforms may display differently. Unsupported rotations, animation, glint, tints and translucent layers retain their original models. The renderer caches up to 256 decisions until resource reload. Scoping suspends distance modes and flattening.
 
-平面化では読み込み済みモデルの北面を使う。見た目のサイズや陰影が変わり、側面は見えなくなる。正面全体を1面で覆える単純なモデルが対象。アニメーション、エンチャントの輝き、着色、半透明、特殊モデル等は元の方式に戻す。判定結果は描画器ごとに最大256件保持し、リソース再読み込みで破棄する。望遠鏡の使用中は新しい省略を停止する。従来の `frames.reduce` は独立して遠くの中身を隠すため、倉庫の目印を残したい場合は無効にする。
+平面化では額縁用の回転を考慮する。ダイヤなどの標準アイテムは南面を180度回して使い、単純な立方体は北面を平面に移す。奥行きや陰影、サイズが変わる場合がある。独自の変換を加えるリソースパックでは向きも変わることがある。未対応の角度、アニメーション、光沢、着色、半透明のモデルは通常描画に戻す。判定は描画器ごとに最大256件保持し、リソース再読み込みで破棄する。望遠鏡の使用中は距離による表示変更と平面化を停止する。
+
+### Filled frames at any distance / 全距離で中身だけを表示
+
+```yaml
+frames.hideBorder: true
+frames.detail: vanilla
+```
+
+Set these keys in `config/dust-client.yml` and use `/dustclient reload`. The first switch defaults to false for every preset. It hides the border of ordinary and glowing frames when an item or map is rendered, including up close and while scoping. Empty frames remain visible. This takes precedence over `frames.reduce` and the content removal in `border`. Use `flat` instead of `vanilla` to flatten supported models too. For this connection only, use `/dustclient border hide` or `/dustclient border show`. Turning this switch off restores the selected distance rules. Benchmark scenes use their own settings.
+
+`config/dust-client.yml` で設定し、`/dustclient reload` で反映する。全プリセットで既定はオフ。通常・輝く額縁でアイテムや地図が描画されるとき、近距離や望遠鏡使用中でも枠だけを隠す。空の額縁は残す。`frames.reduce` と `border` による中身の省略より優先する。平面化も使う場合は2行目を `frames.detail: flat` に変更する。接続中のみ切り替えるには `/dustclient border hide` または `/dustclient border show` を使う。オフにすると元の距離設定に戻る。計測中は試験ごとの設定を使う。
+
+### Measurement / 測定
 
 Run `/dustbatch13` with the Batch 10 setup. Allow about 120 seconds. Each pass compares standard, model reuse, flat, item only and frame only at 10 blocks. The 60 objects show crafting tables, diamonds, glow frames with diamonds or diamonds backed by 60 chests. In frames.csv, flat_icons and model_hits are totals over sampled frames. Borders and contents count the last extracted wall per interval. Check both passes before interpreting timings.
 

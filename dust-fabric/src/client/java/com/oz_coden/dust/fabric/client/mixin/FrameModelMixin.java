@@ -19,7 +19,6 @@ import com.oz_coden.dust.client.DetailPolicy.Frame;
 import com.oz_coden.dust.fabric.client.FlatIcon;
 import net.minecraft.client.renderer.block.BlockModelResolver;
 import net.minecraft.client.renderer.block.BlockModelRenderState;
-import net.minecraft.world.item.BlockItem;
 import com.oz_coden.dust.fabric.client.DustClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.ItemFrameRenderer;
@@ -35,10 +34,15 @@ abstract class FrameModelMixin {
     @Unique private final FlatIcon dust$flat = new FlatIcon();
 
     @Unique
+    private static boolean dust$standard(Entity frame) {
+        return frame.getClass() == ItemFrame.class || frame.getClass() == GlowItemFrame.class;
+    }
+
+    @Unique
     private static Frame dust$detail(ItemFrame frame, ItemStack item) {
         var mode = DustClient.frameDetail();
         if (mode == Frame.VANILLA || item.isEmpty() || frame.isInvisible()
-                || (frame.getClass() != ItemFrame.class && frame.getClass() != GlowItemFrame.class)) return Frame.VANILLA;
+                || !dust$standard(frame)) return Frame.VANILLA;
         var mc = Minecraft.getInstance();
         return DetailPolicy.frame(mode, frame.getFramedMapId(item) != null, mc.player != null && mc.player.isScoping(),
                 mc.getEntityRenderDispatcher().distanceToSqr(frame));
@@ -51,8 +55,11 @@ abstract class FrameModelMixin {
     private void dust$border(BlockModelResolver resolver, BlockModelRenderState border, boolean glow, boolean map,
                              Operation<Void> original, @Local(argsOnly = true) ItemFrame frame,
                              @Local(argsOnly = true) ItemFrameRenderState state) {
-        if (!map && !state.item.isEmpty() && DustClient.frameDetail() != Frame.VANILLA
-                && dust$detail(frame, frame.getItem()) == Frame.ICON) border.clear();
+        boolean hide = DustClient.hideBorder() && dust$standard(frame);
+        var mode = DustClient.frameDetail();
+        var detail = !hide && !map && !state.item.isEmpty() && (mode == Frame.ICON || mode == Frame.AUTO)
+                ? dust$detail(frame, frame.getItem()) : Frame.VANILLA;
+        if (DetailPolicy.omitBorder(hide, detail, map, !state.item.isEmpty())) border.clear();
         else original.call(resolver, border, glow, map);
     }
 
@@ -68,7 +75,7 @@ abstract class FrameModelMixin {
                             @Local(argsOnly = true) ItemFrameRenderState state) {
         boolean flat = entity instanceof ItemFrame frame && dust$detail(frame, stack) == Frame.FLAT;
         if ((flat || DustClient.cacheFrames()) && context == ItemDisplayContext.FIXED && !stack.isEmpty()
-                && (entity.getClass() == ItemFrame.class || entity.getClass() == GlowItemFrame.class)
+                && dust$standard(entity)
                 && stack.getComponentsPatch().isEmpty() && !stack.hasFoil()
                 && ((ItemFrame) entity).getFramedMapId(stack) == null) {
             var id = stack.get(DataComponents.ITEM_MODEL);
@@ -76,7 +83,7 @@ abstract class FrameModelMixin {
             if (model != null && model.getClass() == CuboidItemModelWrapper.class
                     && !((StaticModelAccess) model).dust$animated() && ((StaticModelAccess) model).dust$tints().isEmpty()) {
                 if (flat) {
-                    var icon = dust$flat.get(model, ((StaticModelAccess) model).dust$quads(), stack.getItem() instanceof BlockItem);
+                    var icon = dust$flat.get(model);
                     if (icon != null) {
                         ((FrameStateAccess) state).dust$item(icon);
                         DustClient.flattened();
@@ -107,6 +114,8 @@ abstract class FrameModelMixin {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/decoration/ItemFrame;"
                     + "getItem()Lnet/minecraft/world/item/ItemStack;"))
     private ItemStack dust$visibleItem(ItemStack item, ItemFrame frame) {
+        // Item-only display wins over distance switches, including the aggressive preset.
+        if (DustClient.hideBorder() && dust$standard(frame)) return item;
         if (dust$detail(frame, item) == Frame.BORDER) return ItemStack.EMPTY;
         if (!DustClient.skipDistantModels() || item.isEmpty()) return item;
         var dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
