@@ -4,7 +4,7 @@
 
 See [client commands and rendering benchmarks / クライアント版と描画計測](client.md) for optional client installation.
 
-Minecraft Java Edition 26.4.1 · Java 25 · Dust 0.1.0-alpha.39
+Minecraft Java Edition 26.4.1 · Java 25 · Dust 0.1.0-alpha.40
 
 | Server | Artifact | Directory | Scope / 対応範囲 |
 | --- | --- | --- | --- |

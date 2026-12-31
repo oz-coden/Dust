@@ -74,16 +74,18 @@ public final class DustServer implements DedicatedServerModInitializer {
             throw new IllegalStateException("Feature handlers do not match the server policy");
         }
         PeerChannel.advertiseServer();
+        TerrainSender.register();
         ChunkObserver.register();
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {
             resetServer();
             ServerOptions.load();
         });
-        ServerLevelEvents.UNLOAD.register((server, level) -> RevisitCache.unload(level));
+        ServerLevelEvents.UNLOAD.register((server, level) -> { RevisitCache.unload(level); LeafBudget.unload(level); });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> resetServer());
         ServerTickEvents.START_SERVER_TICK.register(server -> {
             long now = System.nanoTime();
             MONITOR.begin(now);
+            LeafBudget.begin();
             TraceProfile.begin(server.getTickCount(), now);
             SavePacing.begin(now, server.tickRateManager().nanosecondsPerTick());
             if (ChunkProfile.TIMINGS.isActive()) ChunkProfile.TICKS.begin(now);

@@ -17,7 +17,8 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                             int linkAmount, int intake, boolean route, boolean routeCache, boolean autoWatch,
                             boolean indexDrops, boolean gridDrops, boolean sectionSharing, boolean groundXp,
                             int routeLimit, boolean crossChunks, int relayIdle, boolean storageSleep, boolean autoIndex,
-                            boolean pileDrops, boolean fitDrops, boolean virtualRoute, int mapEvery, boolean fastLeaves) {
+                            boolean pileDrops, boolean fitDrops, boolean virtualRoute, int mapEvery, boolean fastLeaves,
+                            int leafBudget, int candidateMinimum, boolean singleRecipes, int terrainMiB) {
     public static final Set<String> FEATURES = Set.of(
             "selection", "loads", "biomes", "noise", "palettes", "blend",
             "ranges", "paths", "uniform", "pacing", "goals", "contacts",
@@ -76,6 +77,8 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                 + " storageSleep=" + storageSleep + " autoIndex=" + autoIndex
                 + " pile=" + pileDrops + " fit=" + fitDrops + " virtual=" + virtualRoute
                 + " mapEvery=" + mapEvery + " fastLeaves=" + fastLeaves
+                + " leafBudget=" + leafBudget + " candidateMin=" + candidateMinimum
+                + " singleRecipes=" + singleRecipes + " terrainMiB=" + terrainMiB
                 + " limits=" + packetEntries + "/" + packetKiB + "KiB";
     }
 
@@ -99,7 +102,8 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
         boolean aggressive = preset.equals("aggressive");
         String priority = choice(settings, "priority", "balanced", "memory", "cpu");
         Set<String> features = new HashSet<>();
-        if (!bulk && !preset.equals("vanilla")) features.addAll(List.of("candidates", "slots", "goals"));
+        if (!bulk && !preset.equals("vanilla")) features.addAll(List.of("slots", "goals"));
+        if (aggressive) features.add("candidates");
         if (preset.equals("balanced") || preset.equals("performance") || aggressive) {
             features.addAll(List.of("selection", "ranges", "loads", "uniform", "paths"));
         }
@@ -112,6 +116,7 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
         }
         boolean memory = priority.equals("memory");
         boolean cpu = priority.equals("cpu");
+        int terrainMiB = number(settings, "network.mib", 4, 16);
         var result = new ServerPolicy(preset, priority, features,
                 number(settings, "hopper.interval", 8, 64), number(settings, "hopper.amount", batch, 64),
                 number(settings, "hopper.idle", 1, 20), number(settings, "mob.passenger", 1, 20),
@@ -137,7 +142,10 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                 flag(settings, "hopper.crossChunks", false), number(settings, "hopper.relayIdle", bulk ? 8 : 1, 64),
                 flag(settings, "hopper.storageSleep", bulk), autoIndex,
                 flag(settings, "drops.pile", false), flag(settings, "drops.fit", false), virtual,
-                number(settings, "decor.mapEvery", 1, 6), flag(settings, "leaves.fast", false));
+                number(settings, "decor.mapEvery", 1, 6), flag(settings, "leaves.fast", false),
+                number(settings, "leaves.perTick", 8, 1024), number(settings, "candidates.minimum", 64, 4096),
+                flag(settings, "recipes.single", false), flag(settings, "network.terrain", false)
+                        ? terrainMiB : 0);
         if (!settings.isEmpty()) throw new IllegalArgumentException("Unknown keys " + settings.keySet());
         return result;
     }

@@ -2,9 +2,9 @@
 
 Minecraft Java Edition 26.4.1 · Java 25 · Fabric Loader 0.20.1 · Fabric API 0.170.1+26.4.1
 
-Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.39.jar` in `mods/`. The same JAR can run on a dedicated server, on a client, or on both. Client installation does not activate dedicated server hooks in singleplayer.
+Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.40.jar` in `mods/`. The same JAR can run on a dedicated server, on a client, or on both. Client installation does not activate dedicated server hooks in singleplayer.
 
-検証用のゲームディレクトリを用意し、`mods/` に Fabric API と `dust-0.1.0-alpha.39.jar` を各1個入れる。専用サーバーだけ、クライアントだけ、両方のいずれでも使える。シングルプレイで専用サーバー向けの処理は動かない。
+検証用のゲームディレクトリを用意し、`mods/` に Fabric API と `dust-0.1.0-alpha.40.jar` を各1個入れる。専用サーバーだけ、クライアントだけ、両方のいずれでも使える。シングルプレイで専用サーバー向けの処理は動かない。
 
 | Command | Effect / 効果 |
 | --- | --- |
@@ -44,9 +44,9 @@ Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.39
 | `/dustbatch4` | Start the singleplayer rendering experiment. シングルプレイで描画計測を開始。 |
 | `/dustbatch4 stop` | Cancel without writing results. 測定を中止。 |
 
-The peer flag reflects the current Fabric connection. No Dust application payloads are sent. The server's optional section encoding cache works with ordinary clients. All vanilla updates are still sent, including on a cache hit.
+The peer flag reflects the current Fabric connection. Optional [terrain replay](batch17.md) requires a separate channel and explicit opt-in on both ends. The server's optional section encoding cache works with ordinary clients. All vanilla updates are still sent, including on a cache hit.
 
-対応状況は Fabric が接続ごとに通知するチャンネルで確認する。Dust 独自のデータ送信は行わない。サーバー側のセクション再利用は通常のクライアントでも使え、再利用時も Minecraft の更新パケットは省略しない。
+対応状況は Fabric が接続ごとに通知するチャンネルで確認する。[地形の再送省略](batch17.md)は別のチャンネルを使い、双方で明示的に有効化した場合に限る。サーバー側のセクション再利用は通常のクライアントでも使え、再利用時も Minecraft の更新パケットは省略しない。
 
 Black glowing text retains its special outline. Scoping retains normal outline behavior. Distance reduction is independent and takes precedence beyond 16 blocks. It now skips non-map item models before resolution. All settings are connection-local and disabled by default. These are visual tradeoffs. Check readability against light and dark backgrounds.
 

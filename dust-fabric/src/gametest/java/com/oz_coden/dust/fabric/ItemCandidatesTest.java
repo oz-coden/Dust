@@ -32,6 +32,11 @@ final class ItemCandidatesTest {
         var extra = new ArrayList<ItemEntity>();
         try {
             test.assertTrue(level.addFreshEntity(source) && level.addFreshEntity(other), "Missing items");
+            ServerOptions.apply(List.of("candidates.minimum=3"));
+            command.apply("candidates verify");
+            test.assertTrue(level.noEntityCollision(source, box)
+                    && command.apply("candidates").endsWith("sections=0 entries=0 fallback=1 mismatches=0"), "sparse");
+            ServerOptions.apply(List.of("candidates.minimum=2"));
             command.apply("candidates verify");
             test.assertTrue(level.noEntityCollision(source, box), "Item collision");
             var report = command.apply("candidates");
@@ -75,7 +80,7 @@ final class ItemCandidatesTest {
                 extra.add(item);
             }
             for (String priority : List.of("memory", "cpu", "balanced")) {
-                ServerOptions.apply(List.of("priority=" + priority));
+                ServerOptions.apply(List.of("priority=" + priority, "candidates.minimum=1"));
                 command.apply("candidates verify");
                 test.assertTrue(!level.noEntityCollision(source, box), "Boat with drops");
                 report = command.apply("candidates");

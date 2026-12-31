@@ -7,6 +7,7 @@ import com.oz_coden.dust.server.ServerCadence;
 import com.oz_coden.dust.client.FrameSamples;
 import com.oz_coden.dust.client.WallProjection;
 import com.oz_coden.dust.network.ReuseWindow;
+import com.oz_coden.dust.network.ChunkHistory;
 import com.oz_coden.dust.server.ServerPolicy;
 import java.util.List;
 import com.oz_coden.dust.core.TickBudget;
@@ -16,11 +17,44 @@ import static com.oz_coden.dust.core.Scheduler.Admission.*;
 import static com.oz_coden.dust.core.Work.Priority.*;
 
 public final class Checks {
+    private static void history() {
+        var key = new ChunkHistory.Key("base", 3);
+        var other = new ChunkHistory.Key("end", 3);
+        var out = new ChunkHistory.Sender(8);
+        var in = new ChunkHistory.Receiver();
+        byte[] block = {1, 2, 3, 4};
+        var first = out.offer(key, block);
+        block[0] = 9;
+        check(!first.reference() && in.accept(first)[0] == 1, "owned baseline");
+        block[0] = 1;
+        check(out.offer(key, block) == null, "no reference before receipt");
+        out.acknowledge(first.revision());
+        var hit = out.offer(key, block);
+        check(hit.reference() && java.util.Arrays.equals(in.accept(hit), block), "exact retransmission");
+        in = new ChunkHistory.Receiver();
+        check(in.accept(hit) == null && key.equals(out.missing(hit.revision()))
+                && out.missing(hit.revision()) == null, "one retry per issued reference");
+        var foreign = out.offer(other, block);
+        check(!foreign.reference(), "foreign dimension");
+        in.accept(foreign);
+        block[1] = 5;
+        var update = out.offer(key, block);
+        check(!update.reference() && in.accept(update)[1] == 5 && in.retained() == 8, "updated content");
+        check(out.offer(key, new byte[9]) == null, "bypass oversized");
+        for (int i = 0; i < 1300; i++) {
+            var full = out.offer(new ChunkHistory.Key("s", i), new byte[4]);
+            in.accept(full);
+            check(in.retained() == out.retained() && in.retained() <= 8, "bounded churn");
+        }
+        check(in.accept(hit) == null, "expired id");
+    }
+
     private static void check(boolean condition, String label) {
         if (!condition) throw new AssertionError(label);
     }
 
     private static void terrainReplay() {
+        history();
         var replay = new TerrainReplay(256);
         byte[] data = new byte[128];
         check(replay.transfer("a", 1, data).kind() == TerrainReplay.Kind.FULL, "cold");
@@ -118,6 +152,11 @@ public final class Checks {
         var policy = ServerPolicy.parse(List.of("preset=performance", "feature.goals=false", "priority=cpu"));
         check(policy.enabled().contains("walk") && !policy.enabled().contains("goals")
                 && policy.mixedLimit() == 8, "server overrides");
+        check(!policy.enabled().contains("candidates") && policy.candidateMinimum() == 64
+                && policy.leafBudget() == 8 && !policy.singleRecipes() && policy.terrainMiB() == 0, "batch defaults");
+        check(ServerPolicy.parse(List.of("preset=aggressive")).enabled().contains("candidates"), "dense preset");
+        check(ServerPolicy.parse(List.of("feature.candidates=true", "candidates.minimum=32",
+                "network.terrain=true", "network.mib=8")).terrainMiB() == 8, "explicit transport");
         check(ServerPolicy.parse(List.of()).enabled().isEmpty(), "vanilla defaults");
         for (var invalid : List.of(List.of("feature.unknown=true"), List.of("hopper.amount=0"),
                 List.of("priority=cpu", "priority=memory"))) {

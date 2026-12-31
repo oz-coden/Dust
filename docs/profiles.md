@@ -15,15 +15,19 @@ feature.slots=false
 | preset | Enabled switches / 有効な機能 |
 | --- | --- |
 | vanilla (default / 既定) | None / すべて無効 |
-| compatible | candidates, slots, goals |
+| compatible | slots, goals |
 | balanced | compatible + selection, ranges, loads, uniform, paths |
 | performance | balanced + noise, blend, biomes, palettes, walk |
 | bulk | Large hopper transfers only / 大量輸送専用 (Batch 13) |
-| aggressive | performance + xp.group, drops.range=3, chunk.revisit, drops.filter and cache.share (except priority=cpu) |
+| aggressive | performance + candidates, xp.group, drops.range=3, chunk.revisit, drops.filter and cache.share (except priority=cpu) |
 
 Override any switch listed in `/dust status` with `feature.<name>=true` or `false`. This selects on or off. Use commands for verification, observation and adaptive pacing. Profile names describe the selection, with no guarantee of compatibility with other mods.
 
 `/dust status` の各スイッチは `feature.<名前>=true` または `false` で上書きできる。照合・観測・負荷連動の保存制御はコマンドから選ぶ。プリセット名は選択内容の目安で、他Modとの互換性は個別に確認する。
+
+Since α40, only aggressive enables candidates by default. `candidates.minimum` (1–4096, default 64) gates all sections by total entity count. Smaller sections keep the ordinary scan.
+
+α40では衝突候補の省略を標準で有効にするのは aggressive のみ。区画内の総エンティティ数が `candidates.minimum`（1～4096、既定64）未満なら通常どおり探索する。
 
 `priority` controls candidate retention and [packet and filter defaults](switches.md). When candidates is active, mixed sections with at least 16 entries may retain non-item entries up to a quarter of the section size, capped at 4 (balanced, default), 8 (cpu) or 0 (memory). Membership changes invalidate the list. New limits take effect on the next eligible query. Item-only sections remain eligible in every profile with candidates enabled.
 
@@ -183,10 +187,11 @@ Fabric 専用サーバーの `config/dust.yml` で個別に設定する。全プ
 ```yaml
 decor.mapEvery: 1
 leaves.fast: false
+leaves.perTick: 8
 ```
 
 - `decor.mapEvery` (1–6) samples the player loop for maps in vanilla item frames once per N regular 10-tick checks. The tracker processes the first map and each observed change of map ID immediately at the next regular check. Later checks use a phase based on the frame ID. Setting 4 can add up to 30 ticks of latency for a new viewer or color update. Rapid changes may coalesce. Decoration updates can take longer. Frame metadata still synchronizes normally.
-- `leaves.fast` runs the normal random tick immediately when a scheduled distance update changes a nonpersistent Minecraft leaf from supported to unsupported. Replacing the log afterwards may be too late. This changes drop timing and can concentrate updates. Persistent leaves and worlds with zero random tick speed are excluded.
+- `leaves.fast` requests an early random tick when a scheduled distance update changes a nonpersistent Minecraft leaf from supported to unsupported. Replacing the log afterwards may be too late. This changes drop timing. `leaves.perTick` (1–1024) limits early attempts per server tick across worlds. Up to 4096 excess positions wait for a state and support recheck. Overflow falls back to natural decay. Normal random ticks remain independent. Persistent leaves and worlds with zero random tick speed are excluded.
 
 - `decor.mapEvery`（1〜6）は通常・輝く額縁の地図に対するプレイヤーごとの処理を、通常の10 Tickごとの検査のうち指定回数に1回実行する。最初と地図IDの変更時にはその検査で処理し、以後は額縁のIDで処理回を分散する。4に設定すると新しい閲覧者や色の更新が最大30 Tick余分に待つことがある。途中の変化がまとまることがあり、装飾の反映にはさらに時間がかかり得る。額縁本体の同期は継続する。
-- `leaves.fast` は、予約された距離更新で支えを失った通常の葉に対して、その場でランダム Tick の処理を呼ぶ。原木をすぐに戻しても間に合わない場合がある。ドロップ時刻が変わり、処理が集中することもある。永続化された葉やランダム Tick 速度が0のワールドは対象外。
+- `leaves.fast` は、予約された距離更新で支えを失った通常の葉に対して、早期の落葉を試す。原木をすぐに戻しても間に合わない場合がある。全ワールド合計で1 Tickに `leaves.perTick`（1～1024）件まで試し、残りは4096件まで保留して状態と支えを再検査する。あふれた分は自然落葉に任せる。通常のランダム Tick は制限しない。永続化された葉やランダム Tick 速度が0のワールドは対象外。

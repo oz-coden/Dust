@@ -24,7 +24,7 @@ abstract class LeafDecayMixin {
                 || !BuiltInRegistries.BLOCK.getKey(before.getBlock()).getNamespace().equals("minecraft")) return;
         var after = level.getBlockState(pos);
         if (after == before.setValue(LeavesBlock.DISTANCE, 7) && after.isRandomlyTicking()) {
-            after.randomTick(level, pos, random);
+            com.oz_coden.dust.fabric.LeafBudget.decay(level, pos, after, random);
         }
     }
 }
