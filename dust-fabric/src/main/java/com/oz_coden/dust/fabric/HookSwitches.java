@@ -15,6 +15,7 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 /** Startup compatibility switches. Keep dependent hooks together, never disable accessors alone. */
 public final class HookSwitches implements IMixinConfigPlugin {
     private static final Map<String, List<String>> GROUPS = Map.ofEntries(
+            Map.entry("server.mixins", List.of("server.*")),
             Map.entry("selection", List.of("ChunkSelectionMixin")),
             Map.entry("loads", List.of("ChunkLoadMixin")),
             Map.entry("biomes", List.of("BiomeUpscaleMixin")),
@@ -73,6 +74,11 @@ public final class HookSwitches implements IMixinConfigPlugin {
     }
 
     @Override public boolean shouldApplyMixin(String target, String name) {
+        return allowed(blocked, name);
+    }
+
+    static boolean allowed(Set<String> blocked, String name) {
+        if (blocked.contains("server.*") && name.startsWith("com.oz_coden.dust.fabric.mixin.")) return false;
         return !blocked.contains(name.substring(name.lastIndexOf('.') + 1));
     }
 

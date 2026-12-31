@@ -20,6 +20,30 @@ public final class Checks {
         if (!condition) throw new AssertionError(label);
     }
 
+    private static void terrainReplay() {
+        var replay = new TerrainReplay(256);
+        byte[] data = new byte[128];
+        check(replay.transfer("a", 1, data).kind() == TerrainReplay.Kind.FULL, "cold");
+        check(replay.transfer("a", 1, data).kind() == TerrainReplay.Kind.SAME, "repeat");
+        data[64]++;
+        check(replay.transfer("a", 1, data).kind() == TerrainReplay.Kind.PATCH, "mutable input");
+        check(replay.transfer("b", 1, data).kind() == TerrainReplay.Kind.FULL, "dimension");
+        replay.forgetReceiver();
+        check(replay.transfer("a", 1, data).retried(), "missing client base");
+        replay.transfer("c", 1, data);
+        check(replay.transfer("b", 1, data).kind() == TerrainReplay.Kind.FULL, "eviction");
+        replay.reset();
+        check(replay.retained() == 0, "reset");
+        var random = new java.util.Random(16);
+        for (int i = 0; i < 4096; i++) {
+            data = java.util.Arrays.copyOf(data, random.nextInt(300));
+            if (data.length > 0) data[random.nextInt(data.length)]++;
+            replay.transfer("a", i % 3, data);
+            if (i % 31 == 0) replay.forgetReceiver();
+            check(replay.retained() <= 512, "bounded replay");
+        }
+    }
+
     private static void budget() {
         TickBudget b = new TickBudget(50, 5);
         check(b.available(30, 20, 0) == 15, "prediction");
@@ -203,6 +227,7 @@ public final class Checks {
         occlusion();
         OcclusionChecks.run();
         sides();
+        terrainReplay();
         budget();
         AdaptiveChecks.run();
         EagerSaveChecks.run();

@@ -10,7 +10,9 @@ import net.minecraft.world.phys.AABB;
 
 /** Scope the shortcut to the fresh, inflated box used by one collision query. */
 public final class ItemCandidates {
-    private static final ScopedValue<AABB> BOX = ScopedValue.newInstance();
+    // Only the server thread dispatches this query. Avoid allocating a carrier and
+    // a capturing lambda for each test. Never retain a box after the outer call.
+    private static final ThreadLocal<AABB> BOX = new ThreadLocal<>();
 
     private ItemCandidates() {}
 
@@ -21,7 +23,14 @@ public final class ItemCandidates {
                 || !((ServerLevel) world).getServer().isSameThread() || box.getClass() != AABB.class) {
             return world.getEntities(source, box, filter);
         }
-        var result = ScopedValue.where(BOX, box).call(() -> world.getEntities(source, box, filter));
+        var previous = BOX.get();
+        List<Entity> result;
+        BOX.set(box);
+        try {
+            result = world.getEntities(source, box, filter);
+        } finally {
+            BOX.set(previous);
+        }
         if (trial.verifying()) {
             // Verification keeps the real predicate, including any rule added by another mod.
             for (var hit : result) {
@@ -36,6 +45,6 @@ public final class ItemCandidates {
 
     public static FeatureTrial.Session current(AABB box) {
         var trial = FeatureTrial.CANDIDATES.active();
-        return trial != null && BOX.isBound() && BOX.get() == box ? trial : null;
+        return trial != null && box != null && BOX.get() == box ? trial : null;
     }
 }
