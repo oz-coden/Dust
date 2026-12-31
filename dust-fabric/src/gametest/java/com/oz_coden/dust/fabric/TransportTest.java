@@ -59,6 +59,36 @@ public final class TransportTest {
             dst.clearContent();
             first.clearContent();
         }
+        ServerOptions.apply(List.of("preset=bulk", "hopper.interval=1", "hopper.virtual=true"));
+        var middle = step(p, 72);
+        var state = level.getBlockState(middle);
+        for (int i = 0; i < 3; i++) {
+            src.setItem(0, new ItemStack(Items.STONE, 64));
+            HopperBlockEntity.pushItemsTick(level, p, src.getBlockState(), src);
+            check(src.isEmpty() && count(dst) == 64 && first.isEmpty() && HopperRoute.reused() == i,
+                    "virtual forwarding " + i);
+            dst.clearContent();
+        }
+        level.setBlock(middle, state.setValue(HopperBlock.ENABLED, false), 2);
+        src.setItem(0, new ItemStack(Items.STONE, 64));
+        HopperBlockEntity.pushItemsTick(level, p, src.getBlockState(), src);
+        check(count(first) == 64 && dst.isEmpty() && HopperRoute.reused() == 2, "locked middle");
+        first.clearContent();
+        level.setBlock(middle, state, 2);
+        src.setItem(0, new ItemStack(Items.STONE, 64));
+        HopperBlockEntity.pushItemsTick(level, p, src.getBlockState(), src);
+        check(count(dst) == 64, "virtual reconnect");
+        dst.clearContent();
+        level.setBlock(middle, Blocks.AIR.defaultBlockState(), 2);
+        src.setItem(0, new ItemStack(Items.STONE, 64));
+        HopperBlockEntity.pushItemsTick(level, p, src.getBlockState(), src);
+        check(count(first) == 64 && dst.isEmpty(), "broken virtual link");
+        first.clearContent();
+        level.setBlock(middle, state, 2);
+        src.setItem(0, new ItemStack(Items.STONE, 64));
+        HopperBlockEntity.pushItemsTick(level, p, src.getBlockState(), src);
+        check(count(dst) == 64, "replacement relay");
+        dst.clearContent();
         // A moving line must wake for a new side input even with its lease continually renewed.
         var side = (HopperBlockEntity) level.getBlockEntity(step(p, 72));
         for (var block : List.of(Blocks.BARREL, Blocks.CHEST, Blocks.TRAPPED_CHEST, Blocks.SHULKER_BOX)) {
@@ -113,7 +143,7 @@ public final class TransportTest {
         var relay = (HopperBlockEntity) level.getBlockEntity(q);
         var dst = (Container) level.getBlockEntity(r);
         for (boolean cross : List.of(false, true)) {
-            ServerOptions.apply(List.of("preset=bulk", "hopper.interval=1", "hopper.crossChunks=" + cross));
+            ServerOptions.apply(List.of("preset=bulk", "hopper.interval=1", "hopper.virtual=true", "hopper.crossChunks=" + cross));
             src.setItem(0, new ItemStack(Items.STONE, 11));
             HopperBlockEntity.pushItemsTick(level, p, east, src);
             int expected = cross && level.isPositionEntityTicking(r) ? 11 : 0;

@@ -16,7 +16,8 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                             boolean watchFull, boolean watchMachines, boolean combineXp,
                             int linkAmount, int intake, boolean route, boolean routeCache, boolean autoWatch,
                             boolean indexDrops, boolean gridDrops, boolean sectionSharing, boolean groundXp,
-                            int routeLimit, boolean crossChunks, int relayIdle, boolean storageSleep, boolean autoIndex) {
+                            int routeLimit, boolean crossChunks, int relayIdle, boolean storageSleep, boolean autoIndex,
+                            boolean pileDrops, boolean fitDrops, boolean virtualRoute) {
     public static final Set<String> FEATURES = Set.of(
             "selection", "loads", "biomes", "noise", "palettes", "blend",
             "ranges", "paths", "uniform", "pacing", "goals", "contacts",
@@ -73,6 +74,7 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                 + " sections=" + sectionSharing + " groundXp=" + groundXp
                 + " routeLimit=" + routeLimit + " crossChunks=" + crossChunks + " relayIdle=" + relayIdle
                 + " storageSleep=" + storageSleep + " autoIndex=" + autoIndex
+                + " pile=" + pileDrops + " fit=" + fitDrops + " virtual=" + virtualRoute
                 + " limits=" + packetEntries + "/" + packetKiB + "KiB";
     }
 
@@ -91,6 +93,7 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
         String preset = choice(settings, "preset", "vanilla", "compatible", "balanced", "performance", "aggressive", "bulk");
         boolean bulk = preset.equals("bulk");
         int batch = bulk ? 64 : 1;
+        boolean virtual = flag(settings, "hopper.virtual", false);
         boolean autoIndex = flag(settings, "drops.autoIndex", false);
         boolean aggressive = preset.equals("aggressive");
         String priority = choice(settings, "priority", "balanced", "memory", "cpu");
@@ -126,12 +129,13 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                 flag(settings, "hopper.full", false), flag(settings, "hopper.machines", false),
                 flag(settings, "xp.combine", false),
                 number(settings, "hopper.linkAmount", batch, 64), number(settings, "hopper.intake", batch, 64),
-                flag(settings, "hopper.route", bulk), flag(settings, "hopper.routeCache", false),
+                flag(settings, "hopper.route", bulk || virtual), flag(settings, "hopper.routeCache", false),
                 flag(settings, "hopper.autoWatch", false), flag(settings, "drops.index", autoIndex),
                 flag(settings, "drops.grid", autoIndex), flag(settings, "cache.sections", false),
                 flag(settings, "xp.ground", false), number(settings, "hopper.routeLimit", bulk ? 127 : 15, 127),
                 flag(settings, "hopper.crossChunks", false), number(settings, "hopper.relayIdle", bulk ? 8 : 1, 64),
-                flag(settings, "hopper.storageSleep", bulk), autoIndex);
+                flag(settings, "hopper.storageSleep", bulk), autoIndex,
+                flag(settings, "drops.pile", false), flag(settings, "drops.fit", false), virtual);
         if (!settings.isEmpty()) throw new IllegalArgumentException("Unknown keys " + settings.keySet());
         return result;
     }

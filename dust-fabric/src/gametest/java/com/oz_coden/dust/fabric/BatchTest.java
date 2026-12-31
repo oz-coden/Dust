@@ -46,6 +46,11 @@ public final class BatchTest {
             var bulk = ServerOptions.parse(List.of("preset=bulk", "hopper.amount=12", "hopper.storageSleep=false"));
             require(bulk.route() && bulk.linkAmount() == 64 && bulk.intake() == 64 && bulk.amount() == 12
                     && !bulk.storageSleep() && !bulk.crossChunks() && bulk.relayIdle() == 8, "bulk overrides");
+            var defaults14 = ServerOptions.parse(List.of("preset=bulk"));
+            var experimental = ServerOptions.parse(List.of("hopper.virtual=true", "drops.pile=true", "drops.fit=true"));
+            if (defaults14.pileDrops() || defaults14.fitDrops() || defaults14.virtualRoute()
+                    || !experimental.route() || !experimental.virtualRoute() || !experimental.pileDrops()
+                    || !experimental.fitDrops()) throw new AssertionError("batch14 switches");
             var cpu = ServerOptions.parse(List.of("priority=cpu", "drops.autoIndex=true"));
             var mem = ServerOptions.parse(List.of("priority=memory", "drops.autoIndex=true"));
             var manual = ServerOptions.parse(List.of("drops.autoIndex=true", "drops.index=false", "drops.grid=false"));
@@ -57,7 +62,7 @@ public final class BatchTest {
                     "hopper.sources=1", "hopper.full=always", "hopper.machines=2", "xp.combine=yes",
                     "hopper.linkAmount=65", "hopper.intake=0", "hopper.route=1", "hopper.routeCache=maybe",
                     "hopper.routeLimit=0", "hopper.routeLimit=128", "hopper.crossChunks=maybe",
-                    "hopper.storageSleep=yes", "hopper.relayIdle=0", "hopper.relayIdle=65", "drops.autoIndex=1",
+                    "hopper.virtual=invalid", "drops.fit=invalid", "drops.pile=invalid", "hopper.storageSleep=yes", "hopper.relayIdle=0", "hopper.relayIdle=65", "drops.autoIndex=1",
                     "hopper.autoWatch=2", "drops.index=x", "drops.grid=-1", "cache.sections=0", "xp.ground=yes")) {
                 try {
                     ServerOptions.apply(List.of("preset=vanilla", key));

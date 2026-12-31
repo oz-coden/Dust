@@ -63,7 +63,7 @@ with ZipFile(archive) as jar:
         raise SystemExit("Unexpected server hooks")
     for hook in hooks:
         jar.getinfo(f"com/oz_coden/dust/fabric/mixin/{hook}.class")
-    for name in ("fabric/DustServer", "fabric/ServerOptions", "fabric/DropIndex", "fabric/HopperRoute", "fabric/BarrelTransfer", "fabric/BarrelSleep", "fabric/EntityCadence", "fabric/RevisitCache", "fabric/Livestock", "fabric/ChunkObserver", "fabric/ChunkProfile", "fabric/ChunkSelection",
+    for name in ("fabric/DustServer", "fabric/ServerOptions", "fabric/DropIndex", "fabric/DropPile", "fabric/HopperRoute", "fabric/BarrelTransfer", "fabric/BarrelSleep", "fabric/EntityCadence", "fabric/RevisitCache", "fabric/Livestock", "fabric/ChunkObserver", "fabric/ChunkProfile", "fabric/ChunkSelection",
                  "fabric/ChunkLoads", "fabric/BiomeUpscale", "fabric/TerrainNoise", "fabric/NoiseColumns", "fabric/SavePalettes",
                  "fabric/SavePacing", "fabric/UniformPacking", "fabric/GoalLocks", "fabric/BlockContacts", "fabric/CollisionBoxes", "fabric/RestingItems", "fabric/ItemCandidates", "fabric/SlotSnapshot", "fabric/EntityProfile", "fabric/FeatureTrial", "fabric/MobPaths", "fabric/WalkColumns", "fabric/ChunkRanges",
                  "fabric/BlendTiles", "fabric/StructureBlend", "fabric/TickProbe", "monitor/TickPhases", "monitor/TickTrace", "fabric/TraceProfile", "monitor/TickWindow", "monitor/ChunkTimings", "monitor/ChunkActivity", "monitor/ServerMonitor", "core/EagerSavePolicy", "core/EagerSaveBudget", "core/TickBudget"):

@@ -19,7 +19,8 @@ public final class ServerOptions {
     static String describe() {
         return current.describe() + RevisitCache.report() + " xpScansSkipped=" + OrbRest.skipped()
                 + " xpGround=" + OrbRest.grounded() + " dropQueries=" + DropIndex.queries()
-                + " filtered=" + (DropIndex.examined() - DropIndex.selected());
+                + " filtered=" + (DropIndex.examined() - DropIndex.selected())
+                + " pileMerges=" + DropPile.merged() + " virtualTransfers=" + HopperRoute.reused();
     }
     static ServerPolicy parse(List<String> lines) { return ServerPolicy.parse(lines); }
 
@@ -27,6 +28,8 @@ public final class ServerOptions {
         RevisitCache.clear();
         OrbRest.reset();
         DropIndex.reset();
+        DropPile.reset();
+        HopperRoute.reset();
         current = DEFAULT;
     }
 
@@ -56,6 +59,8 @@ public final class ServerOptions {
         RevisitCache.clear();
         OrbRest.reset();
         DropIndex.reset();
+        DropPile.reset();
+        HopperRoute.reset();
         current = next;
     }
 }

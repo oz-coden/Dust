@@ -112,6 +112,7 @@ abstract class HopperMixin implements HopperRoute.Relay {
         int idle = options.idle();
         if (hopper.getClass() != HopperBlockEntity.class) return;
         var self = (HopperMixin) (Object) hopper;
+        if (!options.route() || (!options.routeCache() && !options.virtualRoute())) self.dust$route = null;
         if (idle == 1 && !options.wake() && !options.storageSleep() && self.dust$line == null) {
             self.dust$sleep = null;
             self.dust$wait = 0;
@@ -169,8 +170,8 @@ abstract class HopperMixin implements HopperRoute.Relay {
         var options = ServerOptions.get();
         if (options.route() && destination.getClass() == HopperBlockEntity.class) {
             var self = (HopperMixin) (Object) hopper;
-            if (!options.routeCache()) self.dust$route = null;
-            if (options.routeCache() && self.dust$route == null) self.dust$route = new HopperRoute();
+            if (!options.routeCache() && !options.virtualRoute()) self.dust$route = null;
+            else if (self.dust$route == null) self.dust$route = new HopperRoute();
             if (HopperRoute.send(level, hopper, (HopperBlockEntity) destination, face, self.dust$route)) {
                 cir.setReturnValue(true);
                 return;

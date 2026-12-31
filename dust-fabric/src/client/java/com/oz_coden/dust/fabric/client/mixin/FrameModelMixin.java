@@ -31,6 +31,9 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class FrameModelMixin {
     @Unique private final java.util.IdentityHashMap<ItemModel, ItemStackRenderState> dust$models = new java.util.IdentityHashMap<>();
 
+    // updateForItemFrame resolves a fixed seed and two flags. The renderer owns all four variants.
+    @Unique private BlockModelRenderState[] dust$borders;
+
     @Unique private final FlatIcon dust$flat = new FlatIcon();
 
     @Unique
@@ -59,8 +62,23 @@ abstract class FrameModelMixin {
         var mode = DustClient.frameDetail();
         var detail = !hide && !map && !state.item.isEmpty() && (mode == Frame.ICON || mode == Frame.AUTO)
                 ? dust$detail(frame, frame.getItem()) : Frame.VANILLA;
-        if (DetailPolicy.omitBorder(hide, detail, map, !state.item.isEmpty())) border.clear();
-        else original.call(resolver, border, glow, map);
+        if (DetailPolicy.omitBorder(hide, detail, map, !state.item.isEmpty())) {
+            border.clear();
+        } else if (DustClient.cacheBorder() && dust$standard(frame)
+                && resolver.getClass() == BlockModelResolver.class) {
+            if (dust$borders == null) dust$borders = new BlockModelRenderState[4];
+            int key = (glow ? 1 : 0) | (map ? 2 : 0);
+            var cached = dust$borders[key];
+            if (cached == null) {
+                original.call(resolver, border, glow, map);
+                if (!border.isEmpty()) dust$borders[key] = border;
+            } else {
+                ((FrameStateAccess) state).dust$frame(cached);
+                DustClient.borderHit();
+            }
+        } else {
+            original.call(resolver, border, glow, map);
+        }
     }
 
     // The renderer is rebuilt at resource reload. Share only the fixed geometry of a simple baked

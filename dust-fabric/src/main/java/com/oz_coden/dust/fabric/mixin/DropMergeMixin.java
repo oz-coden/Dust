@@ -3,6 +3,8 @@ package com.oz_coden.dust.fabric.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.oz_coden.dust.fabric.DropIndex;
+import com.oz_coden.dust.fabric.DropPile;
+import org.spongepowered.asm.mixin.Shadow;
 import java.util.function.Predicate;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -20,7 +22,14 @@ import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
 
 @Mixin(ItemEntity.class)
-abstract class DropMergeMixin implements DropIndex.Member {
+abstract class DropMergeMixin implements DropIndex.Member, DropPile.Member {
+    @Shadow private java.util.UUID target;
+    @Shadow private void tryToMerge(ItemEntity other) { throw new AssertionError(); }
+    @Shadow private boolean isMergable() { throw new AssertionError(); }
+
+    @Override public boolean dust$eligible() { return target == null && isMergable(); }
+    @Override public void dust$pair(ItemEntity other) { tryToMerge(other); }
+
     @Unique private DropIndex.Token dust$token;
 
     @Override public void dust$watch(DropIndex.Token token) { dust$token = token; }
@@ -46,17 +55,28 @@ abstract class DropMergeMixin implements DropIndex.Member {
             Predicate<? super ItemEntity> filter, Operation<List<ItemEntity>> original) {
         var found = DropIndex.query((ItemEntity) (Object) this, world, type, box, filter, original);
         var policy = ServerOptions.get();
-        if (!policy.adaptiveDrops() || policy.dropRange() == 1 || found.isEmpty()) return found;
-        return DropDensity.limit((ItemEntity) (Object) this, found, policy);
+        var self = (ItemEntity) (Object) this;
+        if (policy.adaptiveDrops() && policy.dropRange() > 1 && !found.isEmpty()) {
+            found = DropDensity.limit(self, found, policy);
+        }
+        return policy.pileDrops() && DropPile.compact(self, found) ? List.of() : found;
     }
 
     // Do not put different item types in the temporary result list. Vanilla still checks
     // components, owner, count, lifetime and pickup rules for the remaining candidates.
     @ModifyReturnValue(method = "lambda$mergeWithNeighbours$0", at = @At("RETURN"))
     private boolean dust$filter(boolean accepted, ItemEntity other) {
-        if (!accepted || !ServerOptions.get().dropFilter()) return accepted;
+        if (!accepted) return false;
+        var policy = ServerOptions.get();
+        // Density-based range selection needs the original neighbour count.
+        boolean fit = policy.fitDrops() && !(policy.adaptiveDrops() && policy.dropRange() > 1);
+        if (!policy.dropFilter() && !fit) return true;
         var self = (ItemEntity) (Object) this;
-        return self.getClass() != ItemEntity.class || other.getClass() != ItemEntity.class
-                || self.getItem().getItem() == other.getItem().getItem();
+        if (self.getClass() != ItemEntity.class || other.getClass() != ItemEntity.class) return true;
+        var a = self.getItem();
+        var b = other.getItem();
+        if (a.getItem() != b.getItem()) return false;
+        // Read the live counts. In-place stack edits need no invalidation hook.
+        return !fit || a.getCount() + b.getCount() <= b.getMaxStackSize();
     }
 }

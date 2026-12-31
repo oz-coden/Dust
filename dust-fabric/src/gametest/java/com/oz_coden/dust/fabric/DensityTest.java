@@ -22,6 +22,53 @@ final class DensityTest {
                 args -> level.getEntitiesOfClass(ItemEntity.class, box, match));
     }
 
+    private static void piles(ServerLevel level, BlockPos p) {
+        for (int count : new int[]{1, 16, 32, 33}) {
+            var items = new ArrayList<ItemEntity>();
+            ServerOptions.apply(List.of("drops.autoIndex=true", "drops.pile=true", "drops.fit=true"));
+            try {
+                for (int n = 0; n < 128; n++) {
+                    var item = new ItemEntity(level, p.getX() + 0.5, p.getY(), p.getZ() + 0.5,
+                            new ItemStack(Items.STONE, count), 0, 0, 0);
+                    item.setNoGravity(true);
+                    item.tickCount = 39;
+                    if (!level.addFreshEntity(item)) throw new AssertionError("insert pile");
+                    items.add(item);
+                }
+                var first = items.getFirst();
+                var rest = items.subList(1, items.size());
+                var last = items.getLast();
+                last.setTarget(new java.util.UUID(1, 2));
+                if (DropPile.compact(first, rest)) throw new AssertionError("pickup target");
+                last.setTarget(null);
+                last.setPos(last.getX() + 0.1, last.getY(), last.getZ());
+                if (DropPile.compact(first, rest)) throw new AssertionError("offset");
+                last.setPos(first.position());
+                last.setItem(new ItemStack(Items.DIRT, count));
+                if (DropPile.compact(first, rest)) throw new AssertionError("kind");
+                last.setItem(new ItemStack(Items.STONE, count));
+                level.tickNonPassenger(first);
+                int alive = 0, total = 0;
+                for (var item : items) {
+                    if (!item.isRemoved()) {
+                        alive++;
+                        if (!item.getItem().is(Items.STONE) || item.getItem().getCount() > 64) {
+                            throw new AssertionError("stack limit");
+                        }
+                        total += item.getItem().getCount();
+                    }
+                }
+                int expected = count > 32 ? 128 : 128 * count / 64;
+                if (alive != expected || total != 128 * count || DropPile.merged() != 128 - expected) {
+                    throw new AssertionError("pile " + count + "/" + alive + "/" + total);
+                }
+            } finally {
+                for (var item : items) item.discard();
+                ServerOptions.apply(List.of());
+            }
+        }
+    }
+
     static void check(ServerLevel level, BlockPos start) {
         var p = new BlockPos((start.getX() & ~15) + 1, start.getY(), (start.getZ() & ~15) + 1);
         var drops = new ArrayList<ItemEntity>();
@@ -65,6 +112,7 @@ final class DensityTest {
             ServerOptions.apply(List.of());
         }
 
+        piles(level, p);
         ServerOptions.apply(List.of("xp.ground=true"));
         level.setBlock(p.below(), Blocks.STONE.defaultBlockState(), 2);
         var orb = new ExperienceOrb(level, Vec3.atBottomCenterOf(p), Vec3.ZERO, 3);

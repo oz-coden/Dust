@@ -159,3 +159,17 @@ In dedicated Fabric `config/dust.yml`, `preset: bulk` sets intake, linkAmount, a
 Long routes still inspect each relay at send time. Any failed path follows the normal adjacent transfer with the configured quantity. No intermediate items are held outside the world. Routing never requests a new chunk beyond the ordinary first hop. A successful push grants each traversed relay 64 eligible empty polls of reduced intake frequency. Traffic renews this window without resetting the countdown. Changes to a watched source take precedence. Other inputs can be delayed, including loose items or new containers. Nonempty relays immediately leave this sleep path. Empty storage uses the same dirty notifications as barrels and rechecks after at most 63 skipped polls. Unannounced stack edits can be delayed. Reloading replaces the policy and invalidates sleep decisions.
 
 直送のたびに経路を検査する。失敗時は設定個数で隣への搬出を試す。仮想在庫は持たず、通常の隣接処理より先のチャンクを新たに読み込まない。中継の吸い込み間引きは、直送成功後の空かつ動作可能な64回が対象。連続輸送でも次の確認を先送りしない。監視中の収納変更が優先され、中継に中身があれば休眠を解除する。落下物や新しい収納からの回収は遅れる場合がある。空の収納は変更通知を使い、通知がなくても最大63回の省略後に再確認する。設定の再読み込みで監視判断を破棄する。
+
+## Batch 14 · Optional transport and drops / 直送経路とドロップの実験
+
+All three switches default to false, including in bulk. Test on a disposable world copy.
+
+- `hopper.virtual: true` enables routing unless `hopper.route: false` is explicit. After a successful push inside one chunk, remember the relays and output coordinates for that source. Recheck every relay's state, removal, loot table and contents before each push. Look up the output live. Changed lines take the normal route search or physical first hop. A path leaving the chunk never acquires a binding. No stock is stored outside inventories. This still checks each relay and can change comparator signals and transfer timing. It is intended for dedicated storage lines.
+- `drops.pile: true` lets one merge search group 16–1,024 identical, coincident, untargeted vanilla drops with the same count, default components and a stack limit of at most 64. Each pair still goes through Minecraft's merger. Consolidation can happen earlier, changing the surviving entities and pickup timing.
+- `drops.fit: true` filters out incompatible types and pairs that cannot fit in one stack, using current counts. It defers to the existing candidate rules when adaptive range needs original neighbour counts. Type and spatial indexes remain independent. Automatic selection samples up to 64 entries spread across the section.
+
+3項目とも bulk を含め既定はオフ。ワールドの複製で検証する。
+
+- `hopper.virtual: true` を指定すると `hopper.route: false` を明示しない限り直送を有効にする。同一チャンク内で直送に成功した発送元が中継機と出口座標を覚える。毎回すべての中継機の状態、撤去、未開封の戦利品、在庫を調べ、出口は現物を確認する。経路変更時は再探索か通常の隣接搬送に戻る。途中でチャンクを越える経路は記憶しない。外部に在庫は持たない。信号や搬送タイミングが変わるので、仕分けのない専用線向け。
+- `drops.pile: true` では同じ位置・種類・個数で、取得者指定や追加データがなくスタック上限64以下の通常ドロップ16〜1,024体を、1回の検索で順にまとめる。個々の合流は Minecraft の処理を使う。合流が早まり、残る個体や回収タイミングが変わることがある。
+- `drops.fit: true` は種類や現在の個数から1スタックに収まらない組を候補から除く。近隣数が必要な可変範囲の使用中は従来の判定を優先する。種類・位置の索引とは独立して指定できる。自動索引は区画全体から最大64体を分散して調べる。

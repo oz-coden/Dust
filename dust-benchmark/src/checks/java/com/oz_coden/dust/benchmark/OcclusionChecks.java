@@ -38,6 +38,15 @@ final class OcclusionChecks {
 
     private static void sweep() {
         frameDisplay();
+        var combined = BatchPlan.batch14();
+        check(combined.size() == 48 && !ClientPolicy.parse(List.of()).cacheBorder(), "border defaults");
+        check(ClientPolicy.parse(List.of("frames.cacheBorder: true")).cacheBorder(), "border cache override");
+        for (int i = 0; i < 24; i++) {
+            var a = combined.get(i);
+            var b = combined.get(47 - i);
+            check(a.kind() == b.kind() && a.mode() == b.mode() && a.pass() == 1 && b.pass() == 2,
+                    "batch14 mirrored modes");
+        }
         var frames = BatchPlan.batch13();
         check(frames.size() == 40 && ClientPolicy.parse(List.of()).frameDetail() == Frame.VANILLA, "batch13 defaults");
         for (int i = 0; i < 20; i++) {

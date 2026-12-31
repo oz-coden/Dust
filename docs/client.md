@@ -2,9 +2,9 @@
 
 Minecraft Java Edition 26.4.1 · Java 25 · Fabric Loader 0.20.1 · Fabric API 0.170.1+26.4.1
 
-Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.36.jar` in `mods/`. The same JAR can run on a dedicated server, on a client, or on both. Client installation does not activate dedicated server hooks in singleplayer.
+Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.37.jar` in `mods/`. The same JAR can run on a dedicated server, on a client, or on both. Client installation does not activate dedicated server hooks in singleplayer.
 
-検証用のゲームディレクトリを用意し、`mods/` に Fabric API と `dust-0.1.0-alpha.36.jar` を各1個入れる。専用サーバーだけ、クライアントだけ、両方のいずれでも使える。シングルプレイで専用サーバー向けの処理は動かない。
+検証用のゲームディレクトリを用意し、`mods/` に Fabric API と `dust-0.1.0-alpha.37.jar` を各1個入れる。専用サーバーだけ、クライアントだけ、両方のいずれでも使える。シングルプレイで専用サーバー向けの処理は動かない。
 
 | Command | Effect / 効果 |
 | --- | --- |
@@ -206,3 +206,13 @@ Set these keys in `config/dust-client.yml` and use `/dustclient reload`. The fir
 Run `/dustbatch13` with the Batch 10 setup. Allow about 120 seconds. Each pass compares standard, model reuse, flat, item only and frame only at 10 blocks. The 60 objects show crafting tables, diamonds, glow frames with diamonds or diamonds backed by 60 chests. In frames.csv, flat_icons and model_hits are totals over sampled frames. Borders and contents count the last extracted wall per interval. Check both passes before interpreting timings.
 
 Batch 10 と同じ環境で `/dustbatch13` を実行する。40区間、約120秒。10ブロック先の作業台・ダイヤ・輝く額縁のダイヤ・チェスト付き倉庫の各60枚で通常、モデル再利用、平面化、中身のみ、枠のみを往復で比較する。flat_icons と model_hits は採用フレームでの合計。borders と contents は区間最後の描画準備で枠と中身が残った数。
+
+## Batch 14 · Frame reuse / 額縁の枠を再利用
+
+Set `frames.cacheBorder: true` in `config/dust-client.yml` or run `/dustclient borderCache on` for this connection. The default is off in all presets. Use `/dustclient borderCache off` to disable it. The renderer reuses up to four fixed-seed frame models for ordinary and glowing frames, with and without a map. Light, pose, map contents and labels still come from each frame. Reloading resources replaces the renderer and its cache. Disable reuse with mods that mutate extracted models. Hiding the border skips both its resolution and reuse.
+
+`config/dust-client.yml` で `frames.cacheBorder: true` を指定するか、接続中に `/dustclient borderCache on` を実行する。全プリセットで既定はオフ。解除は `/dustclient borderCache off`。通常・輝く額縁と地図の有無で最大4種類の枠モデルを描画器ごとに再利用する。光量、向き、地図の中身、名前は個別に取得する。リソース再読み込みで破棄する。抽出済みモデルを改変する Mod との併用時は無効にする。枠を非表示にした場合は枠の生成も再利用も行わない。
+
+Run `/dustbatch14` in singleplayer using the Batch 13 setup. Allow about 144 seconds. Each of four scenes at 10 blocks compares normal rendering, border reuse, border and item reuse, flat models, items only and flat items only in both orders. The 48 intervals include one second of warmup each. Divide border_hits, model_hits and flat_icons by frames for per-frame counts. An unsupported model can legitimately fall back. The older commands retain their formats.
+
+Batch 13 と同じ準備で `/dustbatch14` を実行する。10ブロック先の4場面で、通常・枠再利用・枠と中身の再利用・平面化・中身だけ・平面の中身だけを往復で比較する。48区間で約144秒。各区間の最初の1秒は除外する。border_hits、model_hits、flat_icons は frames で割ると1フレームあたりの適用枚数になる。未対応モデルは通常描画を使う。過去の測定形式は維持する。
