@@ -16,19 +16,28 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 public final class HookSwitches implements IMixinConfigPlugin {
     private static final Map<String, List<String>> GROUPS = Map.ofEntries(
             Map.entry("server.mixins", List.of("server.*")),
+            Map.entry("server.trim", List.of()),
+            Map.entry("diagnostics", List.of("RegionStorageMixin", "RegionWriteMixin", "ChunkStepMixin",
+                    "SaveRequestMixin", "HolderTimingMixin", "SubmitTimingMixin", "NavigationScanMixin",
+                    "AttributeReadMixin", "AttributeValueMixin", "PlayerSaveMixin", "ServerSaveMixin",
+                    "ServerLevelTraceMixin", "EntityTickListTraceMixin", "ServerChunkCacheTraceMixin",
+                    "ChunkMapTraceMixin", "PlayerChunkSenderTraceMixin", "MinecraftServerTraceMixin")),
+            Map.entry("flow", List.of("WaterFlowMixin")),
             Map.entry("selection", List.of("ChunkSelectionMixin")),
             Map.entry("loads", List.of("ChunkLoadMixin")),
             Map.entry("biomes", List.of("BiomeUpscaleMixin")),
-            Map.entry("noise", List.of("NoiseMixin")),
+            Map.entry("noise", List.of("NoiseMixin", "SmearAccess")),
             Map.entry("palettes", List.of("SaveDataMixin")),
             Map.entry("blend", List.of("BlendMixin")),
             Map.entry("ranges", List.of("RangeMixin")),
             Map.entry("paths", List.of("PathMixin")),
-            Map.entry("uniform", List.of("UniformMixin")),
+            Map.entry("uniform", List.of("UniformMixin", "StrategyAccess")),
             Map.entry("pacing", List.of("SavePacingMixin")),
             Map.entry("walk", List.of("WalkMixin")),
             Map.entry("repath", List.of("RepathMixin")),
             Map.entry("memoryGate", List.of("MemoryGateMixin")),
+            Map.entry("machines", List.of("MachineDispatchMixin", "MachineBindingMixin", "MachineHandleMixin",
+                    "MachineWakeMixin", "SlotWakeMixin", "IdleFurnaceMixin", "IdleBrewingMixin")),
             Map.entry("furnace", List.of("IdleFurnaceMixin")),
             Map.entry("brewing", List.of("IdleBrewingMixin")),
             Map.entry("mob", List.of("MobAiMixin")),
@@ -57,6 +66,7 @@ public final class HookSwitches implements IMixinConfigPlugin {
     static Set<String> parse(List<String> lines) {
         var seen = new HashSet<String>();
         var result = new HashSet<String>();
+        var requested = new HashSet<String>();
         for (String line : FlatSettings.yaml(lines)) {
             String[] pair = line.split("=");
             String key = pair[0];
@@ -64,6 +74,23 @@ public final class HookSwitches implements IMixinConfigPlugin {
                 throw new IllegalArgumentException("Invalid or repeated hook " + key);
             }
             if (pair[1].equals("false")) result.addAll(GROUPS.get(key));
+            else requested.add(key);
+        }
+        if (requested.contains("server.trim")) {
+            // Do not load a Minecraft class or rely on a game config being available in the plugin.
+            Set<String> include = new HashSet<>();
+            if (requested.contains("furnace") || requested.contains("brewing")) {
+                include.addAll(GROUPS.get("machines"));
+                if (!requested.contains("furnace") && !requested.contains("machines")) include.remove("IdleFurnaceMixin");
+                if (!requested.contains("brewing") && !requested.contains("machines")) include.remove("IdleBrewingMixin");
+            }
+            if (requested.contains("flow") || requested.contains("items")) include.add("SectionStampMixin");
+            for (String key : requested) include.addAll(GROUPS.get(key));
+            GROUPS.forEach((key, names) -> {
+                if (!key.startsWith("server.") && !key.equals("occlusion") && !key.equals("frames")) {
+                    for (String name : names) if (!include.contains(name)) result.add(name);
+                }
+            });
         }
         return Set.copyOf(result);
     }

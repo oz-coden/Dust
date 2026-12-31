@@ -47,7 +47,7 @@ final class ActiveAreaTest {
             var recipes = level.getServer().getRecipeManager();
             var iron = recipes.getRecipeFor(RecipeType.SMELTING, input, level);
             var blast = recipes.getRecipeFor(RecipeType.BLASTING, input, level);
-            ServerOptions.apply(List.of("sleep.furnace=true", "sleep.brewing=true", "recipes.cooking=true",
+            ServerOptions.apply(List.of("sleep.furnace=true", "sleep.brewing=true", "sleep.events=true", "items.flow=true", "recipes.cooking=true",
                     "mob.range=1", "mob.inactive=4", "mob.repath=45", "mob.memories=true",
                     "feature.items=true", "items.water=true", "items.cells=true", "drops.wetMerge=2"));
             for (int i = 0; i < 5; i++) {
@@ -78,6 +78,7 @@ final class ActiveAreaTest {
             machines(test, level, pos);
             level.setBlock(pos.below(), Blocks.STONE.defaultBlockState(), 2);
             level.setBlock(pos, Blocks.WATER.defaultBlockState(), 2);
+            flow(test, level, pos);
             for (int i = 0; i < 3; i++) level.tickNonPassenger(item);
             var box = item.getBoundingBox().deflate(1.0E-7);
             var cache = ((ItemSpace.Member) item).dust$space();
@@ -97,20 +98,68 @@ final class ActiveAreaTest {
         }
     }
 
+    private static void flow(GameTestHelper test, ServerLevel level, BlockPos p) {
+        var flow = new WaterFlow();
+        var state = level.getFluidState(p);
+        var east = p.east();
+        var previous = level.getBlockState(east);
+        try {
+            var before = WaterFlow.hits();
+            var expected = state.getFlow(level, p);
+            test.assertTrue(expected.equals(flow.sample(level, p, state)) && expected.equals(flow.sample(level, p, state))
+                    && WaterFlow.hits() == before + 1, "No flow reuse");
+            level.setBlock(east, Blocks.WATER.defaultBlockState(), 2);
+            test.assertTrue(state.getFlow(level, p).equals(flow.sample(level, p, state))
+                    && WaterFlow.hits() == before + 1, "Stale neighbour flow");
+            WaterFlow.reset();
+            test.assertTrue(state.getFlow(level, p).equals(flow.sample(level, p, state))
+                    && WaterFlow.hits() == 0, "Stale reload flow");
+        } finally {
+            level.setBlock(east, previous, 2);
+        }
+    }
+
     private static void machines(GameTestHelper test, ServerLevel level, BlockPos p) {
         level.setBlock(p, Blocks.FURNACE.defaultBlockState(), 2);
         var furnace = (AbstractFurnaceBlockEntity) level.getBlockEntity(p);
         furnace.setItem(0, new ItemStack(Items.RAW_IRON));
-        for (int i = 0; i < 8; i++) AbstractFurnaceBlockEntity.serverTick(level, p, level.getBlockState(p), furnace);
+        level.tickBlockEntities();
+        test.assertTrue(MachineSleep.sleeping(furnace), "Cold furnace was not parked");
+        long count = MachineSleep.parked();
+        level.tickBlockEntities();
+        test.assertTrue(MachineSleep.parked() == count, "Repeated sleep");
+        long resumed = MachineSleep.resumed();
         furnace.setItem(1, new ItemStack(Items.COAL));
-        AbstractFurnaceBlockEntity.serverTick(level, p, level.getBlockState(p), furnace);
+        test.assertTrue(!MachineSleep.sleeping(furnace), "Silent slot write left furnace parked");
+        furnace.setChanged();
+        test.assertTrue(!MachineSleep.sleeping(furnace) && MachineSleep.resumed() == resumed + 1, "Duplicate wake");
+        level.tickBlockEntities();
         test.assertTrue(furnace.getItem(1).isEmpty(), "Fuel write did not wake furnace");
         furnace.clearContent();
         level.setBlock(p, Blocks.BREWING_STAND.defaultBlockState(), 2);
         var stand = (BrewingStandBlockEntity) level.getBlockEntity(p);
-        for (int i = 0; i < 8; i++) BrewingStandBlockEntity.serverTick(level, p, level.getBlockState(p), stand);
+        for (int i = 0; i < 3; i++) level.tickBlockEntities();
+        test.assertTrue(MachineSleep.sleeping(stand), "Empty stand was not parked");
         stand.setItem(4, new ItemStack(Items.BLAZE_POWDER));
-        BrewingStandBlockEntity.serverTick(level, p, level.getBlockState(p), stand);
+        level.tickBlockEntities();
         test.assertTrue(stand.getItem(4).isEmpty(), "Fuel write did not wake stand");
+        // Consuming the last powder can leave a mutable stack with count zero.
+        // Only detach once the inventory holds the canonical empty stack again.
+        stand.setItem(4, ItemStack.EMPTY);
+        level.tickBlockEntities();
+        test.assertTrue(MachineSleep.sleeping(stand), "Stand did not sleep again");
+        level.setBlock(p, Blocks.BLAST_FURNACE.defaultBlockState(), 2);
+        test.assertTrue(!MachineSleep.sleeping(stand), "Replaced stand retained");
+        var blast = (AbstractFurnaceBlockEntity) level.getBlockEntity(p);
+        level.tickBlockEntities();
+        test.assertTrue(MachineSleep.sleeping(blast), "Blast furnace was not parked");
+        ServerOptions.apply(List.of());
+        test.assertTrue(!MachineSleep.sleeping(blast), "Reload retained machine");
+        blast.setItem(0, new ItemStack(Items.RAW_IRON));
+        blast.setItem(1, new ItemStack(Items.COAL));
+        level.tickBlockEntities();
+        test.assertTrue(blast.getItem(1).isEmpty(), "Reload lost binding");
+        blast.clearContent();
+        ServerOptions.apply(List.of("feature.items=true", "items.water=true", "items.flow=true", "items.cells=true"));
     }
 }

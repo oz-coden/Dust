@@ -12,12 +12,17 @@ import net.fabricmc.loader.api.FabricLoader;
 public final class ServerOptions {
     private static final ServerPolicy DEFAULT = ServerPolicy.parse(List.of());
     private static ServerPolicy current = DEFAULT;
+    private static boolean flow;
+    private static int minimum = DEFAULT.candidateMinimum();
+    public static boolean flow() { return flow; }
+    public static int candidateMinimum() { return minimum; }
 
     private ServerOptions() {}
 
     public static ServerPolicy get() { return current; }
     static String describe() {
-        return current.describe() + " recipeHits=" + FabricRecipes.hits() + " gridHits=" + FabricRecipes.gridHits() + " cookingHits=" + FabricRecipes.cookingHits() + TerrainSender.report() + RevisitCache.report() + " xpScansSkipped=" + OrbRest.skipped()
+        return current.describe() + " flowHits=" + WaterFlow.hits() + " sleeping=" + MachineSleep.count() + " parked=" + MachineSleep.parked()
+                + " resumed=" + MachineSleep.resumed() + " recipeHits=" + FabricRecipes.hits() + " gridHits=" + FabricRecipes.gridHits() + " cookingHits=" + FabricRecipes.cookingHits() + TerrainSender.report() + RevisitCache.report() + " xpScansSkipped=" + OrbRest.skipped()
                 + " xpGround=" + OrbRest.grounded() + " dropQueries=" + DropIndex.queries()
                 + " filtered=" + (DropIndex.examined() - DropIndex.selected())
                 + " pileMerges=" + DropPile.merged() + " virtualTransfers=" + HopperRoute.reused();
@@ -33,6 +38,10 @@ public final class ServerOptions {
         DropIndex.reset();
         DropPile.reset();
         HopperRoute.reset();
+        MachineSleep.clear();
+        WaterFlow.reset();
+        flow = false;
+        minimum = DEFAULT.candidateMinimum();
         current = DEFAULT;
     }
 
@@ -67,6 +76,11 @@ public final class ServerOptions {
         DropIndex.reset();
         DropPile.reset();
         HopperRoute.reset();
+        var options = next.experiments();
+        WaterFlow.reset();
+        flow = options.flowCache();
+        minimum = next.candidateMinimum();
+        MachineSleep.configure(options.furnace(), options.brewing(), options.eventSleep());
         current = next;
     }
 }

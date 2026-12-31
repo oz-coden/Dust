@@ -1,5 +1,6 @@
 package com.oz_coden.dust.fabric.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.oz_coden.dust.fabric.FeatureTrial;
 import com.oz_coden.dust.fabric.ItemCandidates;
 import com.oz_coden.dust.fabric.ServerOptions;
@@ -18,29 +19,34 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(EntitySection.class)
 abstract class ItemSectionMixin<T extends EntityAccess> {
     @Shadow @Final private ClassInstanceMultiMap<T> storage;
     @Unique private ItemCandidates.Density dust$density;
 
-    @Inject(method = "add", at = @At("RETURN"), allow = 1)
-    private void dust$added(T entity, CallbackInfo ci) {
+    @ModifyExpressionValue(method = "add", allow = 1, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/util/ClassInstanceMultiMap;add(Ljava/lang/Object;)Z"))
+    private boolean dust$added(boolean changed, T entity) {
+        if (!changed) return false;
+        dust$invalidate();
         if (entity instanceof ItemCandidates.Member member) {
             if (dust$density == null) dust$density = new ItemCandidates.Density();
             member.dust$attach(dust$density);
         }
         if (dust$density != null) dust$density.count = storage.size();
+        return true;
     }
 
-    @Inject(method = "remove", at = @At("RETURN"), allow = 1)
-    private void dust$removed(T entity, CallbackInfoReturnable<Boolean> cir) {
+    @ModifyExpressionValue(method = "remove", allow = 1, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/util/ClassInstanceMultiMap;remove(Ljava/lang/Object;)Z"))
+    private boolean dust$removed(boolean changed, T entity) {
+        if (!changed) return false;
+        dust$invalidate();
         if (dust$density != null) dust$density.count = storage.size();
-        if (cir.getReturnValueZ() && entity instanceof ItemCandidates.Member member) member.dust$attach(null);
+        if (entity instanceof ItemCandidates.Member member) member.dust$attach(null);
+        return true;
     }
 
     @Unique private List<T> dust$retained;
@@ -60,16 +66,6 @@ abstract class ItemSectionMixin<T extends EntityAccess> {
             retained.add(entry);
         }
         return retained == null ? List.of() : List.copyOf(retained);
-    }
-
-    @Inject(method = "add", at = @At("HEAD"), allow = 1)
-    private void dust$adding(T entity, CallbackInfo ci) {
-        dust$invalidate();
-    }
-
-    @Inject(method = "remove", at = @At("HEAD"), allow = 1)
-    private void dust$removing(T entity, CallbackInfoReturnable<Boolean> cir) {
-        dust$invalidate();
     }
 
     @Redirect(method = "getEntities(Lnet/minecraft/world/phys/AABB;Lnet/minecraft/util/AbortableIterationConsumer;)"

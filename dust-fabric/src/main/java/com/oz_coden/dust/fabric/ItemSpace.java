@@ -20,11 +20,14 @@ public final class ItemSpace {
     private int x0, y0, z0, x1, y1, z1;
     private boolean wet;
 
+    static boolean eligible(ItemEntity item, ServerPolicy.Experiments policy) {
+        return item.isInWater() ? policy.water() : policy.cellCache() && item.onGround()
+                && item.getDeltaMovement().horizontalDistanceSqr() == 0;
+    }
+
     public boolean clear(ServerLevel level, ItemEntity item, AABB box, ServerPolicy.Experiments policy) {
-        if (!level.getServer().isSameThread()) return false;
+        if (!eligible(item, policy) || !level.getServer().isSameThread()) return false;
         boolean water = item.isInWater();
-        if (water ? !policy.water() : !policy.cellCache() || !item.onGround()
-                || item.getDeltaMovement().horizontalDistanceSqr() != 0) return false;
         int x = Mth.floor(box.minX - 1.0E-7), y = Mth.floor(box.minY - 1.0E-7), z = Mth.floor(box.minZ - 1.0E-7);
         int a = Mth.floor(box.maxX + 1.0E-7), b = Mth.floor(box.maxY + 1.0E-7), c = Mth.floor(box.maxZ + 1.0E-7);
         if (!inside(x, a) || !inside(y, b) || !inside(z, c)

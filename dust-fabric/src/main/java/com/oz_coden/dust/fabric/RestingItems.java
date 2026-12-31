@@ -18,11 +18,15 @@ public final class RestingItems {
         var session = FeatureTrial.ITEMS.active();
         if (session == null) return level.noCollision(entity, box);
         var policy = ServerOptions.get().experiments();
-        boolean cached = (policy.cellCache() || policy.water()) && entity.getClass() == ItemEntity.class
-                && entity instanceof ItemSpace.Member member && level.getClass() == ServerLevel.class
-                && entity.level() == level && box.getClass() == AABB.class
-                && member.dust$space().clear((ServerLevel) level, (ItemEntity) entity, box, policy);
-        if (!cached && !clear(level, entity, box)) {
+        boolean useCells = (policy.cellCache() || policy.water()) && entity.getClass() == ItemEntity.class
+                && entity instanceof ItemSpace.Member && level.getClass() == ServerLevel.class
+                && entity.level() == level && box.getClass() == AABB.class;
+        // Do not allocate per-item state for flying drops or scan the halo twice on a cache miss.
+        boolean proven = useCells
+                ? ItemSpace.eligible((ItemEntity) entity, policy)
+                    && ((ItemSpace.Member) entity).dust$space().clear((ServerLevel) level, (ItemEntity) entity, box, policy)
+                : clear(level, entity, box);
+        if (!proven) {
             if (session.verifying()) session.fallback();
             return level.noCollision(entity, box);
         }

@@ -50,7 +50,8 @@ public final class FeatureTrial {
     private final String command;
     private final String groups;
     private final String work;
-    private volatile Session current = new Session(Mode.OFF);
+    private final Session disabled = new Session(Mode.OFF);
+    private volatile Session current = disabled;
 
     FeatureTrial(String command, String groups, String work) {
         this.command = command;
@@ -60,11 +61,13 @@ public final class FeatureTrial {
 
     public Session active() {
         var session = current;
-        return session.effective() == Mode.OFF ? null : session;
+        return session == disabled || session.failed ? null : session;
     }
 
-    void clear() { current = new Session(current.effective()); }
-    void start(Mode mode) { current = new Session(mode); }
+    void clear() { start(current.effective()); }
+    void start(Mode mode) {
+        current = mode == Mode.OFF ? disabled : new Session(mode);
+    }
     void enable() { start(Mode.ON); }
 
     void stop() { start(Mode.OFF); }

@@ -80,12 +80,14 @@ public final class DustServer implements DedicatedServerModInitializer {
             resetServer();
             ServerOptions.load();
         });
-        ServerLevelEvents.UNLOAD.register((server, level) -> { RevisitCache.unload(level); LeafBudget.unload(level); });
+        ServerLevelEvents.UNLOAD.register((server, level) -> { RevisitCache.unload(level); LeafBudget.unload(level); MachineSleep.unload(level); });
+        ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> WaterFlow.reset());
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> resetServer());
         ServerTickEvents.START_SERVER_TICK.register(server -> {
             long now = System.nanoTime();
             MONITOR.begin(now);
             LeafBudget.begin();
+            MachineSleep.begin();
             TraceProfile.begin(server.getTickCount(), now);
             SavePacing.begin(now, server.tickRateManager().nanosecondsPerTick());
             if (ChunkProfile.TIMINGS.isActive()) ChunkProfile.TICKS.begin(now);
