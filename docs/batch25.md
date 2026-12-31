@@ -20,7 +20,7 @@ in `config/dust-hooks.yml` before starting the server.
 Packing reuses the 4,096 temporary indices for supported nonzero-width
 palettes. The separate [uniform](uniform.md) switch handles zero-bit data.
 Eight slots retain at most 128 KiB of array payload. Concurrent and recursive
-calls take exclusive buffers and can allocate more while busy. Only a normal
+calls take exclusive buffers and can allocate more while busy. For a global source palette, the temporary lookup table needs at most 12 bits because no section can contain more than 4,096 distinct values. Only a normal
 return recycles a buffer. The packed long array belongs to the caller.
 Loading, the storage format and output ownership are unchanged.
 
@@ -31,7 +31,7 @@ trial. The saved-terrain audit requires actual coverage and compares a cold
 Fabric reader with the original writer.
 
 保存時の作業配列だけを再利用します。保持上限は待機中の配列の合計で、同時処理中の
-配列は別途必要です。単一値の区画には従来の `uniform` を使います。`verify` は元の
+配列は別途必要です。全体の登録数が多い場合も保存用の一時テーブルは最大4,096種類に抑えます。単一値の区画には従来の `uniform` を使います。`verify` は元の
 結果を返しながら全添字とパレットの順序・値を照合します。計測時には `on` を使います。
 
 ## Machine state / 設備の休眠状態

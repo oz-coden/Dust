@@ -22,7 +22,7 @@ final class PackingTest {
         var strategy = factory.blockStatesStrategy();
         var codec = factory.blockStatesContainerCodec();
         try {
-            for (int size : new int[]{2, 16, 17, 256, 257, 1024}) {
+            for (int size : new int[]{2, 16, 17, 256, 257, 1024, 4096}) {
                 var mixed = new PalettedContainer<>(Blocks.AIR.defaultBlockState(), strategy);
                 for (int i = 0; i < 4096; i++) {
                     int index = (i * 127 + 9) % size;
@@ -32,6 +32,7 @@ final class PackingTest {
                 var reference = new CompoundTag();
                 reference.store("mixed", codec, mixed);
                 var vanilla = mixed.pack(strategy);
+                test.assertTrue(vanilla.paletteEntries().size() == size, "Palette width " + size);
                 long[] words = vanilla.storage().orElseThrow().toArray();
                 for (String mode : new String[]{"verify", "on"}) {
                     command.apply("uniform on");

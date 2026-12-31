@@ -1,5 +1,6 @@
 package com.oz_coden.dust.fabric.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -25,6 +26,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class PackingMixin<T> {
     @Unique private static final IndexBuffers dust$buffers = new IndexBuffers();
 
+    @ModifyExpressionValue(method = "pack", allow = 1, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/util/BitStorage;getBits()I"))
+    private int dust$tableSize(int bits, @Local BitStorage storage, @Local Palette<T> source,
+                               @Local(argsOnly = true) Strategy<T> strategy) {
+        if (bits <= 12) return bits;
+        var session = FeatureTrial.PACKING.active();
+        if (session == null || session.verifying()) return bits;
+        return PaletteIndices.tableBits(bits, storage, source, strategy);
+    }
+
     @WrapOperation(method = "pack", allow = 1, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/chunk/PalettedContainer;reencodeContents("
                     + "Lnet/minecraft/util/BitStorage;Lnet/minecraft/world/level/chunk/Palette;"
@@ -43,7 +54,8 @@ abstract class PackingMixin<T> {
         scratch.set(buffer);
         if (session.verifying()) {
             int[] vanilla = original.call(storage, source, target);
-            var copy = new HashMapPalette<T>(storage.getBits());
+            int bits = PaletteIndices.tableBits(storage.getBits(), storage, source, strategy);
+            var copy = new HashMapPalette<T>(bits);
             PaletteIndices.encode(buffer, storage, source, copy);
             if (!Arrays.equals(buffer, vanilla) || !PaletteIndices.samePalette(target, copy)) session.mismatch();
             return vanilla;

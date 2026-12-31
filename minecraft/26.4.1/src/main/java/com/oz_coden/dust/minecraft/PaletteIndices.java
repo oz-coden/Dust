@@ -14,6 +14,14 @@ import net.minecraft.world.level.chunk.Strategy;
 public final class PaletteIndices {
     private PaletteIndices() {}
 
+    // At most one distinct value per cell. A global ID space can be much
+    // larger than a section. This width is only for the temporary lookup table.
+    public static int tableBits(int original, BitStorage storage, Palette<?> source, Strategy<?> strategy) {
+        return original > 12 && storage.getClass() == SimpleBitStorage.class
+                && storage.getSize() == IndexBuffers.LENGTH && strategy.entryCount() == IndexBuffers.LENGTH
+                && source.getClass() == GlobalPalette.class ? 12 : original;
+    }
+
     public static boolean supported(BitStorage storage, Palette<?> source, Palette<?> target, Strategy<?> strategy) {
         return storage.getClass() == SimpleBitStorage.class && storage.getSize() == IndexBuffers.LENGTH
                 && strategy.entryCount() == IndexBuffers.LENGTH
