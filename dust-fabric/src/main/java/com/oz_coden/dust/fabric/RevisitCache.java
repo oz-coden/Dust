@@ -42,7 +42,8 @@ public final class RevisitCache {
     private static int retained;
     private static long shares, hits, evictions;
     private Object[] stamps;
-    private Payload data;
+    private Payload[] parts;
+    private int length;
     private final ReuseWindow window = new ReuseWindow();
 
     private RevisitCache() {}
@@ -74,12 +75,14 @@ public final class RevisitCache {
     }
 
     private void release() {
-        if (data != null && --data.refs == 0) {
+        if (parts == null) return;
+        for (var data : parts) {
+            if (--data.refs != 0) continue;
             retained -= data.bytes.length;
             if (data.key != null) SHARED.remove(data.key);
             if (data.sample != null) SAMPLES.remove(data.sample, data);
         }
-        data = null;
+        parts = null;
         stamps = null;
     }
 
@@ -123,7 +126,7 @@ public final class RevisitCache {
         }
         var sections = chunk.getSections();
         if (entry.matches(sections, out.capacity())) {
-            out.writeBytes(entry.data.bytes);
+            for (var part : entry.parts) out.writeBytes(part.bytes);
             entry.window.hit();
             hits++;
             return;
@@ -139,10 +142,37 @@ public final class RevisitCache {
         int length = out.writerIndex();
         // A nested write or reload may have evicted or replaced this entry.
         if (length != out.capacity() || length > 131072 || length > options.packetKiB() * 1024
-                || CACHE.get(key) != entry || entry.data != null) return;
-        // Compare the whole payload before sharing. Only a private heap copy can enter SHARED.
+                || CACHE.get(key) != entry || entry.parts != null) return;
         boolean share = options.sharePackets() && out.nioBufferCount() == 1;
-        Long sample = share && options.samplePackets() ? sample(out, length) : null;
+        Payload[] parts = null;
+        if (share && options.sectionSharing() && sections.length > 0) {
+            int total = 0;
+            int[] sizes = new int[sections.length];
+            for (int i = 0; i < sections.length; i++) {
+                sizes[i] = sections[i].getSerializedSize();
+                total += sizes[i];
+            }
+            if (total == length) {
+                parts = new Payload[sizes.length];
+                int start = 0;
+                for (int i = 0; i < sizes.length; i++) {
+                    // Non-retaining views only for comparison. Copy private bytes on each miss.
+                    var view = new FriendlyByteBuf(out.slice(start, sizes[i]));
+                    parts[i] = acquire(view, true, options.samplePackets());
+                    start += sizes[i];
+                }
+            }
+        }
+        if (parts == null) parts = new Payload[]{acquire(out, share, options.samplePackets())};
+        entry.stamps = stamps;
+        entry.parts = parts;
+        entry.length = length;
+        while (retained > options.packetKiB() * 1024) evict();
+    }
+
+    private static Payload acquire(FriendlyByteBuf out, boolean share, boolean sampling) {
+        int length = out.writerIndex();
+        Long sample = share && sampling ? sample(out, length) : null;
         boolean fullKey = share && sample == null;
         Payload payload = null;
         if (sample != null) {
@@ -156,7 +186,6 @@ public final class RevisitCache {
             payload = SHARED.get(out.nioBuffer(0, length));
         }
         if (payload == null) {
-            while (retained + length > options.packetKiB() * 1024) evict();
             payload = new Payload(out, fullKey, sample);
             retained += length;
             if (fullKey) SHARED.put(payload.key, payload);
@@ -165,12 +194,11 @@ public final class RevisitCache {
             payload.refs++;
             shares++;
         }
-        entry.stamps = stamps;
-        entry.data = payload;
+        return payload;
     }
 
     private boolean matches(LevelChunkSection[] sections, int length) {
-        if (data == null || data.bytes.length != length || stamps.length != sections.length) return false;
+        if (parts == null || this.length != length || stamps.length != sections.length) return false;
         for (int i = 0; i < sections.length; i++) {
             if (((Stamp) sections[i]).dust$stamp() != stamps[i]) return false;
         }

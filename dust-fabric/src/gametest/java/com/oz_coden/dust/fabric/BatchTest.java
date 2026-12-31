@@ -42,9 +42,11 @@ public final class BatchTest {
                     && defaults.distant() == 1 && defaults.push() == 1 && defaults.frames() == 1
                     && defaults.paintings() == 1 && defaults.stands() == 1 && !defaults.xpGroup()
                     && !defaults.watchSources() && !defaults.watchFull() && !defaults.watchMachines() && !defaults.combineXp(), "preset changed timing");
-            for (String key : List.of("hopper.chestAmount=17", "hopper.wake=yes", "mob.push=0", "mob.distant=21",
+            for (String key : List.of("hopper.chestAmount=65", "hopper.wake=yes", "mob.push=0", "mob.distant=21",
                     "decor.frames=-1", "decor.paintings=100", "decor.stands=0", "chunk.revisit=always", "xp.group=1",
-                    "hopper.sources=1", "hopper.full=always", "hopper.machines=2", "xp.combine=yes")) {
+                    "hopper.sources=1", "hopper.full=always", "hopper.machines=2", "xp.combine=yes",
+                    "hopper.linkAmount=65", "hopper.intake=0", "hopper.route=1", "hopper.routeCache=maybe",
+                    "hopper.autoWatch=2", "drops.index=x", "drops.grid=-1", "cache.sections=0", "xp.ground=yes")) {
                 try {
                     ServerOptions.apply(List.of("preset=vanilla", key));
                     throw new AssertionError(key);
@@ -60,6 +62,8 @@ public final class BatchTest {
             ExperienceTest.check(test, p.above(15));
             MemoryTest.check(test, p.above(20));
             InventoryTest.check(level, p.above(25));
+            TransportTest.check(level, p.above(30));
+            DensityTest.check(level, p.above(35));
         } finally {
             ServerOptions.apply(List.of());
         }
@@ -81,10 +85,10 @@ public final class BatchTest {
         h.setItem(0, new ItemStack(Items.STONE, 6));
         HopperBlockEntity.pushItemsTick(level, p, state, h);
         require(TuningTest.count(dst) == 1, "barrel setting leaked");
-        for (int amount : new int[]{2, 4, 16}) {
+        for (int amount : new int[]{2, 4, 16, 64}) {
             ServerOptions.apply(List.of("hopper.chestAmount=" + amount, "hopper.full=true", "hopper.sources=true"));
             for (int stock : new int[]{1, 3, 4, 5, 16, 64}) {
-                for (int free : new int[]{0, 1, 2, 3, 4, 8, 16}) {
+                for (int free : new int[]{0, 1, 2, 3, 4, 8, 16, 63}) {
                     for (int kind = 0; kind < 3; kind++) {
                         h.clearContent();
                         for (int j = 0; j < 9; j++) HopperBlockEntity.pushItemsTick(level, p, state, h);
@@ -203,7 +207,7 @@ public final class BatchTest {
         level.setBlock(p, stone, 2);
         byte[] b = bytes(chunk);
         require(!Arrays.equals(a, b) && RevisitCache.size() == 0, "packet controls");
-        ServerOptions.apply(List.of("chunk.revisit=true", "cache.share=true"));
+        ServerOptions.apply(List.of("chunk.revisit=true", "cache.share=true", "cache.sections=true"));
         for (int n : new int[]{1, 8, 16, 64}) {
             for (int i = 0; i < 64; i++) {
                 if (i % n == 0) level.setBlock(p, (i / n & 1) == 0 ? dirt : stone, 2);

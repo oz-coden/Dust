@@ -3,6 +3,6 @@
   "plugin": "com.oz_coden.dust.fabric.HookSwitches",
   "package": "com.oz_coden.dust.fabric.client.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["RenderMixin", "SignStateMixin", "SignRendererMixin", "FrameModelMixin", "VisibilityMixin"],
+  "client": ["RenderMixin", "SignStateMixin", "SignRendererMixin", "FrameModelMixin", "FrameStateAccess", "StaticModelAccess", "VisibilityMixin"],
   "injectors": {"defaultRequire": 1}
 }

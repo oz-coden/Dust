@@ -30,7 +30,7 @@ with ZipFile(archive) as jar:
     if metadata.get("mixins") != [config, {"config": client, "environment": "client"}]:
         raise SystemExit("Missing mixin configuration")
     client_hooks = json.loads(jar.read(client))
-    expected_client = ["RenderMixin", "SignStateMixin", "SignRendererMixin", "FrameModelMixin", "VisibilityMixin"]
+    expected_client = ["RenderMixin", "SignStateMixin", "SignRendererMixin", "FrameModelMixin", "FrameStateAccess", "StaticModelAccess", "VisibilityMixin"]
     for hook in expected_client:
         jar.getinfo(f"com/oz_coden/dust/fabric/client/mixin/{hook}.class")
     if (client_hooks["package"] != "com.oz_coden.dust.fabric.client.mixin"
@@ -55,7 +55,7 @@ with ZipFile(archive) as jar:
              "HolderTimingMixin", "SubmitTimingMixin", "RangeMixin", "PathMixin", "WalkMixin",
              "NavigationScanMixin", "MobAiMixin", "AttributeReadMixin", "AttributeValueMixin",
              "PlayerSaveMixin", "ServerSaveMixin", "SavePacingMixin", "StrategyAccess", "UniformMixin", "GoalLocksMixin", "BlockContactsMixin", "CollisionBoxesMixin", "RestingItemMixin", "ItemQueryMixin", "ItemSectionMixin", "EmptySlotMixin", "HopperMixin", "CropMixin",
-             "InventoryChangeMixin", "DoubleInventoryMixin", "PushMixin", "DecorationMixin", "SectionStampMixin", "RevisitMixin", "ExperienceMixin", "DropMergeMixin",
+             "InventoryChangeMixin", "DoubleInventoryMixin", "PushMixin", "DecorationMixin", "SectionStampMixin", "RevisitMixin", "ExperienceMixin", "DropMergeMixin", "DropBoundsMixin", "DropSectionMixin",
              "ServerLevelTraceMixin", "EntityTickListTraceMixin", "ServerChunkCacheTraceMixin",
              "ChunkMapTraceMixin", "PlayerChunkSenderTraceMixin", "MinecraftServerTraceMixin"}
     if (mixins["package"] != "com.oz_coden.dust.fabric.mixin"
@@ -63,7 +63,7 @@ with ZipFile(archive) as jar:
         raise SystemExit("Unexpected server hooks")
     for hook in hooks:
         jar.getinfo(f"com/oz_coden/dust/fabric/mixin/{hook}.class")
-    for name in ("fabric/DustServer", "fabric/ServerOptions", "fabric/BarrelTransfer", "fabric/BarrelSleep", "fabric/EntityCadence", "fabric/RevisitCache", "fabric/Livestock", "fabric/ChunkObserver", "fabric/ChunkProfile", "fabric/ChunkSelection",
+    for name in ("fabric/DustServer", "fabric/ServerOptions", "fabric/DropIndex", "fabric/HopperRoute", "fabric/BarrelTransfer", "fabric/BarrelSleep", "fabric/EntityCadence", "fabric/RevisitCache", "fabric/Livestock", "fabric/ChunkObserver", "fabric/ChunkProfile", "fabric/ChunkSelection",
                  "fabric/ChunkLoads", "fabric/BiomeUpscale", "fabric/TerrainNoise", "fabric/NoiseColumns", "fabric/SavePalettes",
                  "fabric/SavePacing", "fabric/UniformPacking", "fabric/GoalLocks", "fabric/BlockContacts", "fabric/CollisionBoxes", "fabric/RestingItems", "fabric/ItemCandidates", "fabric/SlotSnapshot", "fabric/EntityProfile", "fabric/FeatureTrial", "fabric/MobPaths", "fabric/WalkColumns", "fabric/ChunkRanges",
                  "fabric/BlendTiles", "fabric/StructureBlend", "fabric/TickProbe", "monitor/TickPhases", "monitor/TickTrace", "fabric/TraceProfile", "monitor/TickWindow", "monitor/ChunkTimings", "monitor/ChunkActivity", "monitor/ServerMonitor", "core/EagerSavePolicy", "core/EagerSaveBudget", "core/TickBudget"):
@@ -87,7 +87,7 @@ with ZipFile(archive) as jar:
         if path in ("fabric.mod.json", config, client) or path in policies:
             continue
         if (not path.startswith("com/oz_coden/dust/") or not path.endswith(".class")
-                or any(test in path for test in ("InventoryTest", "MemoryTest", "ExperienceTest", "CollisionBoxesTest", "BlockContactsTest", "RestingItemsTest", "ItemCandidatesTest", "EmptySlotTest", "TuningTest", "BatchTest", "ObserverTest", "SelectionTest", "SelectionChecks", "ChunkLoadTest", "BiomeTest", "NoiseTest", "PaletteTest", "UniformTest", "BlendTest", "RangeTest", "SpawnTest", "SpawnBatch", "SpawnMixin", "MobPathTest", "WalkTest", "EntityTest", "GoalLocksTest", "SaveTest"))
+                or any(test in path for test in ("DensityTest", "TransportTest", "InventoryTest", "MemoryTest", "ExperienceTest", "CollisionBoxesTest", "BlockContactsTest", "RestingItemsTest", "ItemCandidatesTest", "EmptySlotTest", "TuningTest", "BatchTest", "ObserverTest", "SelectionTest", "SelectionChecks", "ChunkLoadTest", "BiomeTest", "NoiseTest", "PaletteTest", "UniformTest", "BlendTest", "RangeTest", "SpawnTest", "SpawnBatch", "SpawnMixin", "MobPathTest", "WalkTest", "EntityTest", "GoalLocksTest", "SaveTest"))
                 or any(f"/{folder}/" in path for folder in ("benchmark", "comparison", "optimization", "testmixin"))):
             raise SystemExit(f"Unexpected archive entry: {path}")
 print(f"Verified {len(tests)} game tests and {archive}")

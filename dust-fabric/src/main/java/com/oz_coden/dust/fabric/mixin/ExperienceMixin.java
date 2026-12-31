@@ -6,6 +6,7 @@ import com.oz_coden.dust.fabric.OrbRest;
 import com.oz_coden.dust.fabric.ServerOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -37,6 +38,15 @@ abstract class ExperienceMixin {
             cir.setReturnValue(true);
             return;
         }
+    }
+
+    @WrapOperation(method = "tick", allow = 1, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/ExperienceOrb;move(Lnet/minecraft/world/entity/MoverType;"
+                    + "Lnet/minecraft/world/phys/Vec3;)V"))
+    private void dust$floor(ExperienceOrb orb, MoverType type, Vec3 velocity, Operation<Void> original) {
+        if (ServerOptions.get().groundXp() && followingPlayer == null && type == MoverType.SELF
+                && OrbRest.ground(orb, velocity)) return;
+        original.call(orb, type, velocity);
     }
 
     // Only postpone a periodic merge scan. Movement, lifetime, pickup and attraction still run.

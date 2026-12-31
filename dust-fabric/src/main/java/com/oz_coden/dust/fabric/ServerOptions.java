@@ -16,12 +16,17 @@ public final class ServerOptions {
     private ServerOptions() {}
 
     public static ServerPolicy get() { return current; }
-    static String describe() { return current.describe() + RevisitCache.report() + " xpScansSkipped=" + OrbRest.skipped(); }
+    static String describe() {
+        return current.describe() + RevisitCache.report() + " xpScansSkipped=" + OrbRest.skipped()
+                + " xpGround=" + OrbRest.grounded() + " dropQueries=" + DropIndex.queries()
+                + " filtered=" + (DropIndex.examined() - DropIndex.selected());
+    }
     static ServerPolicy parse(List<String> lines) { return ServerPolicy.parse(lines); }
 
     static void reset() {
         RevisitCache.clear();
         OrbRest.reset();
+        DropIndex.reset();
         current = DEFAULT;
     }
 
@@ -50,6 +55,7 @@ public final class ServerOptions {
         DustServer.configure(next);
         RevisitCache.clear();
         OrbRest.reset();
+        DropIndex.reset();
         current = next;
     }
 }

@@ -140,6 +140,9 @@ public final class Checks {
         }
         check(DetailPolicy.outline(Outline.NEAR, true, false, 36) == Outline.VANILLA
                 && DetailPolicy.outline(Outline.NEAR, true, false, 37) == Outline.SHADOW, "near threshold");
+        check(DetailPolicy.outline(Outline.AUTO, true, false, 36) == Outline.VANILLA
+                && DetailPolicy.outline(Outline.AUTO, true, false, 81) == Outline.SHADOW
+                && DetailPolicy.outline(Outline.AUTO, true, false, 82) == Outline.PLAIN, "auto threshold");
         for (var style : Outline.values()) {
             check(DetailPolicy.outline(style, true, true, 100) == Outline.VANILLA
                     && DetailPolicy.outline(style, false, false, 100) == Outline.VANILLA, "scope and distance");

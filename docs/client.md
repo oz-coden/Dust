@@ -2,9 +2,9 @@
 
 Minecraft Java Edition 26.4.1 · Java 25 · Fabric Loader 0.20.1 · Fabric API 0.170.1+26.4.1
 
-Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.33.jar` in `mods/`. The same JAR can run on a dedicated server, on a client, or on both. Client installation does not activate dedicated server hooks in singleplayer.
+Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.34.jar` in `mods/`. The same JAR can run on a dedicated server, on a client, or on both. Client installation does not activate dedicated server hooks in singleplayer.
 
-検証用のゲームディレクトリを用意し、`mods/` に Fabric API と `dust-0.1.0-alpha.33.jar` を各1個入れる。専用サーバーだけ、クライアントだけ、両方のいずれでも使える。シングルプレイで専用サーバー向けの処理は動かない。
+検証用のゲームディレクトリを用意し、`mods/` に Fabric API と `dust-0.1.0-alpha.34.jar` を各1個入れる。専用サーバーだけ、クライアントだけ、両方のいずれでも使える。シングルプレイで専用サーバー向けの処理は動かない。
 
 | Command | Effect / 効果 |
 | --- | --- |
@@ -13,6 +13,7 @@ Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.33
 | `/dustclient signs plain` | Remove colored glowing outlines while retaining brightness and text. 発光と文字色を保って縁取りを省略。 |
 | `/dustclient signs shadow` | Replace these outlines with a font shadow. 縁取りを文字の影に置換。 |
 | `/dustclient signs near` | Keep original outlines within six blocks, using shadows farther away where applicable. 6ブロック以内は通常、より遠い縁取りは影に置換。 |
+| `/dustclient signs auto` | Distance-based outlines, shadows and plain text. 距離別に縁取り・影・文字のみを切り替える。 |
 | `/dustclient signs vanilla` | Restore sign outlines only. 縁取りだけを通常に戻す。 |
 | `/dustclient full` | Restore full detail (default, also reset on disconnect). 通常表示に戻す。切断時にもリセット。 |
 | `/dustclient occlusion on\|leaves\|auto\|auto_leaves\|off` | Enable opaque walls, include opaque leaves, or disable. 壁・不透明な葉を含む壁・オフを選択。 |
@@ -21,6 +22,7 @@ Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.33
 | `/dustbatch10` | Compare cached, padded and rectangle tests with idle sampling controls. 個別・旧一括・矩形再利用と休止を比較。 |
 | `/dustbatch10 stop` | Cancel Batch 10. 測定を中止。 |
 | `/dustbatch11` · `/dustbatch11 stop` | Static snapshots and virtual motion. 静的描画と仮想視点の移動試験・中止。 |
+| `/dustbatch12` · `/dustbatch12 stop` | Baked item models and sign outline costs. 額縁モデルと発光看板の比較・中止。 |
 | `/dustbatch9` | Test rest and group checks separately. 休止と一括判定を個別に測定。 |
 | `/dustbatch9 stop` | Cancel Batch 9. 測定を中止。 |
 | `/dustbatch8` | Compare automatic occlusion and gear. 自動遮蔽と装備表示の比較。 |
@@ -152,3 +154,17 @@ Run `/dustbatch11` in a clear area as for Batch 10. Stay still for 26 three-seco
 SWEEP moves the occlusion test origin ±2 blocks across a partial wall, keeping the real camera and submissions fixed. Compare SCAN, CACHE and PLANE by reads and extraction times. `virtual_hidden` is the mean number hidden by the simulated view per frame. Different frame counts can end on different parts of the sweep.
 
 Batch 10 と同じ空き地で `/dustbatch11` を実行し、26区間（約78秒）静止する。中止は `/dustbatch11 stop`。額縁、輝く額縁、看板、発光文字の看板、倉庫ごとに通常と静的データ再利用を比較する。再利用は各試験内の固定モデルに限定し、実際のワールドには適用しない。後半は遮蔽判定用の視点のみを左右2ブロック移動し、全モデルを描画したまま3方式を比較する。virtual_hidden は仮想視点から隠れた数のフレーム平均。区間のフレーム数により移動周期の終点が異なる。
+
+## Batch 12 · Fixed models and sign detail / 額縁モデルと看板の詳細度
+
+In `config/dust-client.yml`, `frames.cache: true` allows each item-frame renderer to reuse up to 256 fixed item models. This defaults to false. Only ordinary and glowing frames containing simple, unmodified cuboid models qualify. Maps, glint, tint sources, animation and conditional models bypass reuse. Light, orientation, labels and each entity's frame state are extracted afresh. Disable this option for custom renderers that mutate extracted item layers.
+
+`frames.cache: true` で額縁の描画器ごとに最大256件の静的アイテムモデルを再利用する。既定はオフ。通常・輝く額縁に入れた単純なモデルが対象。地図、追加データ、光沢、可変着色、アニメーションや条件付きモデルは除外する。明るさ、向き、名前、各額縁の状態は毎回取得する。抽出後の描画データを書き換える Mod との併用時は無効にする。
+
+`signs.outline: auto` keeps vanilla outlines within six blocks, uses a shadow out to nine and removes the colored outline beyond nine. Black glowing text keeps its separate outline. Scoping retains vanilla detail.
+
+`signs.outline: auto` は6ブロック以内で通常、9ブロック以内で影、それより遠くでは色付きの縁取りを省略する。発光する黒い文字の縁取りと望遠鏡使用時の表示は維持する。
+
+Use the Batch 10 setup and run `/dustbatch12` for 28 three-second intervals. Compare normal, glowing, block and storage frames, then 7- and 10-block glowing signs. The CSV records total model cache hits over sampled frames. Divide by the frame count to compare reuse. A zero count can indicate a resource pack or disabled hook. This comparison measures frame intervals including rendering, without isolating GPU time.
+
+Batch 10 と同じ準備で `/dustbatch12` を実行し、28区間（約84秒）静止する。通常・発光・ブロック入りの額縁と倉庫、7・10ブロック先の発光看板を往復で比較する。CSV の model_hits は採用されたフレームでの再利用回数の合計で、フレーム数で割って比較する。リソースパックやフック設定によっては0になる。描画を含むフレーム間隔を測定し、GPU 単独の時間は測定しない。

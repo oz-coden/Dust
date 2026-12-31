@@ -80,7 +80,7 @@ public final class TuningTest {
         var hopper = (HopperBlockEntity) level.getBlockEntity(p);
         var dst = (Container) level.getBlockEntity(p.below());
         var src = (Container) level.getBlockEntity(p.above());
-        for (int amount : new int[]{1, 2, 4, 16}) {
+        for (int amount : new int[]{1, 2, 4, 16, 64}) {
             ServerOptions.apply(List.of("hopper.amount=" + amount));
             for (int stock : new int[]{1, 2, 3, 4, 5, 64}) {
                 for (int free = 0; free <= 5; free++) {

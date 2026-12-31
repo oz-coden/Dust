@@ -37,7 +37,7 @@ These keys are independent of presets. All default to false or vanilla timing. C
 | Key | Default / 既定 | Scope / 適用範囲 |
 | --- | --- | --- |
 | hopper.interval | 8 | 1–64 ticks after a successful operation, including pulls / 吸引を含む成功後の待機 |
-| hopper.amount | 1 | 1–16 items from one slot pushed into a plain barrel only / 通常ホッパーから通常の樽へ1枠から押し出す最大数 |
+| hopper.amount | 1 | 1–64 items from one slot pushed into a plain barrel only / 通常ホッパーから通常の樽へ1枠から押し出す最大数 |
 | hopper.idle | 1 | 1–20 eligible ticks per empty hopper poll / 空のホッパーの確認間隔。中身が入ると通常の確認に戻る |
 | mob.passenger | 1 | 1–20 ticks per AI step while riding a Boat / ボート乗船中のAI実行間隔 |
 | mob.confined | 1 | 1–20 ticks per AI step in a stationary 1×1 enclosure / 静止中の1×1の囲い内でのAI実行間隔 |
@@ -53,7 +53,7 @@ All keys below are opt-in even under `performance`. Existing configurations reta
 
 | Key | Default / 既定 | Scope / 対象 |
 | --- | --- | --- |
-| hopper.chestAmount | 1 | 1–16 items pushed from one slot to a normal single or double chest / 通常のチェストとダブルチェストへ1枠から押し出す最大数 |
+| hopper.chestAmount | 1 | 1–64 items pushed from one slot to a normal single or double chest / 通常のチェストとダブルチェストへ1枠から押し出す最大数 |
 | hopper.wake | false | Watch the plain barrel above an empty hopper / 空ホッパーの直上の通常の樽を監視 |
 | mob.distant | 1 | 1–20 ticks per unobserved livestock AI step / 未追跡の家畜のAI実行間隔 |
 | mob.push | 1 | 1–20 ticks per unobserved livestock push and cramming check / 未追跡の家畜の押し合いと密集ダメージ判定の間隔 |
@@ -109,3 +109,34 @@ The hopper checks use the container resolved by Minecraft, including both halves
 
 Combining XP runs before normal award grouping. Existing multi-unit orbs and orbs following a player cannot receive a sum. The cap applies to each sum, not to all vanilla awards. This changes pickup granularity, Mending distribution, expiry and multiplayer collection. Disabling it leaves existing orbs intact.
 合算は通常の経験値グループ化より先に試す。複数回分を保持するオーブとプレイヤーを追跡中のオーブには加算しない。上限は合算時だけに適用する。取得単位、修繕の配分、消滅時刻、取得者が変わり得る。オフに戻しても合算済みのオーブは分割されない。
+
+## Batch 12 · Hopper transport / ホッパー輸送
+
+These dedicated Fabric options are independent of all presets. Each successful batch comes from one slot. The destination still enforces stack limits. A partial insertion leaves the remainder in the source. A changed interval also governs an empty receiving hopper, preserving the tick-order correction with a minimum of one tick.
+
+全プリセットで個別指定。1回につき搬出元の1枠を使い、入り切らない分は元の枠に残す。間隔を変更した場合、空のホッパーの受け取り時にも反映する。処理順による1 Tickの補正後も最小値は1 Tick。
+
+| Key | Default | Effect / 効果 |
+| --- | --- | --- |
+| hopper.intake | 1 | Pull 1–64 items from a regular barrel or single chest / 通常の樽・単体チェストからの吸い出し数 |
+| hopper.linkAmount | 1 | Push 1–64 items into a regular hopper / 通常のホッパー同士の押し出し数 |
+| hopper.route | false | Direct delivery through empty, enabled hoppers / 空の稼働中ホッパーを経由した直送 |
+| hopper.routeCache | false | Reuse up to 16 positions per sending hopper while routing / 直送経路の座標を最大16個再利用 |
+| hopper.autoWatch | false | Restrict enabled input and full watches to chests (including trapped and double), barrels and shulker boxes / 有効な空・満杯監視をチェスト類、樽、シュルカーに限定 |
+
+The following flat YAML example is for a dedicated bulk storage line. It affects **all eligible hoppers in the server**. Test on a copy. For physical transfers at every hop, set `hopper.route` to false. For normal timing and quantity, restore interval 8 and all four amounts to 1.
+
+以下は大量輸送向けの設定例。**サーバー全体の対象ホッパーに作用する**ため、複製したワールドで試すこと。各段で実物を受け渡す場合は hopper.route を false にする。通常の間隔と個数に戻すには間隔を8、4種類の個数を1に戻す。
+
+```yaml
+hopper.interval: 8
+hopper.intake: 16
+hopper.linkAmount: 16
+hopper.amount: 16
+hopper.chestAmount: 16
+hopper.route: true
+```
+
+A push may bypass 1–15 empty relays within the same chunk, following their output directions to a plain barrel or single chest. The limit is the smaller of linkAmount and the destination amount. Intermediate cooldowns, comparator pulses and side extraction opportunities are bypassed. Relays remain real blocks with normal ticks. Every push rechecks block entities, directions, enabled state and contents. If the route is invalid, locked, cyclic, outside the chunk, occupied or cannot accept any items, Dust attempts the usual adjacent push with the configured link amount. A locked hopper can still receive a physical push. There is no queue or virtual inventory to save. Disable routing on sorters, gated lines or with mods that intercept transfers.
+
+同じチャンク内で、空の中継ホッパー1〜15台の出口をたどり、通常の樽または単体チェストへ直送できる。上限は linkAmount と搬出先の設定の小さい方。中継段の待機、コンパレーター出力や横からの取り出し機会は省略される。各ホッパー自体の Tick は残る。毎回ブロックエンティティ、方向、稼働状況と中身を確認する。中継のロック、在庫、循環、チャンク境界、搬入不能などでは設定した個数で隣への搬出を試す。ロック中でも隣から押し込まれる場合がある。仮想在庫や輸送待ちの永続データは作らない。仕分け機、信号制御や搬送を変更する Mod と併用する場合は直送を無効にする。

@@ -6,6 +6,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.oz_coden.dust.fabric.BarrelSleep;
 import com.oz_coden.dust.fabric.BarrelTransfer;
 import com.oz_coden.dust.fabric.InventoryWatch;
+import com.oz_coden.dust.fabric.HopperRoute;
 import com.oz_coden.dust.fabric.ServerOptions;
 import com.oz_coden.dust.server.ServerCadence;
 import net.minecraft.core.BlockPos;
@@ -31,6 +32,26 @@ abstract class HopperMixin {
     @Unique private BarrelSleep dust$sleep;
     @Unique private InventoryWatch dust$input;
     @Unique private InventoryWatch dust$output;
+    @Unique private HopperRoute dust$route;
+
+    // Vanilla already checked the slot, face and permission. Never batch a machine or a minecart.
+    @Inject(method = "tryTakeInItemFromSlot", allow = 1, cancellable = true,
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/Container;removeItem(II)Lnet/minecraft/world/item/ItemStack;"))
+    private static void dust$intake(Hopper hopper, Container source, int slot, Direction side,
+                                    CallbackInfoReturnable<Boolean> cir) {
+        int limit = ServerOptions.get().intake();
+        if (limit > 1 && hopper.getClass() == HopperBlockEntity.class && HopperRoute.storage(source)) {
+            cir.setReturnValue(BarrelTransfer.push(source, hopper, null, slot, limit));
+        }
+    }
+
+    // Preserve the one-tick adjustment for tick order on an empty receiver.
+    @ModifyArg(method = "tryMoveInItem", index = 0, allow = 1, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/level/block/entity/HopperBlockEntity;setCooldown(I)V"))
+    private static int dust$receive(int original) {
+        int interval = ServerOptions.get().interval();
+        return interval == 8 ? original : Math.max(1, interval + original - 8);
+    }
 
     @Inject(method = "suckInItems", allow = 1, cancellable = true, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/block/entity/HopperBlockEntity;getSlots("
@@ -38,7 +59,7 @@ abstract class HopperMixin {
     private static void dust$emptySource(Level level, Hopper hopper, CallbackInfoReturnable<Boolean> cir,
                                          @Local Container source) {
         var options = ServerOptions.get();
-        if (!options.watchSources() || hopper.getClass() != HopperBlockEntity.class) return;
+        if (!options.watchSources() || !InventoryWatch.selected(source, options) || hopper.getClass() != HopperBlockEntity.class) return;
         var self = (HopperMixin) (Object) hopper;
         if (self.dust$input == null) self.dust$input = new InventoryWatch();
         var watch = self.dust$input;
@@ -56,7 +77,7 @@ abstract class HopperMixin {
     private static boolean dust$full(Container dest, Direction face, Operation<Boolean> original,
                                      @Local(argsOnly = true) HopperBlockEntity hopper) {
         var options = ServerOptions.get();
-        if (!options.watchFull() || hopper.getClass() != HopperBlockEntity.class) return original.call(dest, face);
+        if (!options.watchFull() || !InventoryWatch.selected(dest, options) || hopper.getClass() != HopperBlockEntity.class) return original.call(dest, face);
         var self = (HopperMixin) (Object) hopper;
         if (self.dust$output == null) self.dust$output = new InventoryWatch();
         var watch = self.dust$output;
@@ -109,6 +130,16 @@ abstract class HopperMixin {
                                    CallbackInfoReturnable<Boolean> cir, @Local Container destination,
                                    @Local Direction face) {
         if (hopper.getClass() != HopperBlockEntity.class) return;
+        var options = ServerOptions.get();
+        if (options.route() && destination.getClass() == HopperBlockEntity.class) {
+            var self = (HopperMixin) (Object) hopper;
+            if (!options.routeCache()) self.dust$route = null;
+            if (options.routeCache() && self.dust$route == null) self.dust$route = new HopperRoute();
+            if (HopperRoute.send(level, hopper, (HopperBlockEntity) destination, face, self.dust$route)) {
+                cir.setReturnValue(true);
+                return;
+            }
+        }
         int limit = BarrelTransfer.limit(level, hopper, destination, face);
         if (limit == 1) return;
         for (int slot = 0; slot < hopper.getContainerSize(); slot++) {
