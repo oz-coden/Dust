@@ -13,7 +13,9 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                             boolean revisit, boolean xpGroup, boolean dropFilter, int dropRange,
                             boolean sharePackets, int packetEntries, int packetKiB, boolean adaptiveDrops,
                             boolean restOrbs, boolean samplePackets, boolean watchSources,
-                            boolean watchFull, boolean watchMachines, boolean combineXp) {
+                            boolean watchFull, boolean watchMachines, boolean combineXp,
+                            int linkAmount, int intake, boolean route, boolean routeCache, boolean autoWatch,
+                            boolean indexDrops, boolean gridDrops, boolean sectionSharing, boolean groundXp) {
     public static final Set<String> FEATURES = Set.of(
             "selection", "loads", "biomes", "noise", "palettes", "blend",
             "ranges", "paths", "uniform", "pacing", "goals", "contacts",
@@ -48,6 +50,9 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                 + " drops=" + dropRange + "x filter=" + dropFilter + " dedup=" + sharePackets
                 + " adaptiveDrops=" + adaptiveDrops + " xpRest=" + restOrbs + " sample=" + samplePackets
                 + " sources=" + watchSources + " full=" + watchFull + " machines=" + watchMachines + " combineXp=" + combineXp
+                + " link=" + linkAmount + " intake=" + intake + " route=" + route + " routeCache=" + routeCache
+                + " autoWatch=" + autoWatch + " index=" + indexDrops + " grid=" + gridDrops
+                + " sections=" + sectionSharing + " groundXp=" + groundXp
                 + " limits=" + packetEntries + "/" + packetKiB + "KiB";
     }
 
@@ -81,10 +86,10 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
         boolean memory = priority.equals("memory");
         boolean cpu = priority.equals("cpu");
         var result = new ServerPolicy(preset, priority, features,
-                number(settings, "hopper.interval", 8, 64), number(settings, "hopper.amount", 1, 16),
+                number(settings, "hopper.interval", 8, 64), number(settings, "hopper.amount", 1, 64),
                 number(settings, "hopper.idle", 1, 20), number(settings, "mob.passenger", 1, 20),
                 number(settings, "mob.confined", 1, 20), flag(settings, "crop.speed", false),
-                number(settings, "hopper.chestAmount", 1, 16), flag(settings, "hopper.wake", false),
+                number(settings, "hopper.chestAmount", 1, 64), flag(settings, "hopper.wake", false),
                 number(settings, "mob.distant", 1, 20), number(settings, "mob.push", 1, 20),
                 number(settings, "decor.frames", 1, 20), number(settings, "decor.paintings", 1, 20),
                 number(settings, "decor.stands", 1, 20), flag(settings, "chunk.revisit", aggressive),
@@ -96,7 +101,12 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                 flag(settings, "drops.adaptive", false), flag(settings, "xp.rest", false),
                 flag(settings, "cache.sample", true), flag(settings, "hopper.sources", false),
                 flag(settings, "hopper.full", false), flag(settings, "hopper.machines", false),
-                flag(settings, "xp.combine", false));
+                flag(settings, "xp.combine", false),
+                number(settings, "hopper.linkAmount", 1, 64), number(settings, "hopper.intake", 1, 64),
+                flag(settings, "hopper.route", false), flag(settings, "hopper.routeCache", false),
+                flag(settings, "hopper.autoWatch", false), flag(settings, "drops.index", false),
+                flag(settings, "drops.grid", false), flag(settings, "cache.sections", false),
+                flag(settings, "xp.ground", false));
         if (!settings.isEmpty()) throw new IllegalArgumentException("Unknown keys " + settings.keySet());
         return result;
     }

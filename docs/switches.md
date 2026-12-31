@@ -1,6 +1,6 @@
 # Fabric configuration / Fabric 個別設定
 
-Minecraft 26.4.1 · Dust alpha.33
+Minecraft 26.4.1 · Dust alpha.34
 
 Create only the UTF-8 files you need under the instance's `config/` folder. Each uses a **flat YAML subset**. Write one dotted key and plain scalar per line, with a space after the colon. Comments starting with # are allowed. Nested mappings, quotes, lists, duplicate keys and unknown options are rejected. A missing file restores defaults. Explicit values override presets in any order. Reload failures retain the last applied policy.
 
@@ -38,7 +38,7 @@ A wider range can merge drops across walls, change collection order and increase
 
 ### Priority and adaptive options / 処理の優先度と自動調整
 
-As of alpha.33, priority also controls defaults for packet retention, sharing and item filtering. Existing explicit options win. When upgrading an aggressive CPU profile, set `cache.share: true` and `drops.filter: true` explicitly to retain the previous behavior. No priority enables the revisit cache on its own.
+As of alpha.32, priority also controls defaults for packet retention, sharing and item filtering. Existing explicit options win. When upgrading an aggressive CPU profile, set `cache.share: true` and `drops.filter: true` explicitly to retain the previous behavior. No priority enables the revisit cache on its own.
 
 α32 では優先設定によって保持上限と共有・絞り込みの既定値も変わる。明示した値は常に優先される。従来の aggressive と cpu の組み合わせで共有・絞り込みを維持する場合は両方を true と指定する。優先度だけで再送キャッシュは有効にならない。
 
@@ -76,7 +76,7 @@ Loaded on join or `/dustclient reload`. [Commands](client.md) are temporary. `/d
 
 接続時または `/dustclient reload` に読み込む。[コマンド](client.md)は一時変更で、`/dustclient full` は接続中だけ通常に戻す。vanilla は通常表示、balanced は遮蔽と休止、aggressive はさらに一括判定、遠距離の額縁の中身と看板文字の省略、縁取りと防具立て全装備の near を有効にする。葉は不透明描画時のみ別途指定。他人の装備は明示しない限り残る。
 
-- `signs.outline` accepts `vanilla`, `plain`, `shadow`, `near`.
+- `signs.outline` accepts `vanilla`, `plain`, `shadow`, `near`, `auto`.
 - `gear.<self|others|mobs|stands>.<armor|glint|trim|hands|wings>` accepts `show`, `near` (≤16 blocks), `hide`.
 - Other client switches accept `true` or `false`. Occlusion sub-options require `occlusion.enabled`.
 
@@ -93,3 +93,16 @@ Restart after editing. A false value excludes the corresponding Mixin family eve
 
 - Server / 専用サーバー — selection, loads, biomes, noise, palettes, blend, ranges, paths, uniform, pacing, walk, goals, contacts, collisions, items, candidates, slots, xp, drops, revisit, hopper, crop, push, decor, mob
 - Client / クライアント — occlusion, frames
+
+## Batch 12 · Optional optimizations / 追加の最適化
+
+The following server flags default to false for every preset. See [hopper transport](profiles.md#batch-12--hopper-transport--ホッパー輸送) for the separate transfer controls. Each flag can be changed with a configuration reload.
+
+専用サーバー向け。全プリセットで既定オフ。輸送関連の設定は[ホッパー輸送](profiles.md)を参照。設定の再読み込みで反映する。
+
+- `drops.index` groups ordinary drops by item type. `drops.grid` indexes their horizontal bounds in four-block cells. They apply only to merge searches in sections with 32–1024 ordinary drops. Small type buckets skip the grid. The exact intersection and vanilla merge tests still run in source order. Changes of membership, item or occupied cells invalidate the index. After a rebuild, further invalidations fall back to scanning for the rest of the tick. Indexes trade memory for fewer candidate checks and are rebuilt lazily.
+- `drops.index` は種類別、`drops.grid` は水平4ブロックごとの索引。通常のドロップが32〜1,024体ある区画の合流探索に限る。種類別候補が少ないときは位置索引を使わない。元の順で交差と合流条件を再判定する。出入り、中身や区画の変化で無効化し、同一 Tick 内で再構築済みなら通常走査に戻す。メモリと候補検査回数の交換になる。
+- `cache.sections` requires `chunk.revisit` and `cache.share`. Deduplicate exact section bytes within and across packets. This can increase first-write CPU time and metadata. Reported bytes count retained payloads only. Shared counts now refer to section reuses. Packet frequency is unchanged.
+- `cache.sections` は上記2項目との併用で、同じセクションのバイト列を送信データ内・データ間で共有する。初回の比較負荷と管理情報が増える場合がある。保持量はバイト列のみ、共有数はセクション単位。送信頻度は変えない。
+- `xp.ground` skips up to three in four downward moves for stationary, untracked ordinary orbs centered over stone, cobblestone, smooth stone or deepslate. Recheck support on each tick. Movement callbacks can change. Attraction, age and pickup still run.
+- `xp.ground` は追跡先がなく石・丸石・滑らかな石・深層岩の1ブロック内に静止するオーブの下向き移動を最大4回中3回省略する。足場は毎回確認する。移動イベントは変わり得る。吸引、寿命、取得処理は維持する。

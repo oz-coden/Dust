@@ -231,6 +231,8 @@ final class DisplayWall {
                 }
             }
             DustClient.applySigns(level, firstBlock, true, Outline.VANILLA);
+        } else if (mode == Mode.AUTO_TEXT) {
+            DustClient.applySigns(level, firstBlock, false, Outline.AUTO);
         } else if (mode == Mode.PLAIN || mode == Mode.SHADOW) {
             DustClient.applySigns(level, firstBlock, false, mode == Mode.PLAIN ? Outline.PLAIN : Outline.SHADOW);
         }

@@ -21,7 +21,7 @@ import net.minecraft.world.level.block.entity.SignText;
 public final class DustClient implements ClientModInitializer {
     private static BatchRun run;
     private static LiveBatch live;
-    private static boolean reduced, framesReduced;
+    private static boolean reduced, framesReduced, cacheFrames;
     private static Outline outline = Outline.VANILLA;
 
     private static WorldOcclusion.Mode occlusion = WorldOcclusion.Mode.OFF;
@@ -48,6 +48,7 @@ public final class DustClient implements ClientModInitializer {
                     ? java.util.List.of() : java.nio.file.Files.readAllLines(path));
             occlusion = WorldOcclusion.Mode.of(policy);
             framesReduced = policy.frames();
+            cacheFrames = policy.cacheFrames();
             reduced = policy.signs();
             outline = policy.outline();
             GearDisplay.POLICY = policy.gear();
@@ -69,7 +70,7 @@ public final class DustClient implements ClientModInitializer {
             VIEW.end();
             occlusion = WorldOcclusion.Mode.OFF;
             GearDisplay.POLICY.reset();
-            reduced = framesReduced = false;
+            reduced = framesReduced = cacheFrames = false;
             outline = Outline.VANILLA;
         });
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> {
@@ -95,7 +96,7 @@ public final class DustClient implements ClientModInitializer {
             dispatcher.register(ClientCommands.literal("dustclient").executes(c -> {
                 boolean peer = ClientPlayNetworking.canSend(PeerChannel.TYPE);
                 c.getSource().sendFeedback(Component.literal("Dust | server peer_v1=" + peer
-                        + " | frames reduced=" + framesReduced + " | signs reduced=" + reduced + " | sign outlines=" + outline
+                        + " | frames reduced=" + framesReduced + " | model cache=" + cacheFrames + " | signs reduced=" + reduced + " | sign outlines=" + outline
                         + " | occlusion=" + occlusion + (occlusion == WorldOcclusion.Mode.OFF ? "" : VIEW.stats())));
                 return 1;
             }).then(ClientCommands.literal("reload").executes(c -> {
@@ -109,12 +110,12 @@ public final class DustClient implements ClientModInitializer {
             })).then(ClientCommands.literal("full").executes(c -> {
                 occlusion = WorldOcclusion.Mode.OFF;
                 GearDisplay.POLICY.reset();
-                reduced = framesReduced = false;
+                reduced = framesReduced = cacheFrames = false;
                 outline = Outline.VANILLA;
                 c.getSource().sendFeedback(Component.literal("Dust | full detail"));
                 return 1;
             })));
-            for (int number : new int[]{4, 5, 6, 7, 8, 9, 10, 11}) {
+            for (int number : new int[]{4, 5, 6, 7, 8, 9, 10, 11, 12}) {
                 String command = "dustbatch" + number;
                 var batch = ClientCommands.literal(command);
                 if (number == 7) batch.then(ClientCommands.literal("live").executes(c -> {
@@ -149,6 +150,12 @@ public final class DustClient implements ClientModInitializer {
     }
 
     public static boolean active() { return reduced || GearDisplay.POLICY.active() || outline != Outline.VANILLA || run != null || live != null; }
+
+    public static boolean cacheFrames() { return live == null && (run == null ? cacheFrames : run.cacheModels()); }
+
+    public static void modelHit() {
+        if (run != null) run.modelHit();
+    }
 
     public static boolean skipDistantModels() { return live == null && (run == null ? framesReduced : run.skipModels()); }
 

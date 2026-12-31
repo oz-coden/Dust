@@ -13,6 +13,15 @@ import java.util.Random;
 final class OcclusionChecks {
     private OcclusionChecks() {}
     private static void sweep() {
+        var batch = BatchPlan.batch12();
+        check(batch.size() == 28 && ClientPolicy.parse(List.of("frames.cache: true",
+                "signs.outline: auto")).cacheFrames(), "batch12 options");
+        for (int i = 0; i < 14; i++) {
+            var a = batch.get(i);
+            var b = batch.get(27 - i);
+            check(a.pass() == 1 && b.pass() == 2 && a.mode() == b.mode() && a.kind() == b.kind()
+                    && a.distance() == b.distance(), "batch12 mirror");
+        }
         var plan = BatchPlan.batch11();
         check(plan.size() == 26, "batch11 size");
         for (int i = 0; i < 13; i++) {

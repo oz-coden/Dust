@@ -32,8 +32,17 @@ public final class InventoryWatch {
     private ServerPolicy policy;
     private int remaining;
 
+    // Auto mode narrows the enabled input/output watches to proven large storage types.
+    public static boolean selected(Container c, ServerPolicy options) {
+        if (!options.autoWatch()) return true;
+        var type = c.getClass();
+        return type == ChestBlockEntity.class || type == TrappedChestBlockEntity.class
+                || type == BarrelBlockEntity.class || type == ShulkerBoxBlockEntity.class
+                || type == CompoundContainer.class;
+    }
+
     private static boolean eligible(Container c, ServerPolicy options) {
-        return (STORAGE.contains(c.getClass()) || options.watchMachines() && MACHINES.contains(c.getClass()))
+        return selected(c, options) && (STORAGE.contains(c.getClass()) || options.watchMachines() && MACHINES.contains(c.getClass()))
                 && !((BlockEntity) c).isRemoved()
                 && (!(c instanceof RandomizableContainer loot) || loot.getLootTable() == null);
     }

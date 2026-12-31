@@ -28,7 +28,7 @@ public final class HookSwitches implements IMixinConfigPlugin {
             Map.entry("walk", List.of("WalkMixin")),
             Map.entry("mob", List.of("MobAiMixin")),
             Map.entry("xp", List.of("ExperienceMixin")),
-            Map.entry("drops", List.of("DropMergeMixin")),
+            Map.entry("drops", List.of("DropMergeMixin", "DropBoundsMixin", "DropSectionMixin")),
             Map.entry("items", List.of("RestingItemMixin")),
             Map.entry("candidates", List.of("ItemQueryMixin", "ItemSectionMixin")),
             Map.entry("revisit", List.of("RevisitMixin", "SectionStampMixin")),
@@ -41,7 +41,7 @@ public final class HookSwitches implements IMixinConfigPlugin {
             Map.entry("collisions", List.of("CollisionBoxesMixin")),
             Map.entry("slots", List.of("EmptySlotMixin")),
             Map.entry("occlusion", List.of("VisibilityMixin")),
-            Map.entry("frames", List.of("FrameModelMixin")));
+            Map.entry("frames", List.of("FrameModelMixin", "FrameStateAccess", "StaticModelAccess")));
 
     private Set<String> blocked = Set.of();
 
