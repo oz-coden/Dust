@@ -1,6 +1,5 @@
 package com.oz_coden.dust.fabric.mixin;
 
-import com.google.common.collect.ImmutableMap;
 import com.oz_coden.dust.fabric.ServerOptions;
 import java.util.Map;
 import net.minecraft.world.entity.LivingEntity;
@@ -24,11 +23,11 @@ abstract class MemoryGateMixin {
 
     @Inject(method = "hasRequiredMemories", at = @At("HEAD"), cancellable = true)
     private void dust$gate(LivingEntity entity, CallbackInfoReturnable<Boolean> cir) {
-        if (!ServerOptions.get().experiments().memories() || entryCondition.size() < 2
-                || !(entryCondition instanceof ImmutableMap)) return;
+        if (!ServerOptions.get().experiments().memories() || entryCondition.size() < 2) return;
         var brain = entity.getBrain();
         if (brain.getClass() != Brain.class) return;
-        if (dust$failed != null && !brain.checkMemory(dust$failed, entryCondition.get(dust$failed))) {
+        var required = dust$failed == null ? null : entryCondition.get(dust$failed);
+        if (required != null && !brain.checkMemory(dust$failed, required)) {
             cir.setReturnValue(false);
             return;
         }

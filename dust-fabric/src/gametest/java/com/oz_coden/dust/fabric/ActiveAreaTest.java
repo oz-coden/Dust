@@ -1,7 +1,7 @@
 package com.oz_coden.dust.fabric;
 
-import com.google.common.collect.ImmutableMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -27,7 +27,7 @@ final class ActiveAreaTest {
 
     private static final class Gate extends Behavior<LivingEntity> {
         Gate() {
-            super(ImmutableMap.of(MemoryModuleType.WALK_TARGET, MemoryStatus.VALUE_ABSENT,
+            super(Map.of(MemoryModuleType.WALK_TARGET, MemoryStatus.VALUE_ABSENT,
                     MemoryModuleType.HOME, MemoryStatus.VALUE_PRESENT));
         }
 

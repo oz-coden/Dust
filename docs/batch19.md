@@ -16,7 +16,7 @@ Minecraft 26.4.1の専用サーバー向け。追加機能は既定で無効。`
 | `mob.range` | 48 | 1–256 blocks, 3D distance to the nearest player in that dimension. / 同ディメンションの最寄りプレイヤーとの三次元距離。 |
 | `mob.inactive` | 1 | 1–20. AI step interval for eligible distant idle animals. / 遠方で静止した対象動物のAI実行間隔。 |
 | `mob.repath` | 20 | 20–100. Cooldown for delayed recomputation of an existing path. / 既存経路の再計算の待ち時間。 |
-| `mob.memories` | false | Check the last unmet immutable prerequisite first. / 最後に失敗した記憶条件を先に再確認。 |
+| `mob.memories` | false | Check the last unmet memory prerequisite first. / 最後に失敗した記憶条件を先に再確認。 |
 | `sleep.furnace` | false | Skip cold, zero-progress furnaces, blast furnaces and smokers missing input or fuel. / 燃焼・進行がなく材料または燃料が空のかまど系。 |
 | `sleep.brewing` | false | Skip empty brewing stands once bottle state is synchronized. / 瓶表示を同期した空の醸造台。 |
 | `recipes.cooking` | false | Up to 128 type and item pairs per recipe map. / 精錬・溶鉱・燻製・焚き火をレシピ種別とアイテムで最大128組まで保持。 |
