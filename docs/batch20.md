@@ -1,5 +1,8 @@
 # Fabric α43 — server overhead / サーバー側の追加負荷
 
+> Since α46, ticker removal requires both `sleep.events` and `sleep.detach`. See [migration notes](batch24.md).
+> α46 以降、更新リストからの取り外しには `sleep.detach` の明示指定も必要です。
+
 Minecraft Java 26.4.1, dedicated Fabric server. All new switches default to off. See [α42](batch19.md) for the underlying features.
 
 ## Startup / 起動時

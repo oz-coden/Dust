@@ -77,12 +77,11 @@ public final class ServerOptions {
         DropIndex.reset();
         DropPile.reset();
         HopperRoute.reset();
-        var options = next.experiments();
         WaterFlow.reset();
         ItemSpace.reset();
-        flow = options.flowCache();
+        flow = next.items().flowCache();
         minimum = next.candidateMinimum();
-        MachineSleep.configure(options);
+        MachineSleep.configure(next.machines());
         current = next;
     }
 }

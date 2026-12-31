@@ -35,8 +35,8 @@ abstract class MapUpdateMixin {
             dust$maps = null;
         } else {
             if (dust$maps == null) dust$maps = new MapCadence();
-            if (policy.experiments().mapWake()) {
-                boolean auto = policy.experiments().mapAuto();
+            if (policy.decor().mapWake()) {
+                boolean auto = policy.decor().mapAuto();
                 if (auto && dust$maps.normal(id.id(), every, entity.getId())) return original.call(id, level);
                 var data = original.call(id, level);
                 if (!(data instanceof MapCadence.Colors colors)) {

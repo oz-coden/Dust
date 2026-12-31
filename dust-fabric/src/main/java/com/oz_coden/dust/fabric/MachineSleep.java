@@ -26,6 +26,7 @@ public final class MachineSleep {
 
     private static final IdentityHashMap<BlockEntity, TickingBlockEntity> PARKED = new IdentityHashMap<>();
     private static boolean enabled;
+    private static boolean events;
     private static boolean detach;
     private static int remaining;
     private static long parked;
@@ -39,15 +40,18 @@ public final class MachineSleep {
     public static long parked() { return parked; }
     public static long resumed() { return resumed; }
 
-    static void configure(ServerPolicy.Experiments policy) {
+    static void configure(ServerPolicy.Machines policy) {
         // Config reload can also disable sleep while machines are detached.
-        for (var entry : PARKED.entrySet()) {
-            var level = entry.getKey().getLevel();
-            if (level != null) level.addBlockEntityTicker(entry.getValue());
+        if (detach) {
+            for (var entry : PARKED.entrySet()) {
+                var level = entry.getKey().getLevel();
+                if (level != null) level.addBlockEntityTicker(entry.getValue());
+            }
         }
         clear();
         enabled = policy.furnace() || policy.brewing() || policy.crafter() || policy.shulker();
-        detach = enabled && policy.eventSleep();
+        events = enabled && policy.eventSleep();
+        detach = events && policy.detach();
         begin();
     }
 
@@ -59,7 +63,7 @@ public final class MachineSleep {
     static void clear() {
         PARKED.clear();
         parked = resumed = 0;
-        enabled = detach = false;
+        enabled = events = detach = false;
     }
 
     static void unload(ServerLevel level) {
@@ -71,10 +75,14 @@ public final class MachineSleep {
         Binding bound = handle.dust$candidate();
         if (bound == null) return true;
         BlockEntity block = bound.dust$machine();
-        if (!(block instanceof Device device) || block.getLevel() != level || !device.dust$idle()
+        if (!(block instanceof Device device) || block.getLevel() != level
                 || !(level instanceof ServerLevel world) || !world.getServer().isSameThread()) return true;
-        if (detach && remaining > 0 && !PARKED.containsKey(block)) {
-            cursor.remove();
+        // Retain the original list slot. A hopper earlier in this pass can wake the device
+        // before its turn, while a later hopper cannot cause a second update.
+        if (events && !detach && PARKED.get(block) == ticker) return false;
+        if (!device.dust$idle()) return true;
+        if (events && remaining > 0 && !PARKED.containsKey(block)) {
+            if (detach) cursor.remove();
             PARKED.put(block, ticker);
             remaining--;
             parked++;
@@ -83,12 +91,12 @@ public final class MachineSleep {
     }
 
     public static void wake(BlockEntity block) {
-        if (!detach || !(block instanceof Device) || !(block.getLevel() instanceof ServerLevel world)
+        if (!events || !(block instanceof Device) || !(block.getLevel() instanceof ServerLevel world)
                 || !world.getServer().isSameThread()) return;
         var ticker = PARKED.remove(block);
         if (ticker != null) {
             // Vanilla queues additions while iterating. Repeated writes cannot enqueue twice.
-            world.addBlockEntityTicker(ticker);
+            if (detach) world.addBlockEntityTicker(ticker);
             resumed++;
         }
     }

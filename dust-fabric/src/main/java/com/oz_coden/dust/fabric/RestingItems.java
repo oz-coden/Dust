@@ -17,7 +17,12 @@ public final class RestingItems {
     public static boolean noCollision(Level level, Entity entity, AABB box) {
         var session = FeatureTrial.ITEMS.active();
         if (session == null) return level.noCollision(entity, box);
-        var policy = ServerOptions.get().experiments();
+        var policy = ServerOptions.get().items();
+        // Water has a separate cost profile. Keep it independent of the dry density gate.
+        if (policy.minimum() > 1 && !entity.isInWater() && !session.verifying()
+                && (!(entity instanceof ItemCandidates.Member member) || member.dust$sparse(policy.minimum()))) {
+            return level.noCollision(entity, box);
+        }
         boolean useCells = (policy.cellCache() || policy.water()) && entity.getClass() == ItemEntity.class
                 && entity instanceof ItemSpace.Member && level.getClass() == ServerLevel.class
                 && entity.level() == level && box.getClass() == AABB.class;

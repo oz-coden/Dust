@@ -23,6 +23,7 @@ public final class ChunkSelection {
     private static long checked;
     private static long mismatches;
     private static long applied;
+    private static boolean failed;
 
     private ChunkSelection() {}
 
@@ -42,6 +43,7 @@ public final class ChunkSelection {
                 // The game has already produced its result. Stop the experiment if the probe failed.
                 System.getLogger("Dust").log(System.Logger.Level.WARNING, "Selection check failed", error);
             }
+            failed = true;
             mismatches++;
             mode = Mode.OFF;
             return baseline;
@@ -57,23 +59,26 @@ public final class ChunkSelection {
     }
 
     static void clear() {
+        failed = false;
         checked = mismatches = applied = 0;
     }
 
-    static void enable() { mode = Mode.ON; }
+    static void enable() { failed = false; mode = Mode.ON; }
 
     static void stop() {
+        failed = false;
         mode = Mode.OFF;
     }
 
     static String modeName() {
-        return mode.name().toLowerCase(Locale.ROOT);
+        return failed ? "failed" : mode.name().toLowerCase(Locale.ROOT);
     }
 
     static LiteralArgumentBuilder<CommandSourceStack> command() {
         var command = Commands.literal("selection").executes(ctx -> show(ctx.getSource()));
         for (Mode requested : Mode.values()) {
             command.then(Commands.literal(requested.name().toLowerCase(Locale.ROOT)).executes(ctx -> {
+                failed = false;
                 mode = requested;
                 return show(ctx.getSource());
             }));
@@ -82,7 +87,7 @@ public final class ChunkSelection {
     }
 
     private static int show(CommandSourceStack source) {
-        source.sendSuccess(() -> Component.literal("Dust | selection " + modeName()
+        source.sendSuccess(() -> Component.literal("Dust | selection " + mode.name().toLowerCase(Locale.ROOT)
                 + " | checked=" + checked + " mismatches=" + mismatches + " applied=" + applied), false);
         return 1;
     }

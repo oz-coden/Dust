@@ -47,13 +47,14 @@ public final class HookSwitches implements IMixinConfigPlugin {
             Map.entry("drops", List.of("DropMergeMixin", "DropBoundsMixin", "DropSectionMixin")),
             Map.entry("items", List.of("RestingItemMixin")),
             Map.entry("candidates", List.of("ItemQueryMixin", "ItemSectionMixin", "ItemDensityMixin")),
-            Map.entry("revisit", List.of("RevisitMixin", "SectionStampMixin")),
+            Map.entry("revisit", List.of("RevisitMixin")),
+            Map.entry("sectionStamp", List.of("SectionStampMixin")),
             Map.entry("hopper", List.of("HopperMixin", "InventoryChangeMixin", "DoubleInventoryMixin")),
             Map.entry("crop", List.of("CropMixin")),
             Map.entry("push", List.of("PushMixin")),
             Map.entry("decor", List.of("DecorationMixin")),
             Map.entry("maps", List.of("MapUpdateMixin", "MapColorMixin")),
-            Map.entry("leaves", List.of("LeafDecayMixin")),
+            Map.entry("leaves", List.of("LeafDecayMixin", "LeafScheduleMixin")),
             Map.entry("recipes", List.of("RecipeCandidatesMixin", "ShapelessAccess")),
             Map.entry("network", List.of("TerrainSenderMixin")),
             Map.entry("goals", List.of("GoalLocksMixin")),
@@ -63,7 +64,18 @@ public final class HookSwitches implements IMixinConfigPlugin {
             Map.entry("occlusion", List.of("VisibilityMixin")),
             Map.entry("frames", List.of("FrameModelMixin", "FrameStateAccess", "StaticModelAccess")));
 
-    private Set<String> blocked = Set.of();
+    // The plugin runs before command registration. Keep the startup decision immutable
+    // across runtime policy reloads and use the same groups for trim and availability.
+    private static Set<String> blocked = Set.of();
+
+    static boolean available(String feature) {
+        return available(blocked, feature);
+    }
+
+    static boolean available(Set<String> disabled, String feature) {
+        var hooks = GROUPS.get(feature);
+        return hooks != null && !disabled.contains("server.*") && hooks.stream().noneMatch(disabled::contains);
+    }
 
     static Set<String> parse(List<String> lines) {
         var seen = new HashSet<String>();
@@ -86,7 +98,9 @@ public final class HookSwitches implements IMixinConfigPlugin {
                 include.addAll(GROUPS.get("machines"));
                 for (String key : devices) if (!requested.contains(key)) include.removeAll(GROUPS.get(key));
             }
-            if (requested.contains("flow") || requested.contains("items")) include.add("SectionStampMixin");
+            if (requested.contains("flow") || requested.contains("items") || requested.contains("revisit")) {
+                include.addAll(GROUPS.get("sectionStamp"));
+            }
             for (String key : requested) include.addAll(GROUPS.get(key));
             GROUPS.forEach((key, names) -> {
                 if (!key.startsWith("server.") && !key.equals("occlusion") && !key.equals("frames")) {
@@ -99,6 +113,7 @@ public final class HookSwitches implements IMixinConfigPlugin {
 
     @Override public void onLoad(String pkg) {
         var file = FabricLoader.getInstance().getConfigDir().resolve("dust-hooks.yml");
+        blocked = Set.of();
         if (Files.notExists(file)) return;
         try {
             blocked = parse(Files.readAllLines(file));

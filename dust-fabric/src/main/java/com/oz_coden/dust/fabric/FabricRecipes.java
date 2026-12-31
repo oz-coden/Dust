@@ -34,7 +34,7 @@ public final class FabricRecipes {
     }
 
     public static boolean eligible(RecipeType<?> type, RecipeInput input, Level level) {
-        if (input instanceof SingleRecipeInput && ServerOptions.get().experiments().cooking()
+        if (input instanceof SingleRecipeInput && ServerOptions.get().recipes().cooking()
                 && (type == RecipeType.SMELTING || type == RecipeType.BLASTING
                 || type == RecipeType.SMOKING || type == RecipeType.CAMPFIRE_COOKING)) {
             return level instanceof ServerLevel server && server.getServer().isSameThread();

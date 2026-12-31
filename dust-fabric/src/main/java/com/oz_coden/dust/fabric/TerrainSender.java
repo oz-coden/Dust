@@ -21,7 +21,7 @@ public final class TerrainSender {
     private long sent, refs;
 
     private TerrainSender(int mib) {
-        var settings = ServerOptions.get().experiments();
+        var settings = ServerOptions.get().network();
         int initial = settings.automaticHistory() ? Math.min(settings.initialMiB(), mib) : mib;
         history = new ChunkHistory.Sender(initial << 20, mib << 20);
     }

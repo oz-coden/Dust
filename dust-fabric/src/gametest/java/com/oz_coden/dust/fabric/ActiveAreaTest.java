@@ -94,7 +94,7 @@ final class ActiveAreaTest {
             for (int i = 0; i < 3; i++) level.tickNonPassenger(item);
             var box = item.getBoundingBox().deflate(1.0E-7);
             var cache = ((ItemSpace.Member) item).dust$space();
-            var policy = ServerOptions.get().experiments();
+            var policy = ServerOptions.get().items();
             test.assertTrue(item.isInWater() && cache.clear(level, item, box, policy)
                     && cache.clear(level, item, box, policy), "Water proof");
             level.setBlock(pos, Blocks.STONE.defaultBlockState(), 2);

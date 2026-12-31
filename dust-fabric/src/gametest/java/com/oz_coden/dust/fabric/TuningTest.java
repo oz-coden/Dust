@@ -33,7 +33,7 @@ public final class TuningTest {
             require(FeatureTrial.SLOTS.active() == null && FeatureTrial.CANDIDATES.active() == null
                     && ServerOptions.get().mixedLimit() == 8 && ServerOptions.get().amount() == 1, "profile");
             var previous = ServerOptions.get();
-            for (String invalid : List.of("mob.range=0", "mob.inactive=21", "mob.repath=19", "drops.wetMerge=9", "sleep.brewing=1", "leaves.perTick=0", "network.mib=17", "candidates.minimum=0", "recipes.single=2", "preset=x", "priority=", "mob.confined=21", "hopper.interval=0",
+            for (String invalid : List.of("sleep.detach=true", "leaves.distance=1", "leaves.batch=0", "leaves.batch=4097", "items.minimum=0", "mob.range=0", "mob.inactive=21", "mob.repath=19", "drops.wetMerge=9", "sleep.brewing=1", "leaves.perTick=0", "network.mib=17", "candidates.minimum=0", "recipes.single=2", "preset=x", "priority=", "mob.confined=21", "hopper.interval=0",
                     "hopper.idle=99", "hopper.amount=-1", "feature.noise=yes", "x=z", "bad", "crop.speed=?")) {
                 try {
                     ServerOptions.apply(List.of("feature.candidates=false", invalid));
@@ -52,6 +52,7 @@ public final class TuningTest {
             transfer(level, p);
             growth(level, p.above(5));
             livestock(level, p.above(9));
+            DispatchTest.check(test, p.above(32));
         } finally {
             ServerOptions.apply(List.of());
         }

@@ -168,17 +168,25 @@ public final class Checks {
         check(ServerPolicy.parse(List.of("preset=aggressive")).enabled().contains("candidates"), "dense preset");
         check(ServerPolicy.parse(List.of("feature.candidates=true", "candidates.minimum=32",
                 "network.terrain=true", "network.mib=8")).terrainMiB() == 8, "explicit transport");
-        check(ServerPolicy.parse(List.of("network.auto=true", "network.initialMiB=4")).experiments().initialMiB() == 4
-                && ServerPolicy.parse(List.of("network.mib=1")).experiments().initialMiB() == 1, "history start");
-        var wake = ServerPolicy.parse(List.of()).experiments();
-        check(!wake.mapAuto() && wake.mapWake() && !wake.crafter() && !wake.shulker(), "device defaults");
+        check(ServerPolicy.parse(List.of("network.auto=true", "network.initialMiB=4")).network().initialMiB() == 4
+                && ServerPolicy.parse(List.of("network.mib=1")).network().initialMiB() == 1, "history start");
+        var defaults = ServerPolicy.parse(List.of());
+        check(!defaults.machines().detach() && !defaults.terrain().distance() && !defaults.terrain().spread()
+                && defaults.items().minimum() == 1, "default dispatch");
+        var burst = new com.oz_coden.dust.server.LeafBurst();
+        for (int i = 0; i < 2706; i++) check(burst.delay(90, 384) == i / 384, "leaf batch");
+        for (int t = 91; t <= 98; t++) for (int i = 0; i < 400; i++) {
+            check(burst.delay(t, 384) == 0, "leaf starvation");
+        }
+        check(burst.delay(99, 1) == 0 && burst.delay(99, 1) == 1, "leaf window reset");
+        check(!defaults.decor().mapAuto() && defaults.decor().mapWake() && !defaults.machines().crafter() && !defaults.machines().shulker(), "device defaults");
         var cadence = new com.oz_coden.dust.server.MapCadence();
         var token = new Object();
         var updated = new Object();
         check(cadence.due(12, 4, 3, token) && !cadence.due(12, 4, 3, token)
                 && cadence.due(12, 4, 3, updated) && !cadence.due(12, 4, 3, updated)
                 && cadence.due(12, 4, 3, updated), "Color wake preserves cadence");
-        check(ServerPolicy.parse(List.of("decor.mapAuto=true")).experiments().mapAuto(), "automatic map mode");
+        check(ServerPolicy.parse(List.of("decor.mapAuto=true")).decor().mapAuto(), "automatic map mode");
         for (int every = 2; every <= 6; every++) {
             var adaptive = new com.oz_coden.dust.server.MapCadence();
             var scheduled = new com.oz_coden.dust.server.MapCadence();
