@@ -20,7 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 final class GearDisplay {
-    static final GearPolicy POLICY = new GearPolicy();
+    static GearPolicy POLICY = new GearPolicy();
 
     private GearDisplay() {}
 

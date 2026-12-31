@@ -37,6 +37,11 @@ with ZipFile(archive) as jar:
             or client_hooks["client"] != expected_client or client_hooks.get("mixins") or client_hooks.get("server")):
         raise SystemExit("Unexpected client hooks")
     mixins = json.loads(jar.read(config))
+    for config_data in (mixins, client_hooks):
+        if config_data.get("plugin") != "com.oz_coden.dust.fabric.HookSwitches":
+            raise SystemExit("Missing startup switches")
+    for name in ("fabric/HookSwitches", "client/ClientPolicy", "core/FlatSettings"):
+        jar.getinfo(f"com/oz_coden/dust/{name}.class")
     if mixins.get("mixins") or mixins.get("client"):
         raise SystemExit("Server hooks must be dedicated-only")
     for name in ("server/ServerPolicy", "server/ServerCadence", "client/DetailPolicy", "core/Percentiles",
@@ -50,7 +55,7 @@ with ZipFile(archive) as jar:
              "HolderTimingMixin", "SubmitTimingMixin", "RangeMixin", "PathMixin", "WalkMixin",
              "NavigationScanMixin", "MobAiMixin", "AttributeReadMixin", "AttributeValueMixin",
              "PlayerSaveMixin", "ServerSaveMixin", "SavePacingMixin", "StrategyAccess", "UniformMixin", "GoalLocksMixin", "BlockContactsMixin", "CollisionBoxesMixin", "RestingItemMixin", "ItemQueryMixin", "ItemSectionMixin", "EmptySlotMixin", "HopperMixin", "CropMixin",
-             "BarrelChangeMixin", "PushMixin", "DecorationMixin", "SectionStampMixin", "RevisitMixin", "ExperienceMixin",
+             "BarrelChangeMixin", "PushMixin", "DecorationMixin", "SectionStampMixin", "RevisitMixin", "ExperienceMixin", "DropMergeMixin",
              "ServerLevelTraceMixin", "EntityTickListTraceMixin", "ServerChunkCacheTraceMixin",
              "ChunkMapTraceMixin", "PlayerChunkSenderTraceMixin", "MinecraftServerTraceMixin"}
     if (mixins["package"] != "com.oz_coden.dust.fabric.mixin"
@@ -82,7 +87,7 @@ with ZipFile(archive) as jar:
         if path in ("fabric.mod.json", config, client) or path in policies:
             continue
         if (not path.startswith("com/oz_coden/dust/") or not path.endswith(".class")
-                or any(test in path for test in ("ExperienceTest", "CollisionBoxesTest", "BlockContactsTest", "RestingItemsTest", "ItemCandidatesTest", "EmptySlotTest", "TuningTest", "BatchTest", "ObserverTest", "SelectionTest", "SelectionChecks", "ChunkLoadTest", "BiomeTest", "NoiseTest", "PaletteTest", "UniformTest", "BlendTest", "RangeTest", "SpawnTest", "SpawnBatch", "SpawnMixin", "MobPathTest", "WalkTest", "EntityTest", "GoalLocksTest", "SaveTest"))
+                or any(test in path for test in ("MemoryTest", "ExperienceTest", "CollisionBoxesTest", "BlockContactsTest", "RestingItemsTest", "ItemCandidatesTest", "EmptySlotTest", "TuningTest", "BatchTest", "ObserverTest", "SelectionTest", "SelectionChecks", "ChunkLoadTest", "BiomeTest", "NoiseTest", "PaletteTest", "UniformTest", "BlendTest", "RangeTest", "SpawnTest", "SpawnBatch", "SpawnMixin", "MobPathTest", "WalkTest", "EntityTest", "GoalLocksTest", "SaveTest"))
                 or any(f"/{folder}/" in path for folder in ("benchmark", "comparison", "optimization", "testmixin"))):
             raise SystemExit(f"Unexpected archive entry: {path}")
 print(f"Verified {len(tests)} game tests and {archive}")

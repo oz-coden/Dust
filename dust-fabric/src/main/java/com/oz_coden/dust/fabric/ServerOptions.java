@@ -1,9 +1,10 @@
 package com.oz_coden.dust.fabric;
 
+import com.oz_coden.dust.core.FlatSettings;
 import com.oz_coden.dust.server.ServerPolicy;
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
 import java.util.List;
 import net.fabricmc.loader.api.FabricLoader;
 
@@ -15,7 +16,7 @@ public final class ServerOptions {
     private ServerOptions() {}
 
     public static ServerPolicy get() { return current; }
-    static String describe() { return current.describe(); }
+    static String describe() { return current.describe() + RevisitCache.report(); }
     static ServerPolicy parse(List<String> lines) { return ServerPolicy.parse(lines); }
 
     static void reset() {
@@ -23,14 +24,21 @@ public final class ServerOptions {
         current = DEFAULT;
     }
 
+    static List<String> read(Path dir) throws IOException {
+        var yaml = dir.resolve("dust.yml");
+        var legacy = dir.resolve("dust.properties");
+        if (!Files.notExists(yaml)) {
+            if (!Files.notExists(legacy)) throw new IllegalArgumentException("Keep either dust.yml or dust.properties");
+            return FlatSettings.yaml(Files.readAllLines(yaml));
+        }
+        return Files.notExists(legacy) ? List.of() : Files.readAllLines(legacy);
+    }
+
     static boolean load() {
-        var file = FabricLoader.getInstance().getConfigDir().resolve("dust.properties");
         try {
-            apply(Files.readAllLines(file));
-        } catch (NoSuchFileException absent) {
-            apply(List.of());
+            apply(read(FabricLoader.getInstance().getConfigDir()));
         } catch (IOException | IllegalArgumentException error) {
-            System.getLogger("Dust").log(System.Logger.Level.ERROR, "Cannot load " + file + ": " + error.getMessage());
+            System.getLogger("Dust").log(System.Logger.Level.ERROR, "Cannot load server settings: " + error.getMessage());
             return false;
         }
         return true;

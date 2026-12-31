@@ -14,7 +14,8 @@ public final class BatchPlan {
     public enum Mode { STANDARD, PLAIN, SHADOW, REDUCED, EARLY,
         WALL, WALL_LATE, WALL_EARLY, HALF, HALF_EARLY,
         OPEN_SCAN, OPEN_CACHE, HALF_SCAN, HALF_CACHE, WALL_SCAN, WALL_CACHE, LEAF_CLEAR, LEAF_OPAQUE,
-        OPEN_AUTO, HALF_AUTO, WALL_AUTO, DECORATED, NO_GLINT, NO_TRIM, NO_ARMOR, NO_HANDS,
+        OPEN_AUTO, HALF_AUTO, WALL_AUTO, OPEN_REST, HALF_REST, WALL_REST, OPEN_GROUP, HALF_GROUP, WALL_GROUP,
+        DECORATED, NO_GLINT, NO_TRIM, NO_ARMOR, NO_HANDS,
         WINGS, NO_WINGS, BARE }
 
     public record Scene(int pass, Kind kind, int distance, Mode mode) {
@@ -93,6 +94,16 @@ public final class BatchPlan {
         for (Mode mode : List.of(Mode.DECORATED, Mode.NO_GLINT, Mode.NO_TRIM, Mode.NO_ARMOR,
                 Mode.NO_HANDS, Mode.BARE, Mode.WINGS, Mode.NO_WINGS)) {
             plan.add(new Scene(1, Kind.EQUIPPED, 10, mode));
+        }
+        return mirror(plan);
+    }
+
+    public static List<Scene> batch9() {
+        var plan = new ArrayList<Scene>();
+        for (Mode mode : List.of(Mode.OPEN_CACHE, Mode.OPEN_REST, Mode.OPEN_GROUP, Mode.OPEN_AUTO,
+                Mode.HALF_CACHE, Mode.HALF_REST, Mode.HALF_GROUP, Mode.HALF_AUTO,
+                Mode.WALL_CACHE, Mode.WALL_REST, Mode.WALL_GROUP, Mode.WALL_AUTO)) {
+            plan.add(new Scene(1, Kind.STORAGE, 10, mode));
         }
         return mirror(plan);
     }

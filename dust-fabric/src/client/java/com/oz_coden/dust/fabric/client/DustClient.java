@@ -1,5 +1,6 @@
 package com.oz_coden.dust.fabric.client;
 
+import com.oz_coden.dust.client.ClientPolicy;
 import com.oz_coden.dust.client.DetailPolicy;
 import com.oz_coden.dust.client.DetailPolicy.Outline;
 import com.oz_coden.dust.fabric.PeerChannel;
@@ -20,7 +21,7 @@ import net.minecraft.world.level.block.entity.SignText;
 public final class DustClient implements ClientModInitializer {
     private static BatchRun run;
     private static LiveBatch live;
-    private static boolean reduced;
+    private static boolean reduced, framesReduced;
     private static Outline outline = Outline.VANILLA;
 
     private static WorldOcclusion.Mode occlusion = WorldOcclusion.Mode.OFF;
@@ -32,7 +33,7 @@ public final class DustClient implements ClientModInitializer {
         var mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || camera.entity() != mc.player || mc.player.isSpectator()) return null;
         VIEW.begin(mc.level, camera.position(), occlusion, true);
-        return VIEW;
+        return VIEW.counters().sleeping() ? null : VIEW;
     }
 
     public static void endView() {
@@ -40,16 +41,35 @@ public final class DustClient implements ClientModInitializer {
         VIEW.end();
     }
 
+    private static boolean loadSettings(java.util.function.Consumer<Component> feedback) {
+        var path = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("dust-client.yml");
+        try {
+            var policy = ClientPolicy.parse(java.nio.file.Files.notExists(path)
+                    ? java.util.List.of() : java.nio.file.Files.readAllLines(path));
+            occlusion = WorldOcclusion.Mode.of(policy);
+            framesReduced = policy.frames();
+            reduced = policy.signs();
+            outline = policy.outline();
+            GearDisplay.POLICY = policy.gear();
+            return true;
+        } catch (java.io.IOException | IllegalArgumentException error) {
+            feedback.accept(Component.literal("Dust | dust-client.yml: " + error.getMessage()));
+            return false;
+        }
+    }
+
     @Override
     public void onInitializeClient() {
         PeerChannel.registerType();
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
+                loadSettings(message -> System.getLogger("Dust").log(System.Logger.Level.ERROR, message.getString())));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             run = null;
             live = null;
             VIEW.end();
             occlusion = WorldOcclusion.Mode.OFF;
             GearDisplay.POLICY.reset();
-            reduced = false;
+            reduced = framesReduced = false;
             outline = Outline.VANILLA;
         });
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> {
@@ -59,7 +79,7 @@ public final class DustClient implements ClientModInitializer {
                 culling.then(ClientCommands.literal(name).executes(c -> {
                     occlusion = mode;
                     c.getSource().sendFeedback(Component.literal("Dust | occlusion=" + name
-                            + (mode == WorldOcclusion.Mode.LEAVES || mode == WorldOcclusion.Mode.AUTO_LEAVES ? " (requires opaque leaves)" : "")));
+                            + (mode.leaves ? " (requires opaque leaves)" : "")));
                     return 1;
                 }));
             }
@@ -75,22 +95,26 @@ public final class DustClient implements ClientModInitializer {
             dispatcher.register(ClientCommands.literal("dustclient").executes(c -> {
                 boolean peer = ClientPlayNetworking.canSend(PeerChannel.TYPE);
                 c.getSource().sendFeedback(Component.literal("Dust | server peer_v1=" + peer
-                        + " | far detail reduction=" + reduced + " | sign outlines=" + outline
+                        + " | frames reduced=" + framesReduced + " | signs reduced=" + reduced + " | sign outlines=" + outline
                         + " | occlusion=" + occlusion + (occlusion == WorldOcclusion.Mode.OFF ? "" : VIEW.stats())));
                 return 1;
-            }).then(GearDisplay.commands()).then(signs).then(culling).then(ClientCommands.literal("reduce").executes(c -> {
-                reduced = true;
+            }).then(ClientCommands.literal("reload").executes(c -> {
+                if (!loadSettings(c.getSource()::sendError)) return 0;
+                c.getSource().sendFeedback(Component.literal("Dust | client settings reloaded"));
+                return 1;
+            })).then(GearDisplay.commands()).then(signs).then(culling).then(ClientCommands.literal("reduce").executes(c -> {
+                reduced = framesReduced = true;
                 c.getSource().sendFeedback(Component.literal("Dust | hiding non-map frame contents and sign text beyond 16 blocks"));
                 return 1;
             })).then(ClientCommands.literal("full").executes(c -> {
                 occlusion = WorldOcclusion.Mode.OFF;
                 GearDisplay.POLICY.reset();
-                reduced = false;
+                reduced = framesReduced = false;
                 outline = Outline.VANILLA;
                 c.getSource().sendFeedback(Component.literal("Dust | full detail"));
                 return 1;
             })));
-            for (int number : new int[]{4, 5, 6, 7, 8}) {
+            for (int number : new int[]{4, 5, 6, 7, 8, 9}) {
                 String command = "dustbatch" + number;
                 var batch = ClientCommands.literal(command);
                 if (number == 7) batch.then(ClientCommands.literal("live").executes(c -> {
@@ -126,7 +150,7 @@ public final class DustClient implements ClientModInitializer {
 
     public static boolean active() { return reduced || GearDisplay.POLICY.active() || outline != Outline.VANILLA || run != null || live != null; }
 
-    public static boolean skipDistantModels() { return live == null && (run == null ? reduced : run.skipModels()); }
+    public static boolean skipDistantModels() { return live == null && (run == null ? framesReduced : run.skipModels()); }
 
     public static void extract(GameRenderState state) {
         if (!state.shouldRenderLevel) return;

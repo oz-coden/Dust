@@ -1,9 +1,10 @@
 {
   "required": true,
+  "plugin": "com.oz_coden.dust.fabric.HookSwitches",
   "package": "com.oz_coden.dust.fabric.mixin",
   "compatibilityLevel": "JAVA_25",
   "server": ["RegionStorageMixin", "RegionWriteMixin", "ChunkStepMixin", "SaveRequestMixin", "SaveDataMixin", "ChunkSelectionMixin", "ChunkLoadMixin", "BiomeUpscaleMixin", "SmearAccess", "NoiseMixin", "BlendMixin", "HolderTimingMixin", "SubmitTimingMixin", "RangeMixin", "PathMixin", "WalkMixin", "NavigationScanMixin", "MobAiMixin", "AttributeReadMixin", "AttributeValueMixin", "PlayerSaveMixin", "ServerSaveMixin", "SavePacingMixin", "StrategyAccess", "UniformMixin", "GoalLocksMixin", "BlockContactsMixin", "CollisionBoxesMixin", "RestingItemMixin", "ItemQueryMixin", "ItemSectionMixin", "EmptySlotMixin", "HopperMixin", "CropMixin",
-             "BarrelChangeMixin", "PushMixin", "DecorationMixin", "SectionStampMixin", "RevisitMixin", "ExperienceMixin",
+             "BarrelChangeMixin", "PushMixin", "DecorationMixin", "SectionStampMixin", "RevisitMixin", "ExperienceMixin", "DropMergeMixin",
              "ServerLevelTraceMixin", "EntityTickListTraceMixin", "ServerChunkCacheTraceMixin",
              "ChunkMapTraceMixin", "PlayerChunkSenderTraceMixin", "MinecraftServerTraceMixin"],
   "injectors": {

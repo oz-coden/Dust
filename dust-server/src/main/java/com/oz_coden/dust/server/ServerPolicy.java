@@ -10,7 +10,8 @@ import java.util.Set;
 public record ServerPolicy(String preset, String priority, Set<String> enabled, int interval, int amount,
                             int idle, int passenger, int confined, boolean crops, int chestAmount,
                             boolean wake, int distant, int push, int frames, int paintings, int stands,
-                            boolean revisit, boolean xpGroup) {
+                            boolean revisit, boolean xpGroup, boolean dropFilter, int dropRange,
+                            boolean sharePackets, int packetEntries, int packetKiB) {
     public static final Set<String> FEATURES = Set.of(
             "selection", "loads", "biomes", "noise", "palettes", "blend",
             "ranges", "paths", "uniform", "pacing", "goals", "contacts",
@@ -35,7 +36,9 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                 + " chestAmount=" + chestAmount + " wake=" + wake
                 + " distant=" + distant + " push=" + push
                 + " frames=" + frames + " paintings=" + paintings
-                + " stands=" + stands + " revisit=" + revisit + " xpGroup=" + xpGroup;
+                + " stands=" + stands + " revisit=" + revisit + " xpGroup=" + xpGroup
+                + " drops=" + dropRange + "x filter=" + dropFilter + " dedup=" + sharePackets
+                + " limits=" + packetEntries + "/" + packetKiB + "KiB";
     }
 
     public static ServerPolicy parse(List<String> lines) {
@@ -50,14 +53,15 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                 throw new IllegalArgumentException("Repeated key " + key);
             }
         }
-        String preset = choice(settings, "preset", "vanilla", "compatible", "balanced", "performance");
+        String preset = choice(settings, "preset", "vanilla", "compatible", "balanced", "performance", "aggressive");
+        boolean aggressive = preset.equals("aggressive");
         String priority = choice(settings, "priority", "balanced", "memory", "cpu");
         Set<String> features = new HashSet<>();
         if (!preset.equals("vanilla")) features.addAll(List.of("candidates", "slots", "goals"));
-        if (preset.equals("balanced") || preset.equals("performance")) {
+        if (preset.equals("balanced") || preset.equals("performance") || aggressive) {
             features.addAll(List.of("selection", "ranges", "loads", "uniform", "paths"));
         }
-        if (preset.equals("performance")) {
+        if (preset.equals("performance") || aggressive) {
             features.addAll(List.of("noise", "blend", "biomes", "palettes", "walk"));
         }
         for (String name : FEATURES) {
@@ -71,8 +75,11 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                 number(settings, "hopper.chestAmount", 1, 16), flag(settings, "hopper.wake", false),
                 number(settings, "mob.distant", 1, 20), number(settings, "mob.push", 1, 20),
                 number(settings, "decor.frames", 1, 20), number(settings, "decor.paintings", 1, 20),
-                number(settings, "decor.stands", 1, 20), flag(settings, "chunk.revisit", false),
-                flag(settings, "xp.group", false));
+                number(settings, "decor.stands", 1, 20), flag(settings, "chunk.revisit", aggressive),
+                flag(settings, "xp.group", aggressive), flag(settings, "drops.filter", aggressive),
+                number(settings, "drops.range", aggressive ? 3 : 1, 6),
+                flag(settings, "cache.share", aggressive), number(settings, "cache.entries", 64, 512),
+                number(settings, "cache.kib", 8192, 65536));
         if (!settings.isEmpty()) throw new IllegalArgumentException("Unknown keys " + settings.keySet());
         return result;
     }

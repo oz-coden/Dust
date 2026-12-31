@@ -2,9 +2,9 @@
 
 [Setup / 導入](fabric.md) · Minecraft Java Edition 26.4.1
 
-Create `config/dust.properties` using UTF-8. Write one key=value per line. Blank lines and whole lines starting with # are ignored. The server reads this file at startup and on the admin command `/dust config reload`. A missing file restores defaults. Unknown keys, duplicates or invalid values reject the entire file. A failed reload leaves the current state intact. In-game switches are temporary and a successful reload replaces them. Use `/dust config` for the selected profile and tuning values, then `/dust status` for actual feature switches.
+Use [flat YAML and compatibility switches](switches.md) or the legacy format below. Create `config/dust.properties` using UTF-8. Write one key=value per line. Blank lines and whole lines starting with # are ignored. The server reads this file at startup and on the admin command `/dust config reload`. A missing file restores defaults. Unknown keys, duplicates or invalid values reject the entire file. A failed reload leaves the current state intact. In-game switches are temporary and a successful reload replaces them. Use `/dust config` for the selected profile and tuning values, then `/dust status` for actual feature switches.
 
-`config/dust.properties` をUTF-8で作成し、1行に1つの key=value を書く。空行と # で始まる行は無視する。起動時と管理者コマンド `/dust config reload` で読み込む。ファイルがない場合は既定値に戻る。未知のキー、重複、不正な値があるとファイル全体を適用せず、再読み込み時は直前の設定を維持する。ゲーム内の切り替えは一時的で、再読み込みに成功すると置き換わる。`/dust config` は設定値、`/dust status` は各機能の現在のモードを表示する。
+[フラットな YAML と競合回避設定](switches.md) または下記の従来形式を使う。`config/dust.properties` をUTF-8で作成し、1行に1つの key=value を書く。空行と # で始まる行は無視する。起動時と管理者コマンド `/dust config reload` で読み込む。ファイルがない場合は既定値に戻る。未知のキー、重複、不正な値があるとファイル全体を適用せず、再読み込み時は直前の設定を維持する。ゲーム内の切り替えは一時的で、再読み込みに成功すると置き換わる。`/dust config` は設定値、`/dust status` は各機能の現在のモードを表示する。
 
 ```properties
 preset=compatible
@@ -18,6 +18,7 @@ feature.slots=false
 | compatible | candidates, slots, goals |
 | balanced | compatible + selection, ranges, loads, uniform, paths |
 | performance | balanced + noise, blend, biomes, palettes, walk |
+| aggressive | performance + xp.group, drops.filter, drops.range=3, chunk.revisit, cache.share |
 
 Override any switch listed in `/dust status` with `feature.<name>=true` or `false`. This selects on or off. Use commands for verification, observation and adaptive pacing. Profile names describe the selection, with no guarantee of compatibility with other mods.
 
@@ -80,9 +81,9 @@ Unobserved means that no player tracks the entity and no player in the dimension
 
 **Chunk packets / チャンク送信**
 
-The server thread keeps up to 64 section payloads of at most 128 KiB each. Two consecutive misses trigger eight ordinary writes. Reloading the configuration clears the cache. Block entities, heightmaps and light data are not cached. This preserves packet frequency and does not keep chunks loaded. Disable when using mods that customize per-player packets or modify retained palette references without section updates.
+The server thread by default keeps up to 64 section payloads of at most 128 KiB each. Two consecutive misses trigger eight ordinary writes. Reloading the configuration clears the cache. Block entities, heightmaps and light data are not cached. This preserves packet frequency and does not keep chunks loaded. Disable when using mods that customize per-player packets or modify retained palette references without section updates.
 
-サーバースレッドで1件128 KiB以下、最大64件のセクションデータを保持する。連続2回再利用できない場合は次の8回を通常処理に戻す。設定の再読み込みで破棄する。ブロックエンティティ・高さマップ・光源データは対象外。送信頻度は変えず、チャンクのロードも維持しない。プレイヤー別に送信内容を加工するModや、保持したパレットをセクション更新を通さず直接書き換えるModと併用する場合は無効にすること。
+既定の容量設定ではサーバースレッドで1件128 KiB以下、最大64件のセクションデータを保持する。連続2回再利用できない場合は次の8回を通常処理に戻す。設定の再読み込みで破棄する。ブロックエンティティ・高さマップ・光源データは対象外。送信頻度は変えず、チャンクのロードも維持しない。プレイヤー別に送信内容を加工するModや、保持したパレットをセクション更新を通さず直接書き換えるModと併用する場合は無効にすること。
 
 **Experience awards / 経験値の集約**
 
