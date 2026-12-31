@@ -15,6 +15,11 @@ import net.minecraft.world.entity.decoration.GlowItemFrame;
 import net.minecraft.world.item.ItemDisplayContext;
 import org.spongepowered.asm.mixin.Unique;
 import com.oz_coden.dust.client.DetailPolicy;
+import com.oz_coden.dust.client.DetailPolicy.Frame;
+import com.oz_coden.dust.fabric.client.FlatIcon;
+import net.minecraft.client.renderer.block.BlockModelResolver;
+import net.minecraft.client.renderer.block.BlockModelRenderState;
+import net.minecraft.world.item.BlockItem;
 import com.oz_coden.dust.fabric.client.DustClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.ItemFrameRenderer;
@@ -27,6 +32,30 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class FrameModelMixin {
     @Unique private final java.util.IdentityHashMap<ItemModel, ItemStackRenderState> dust$models = new java.util.IdentityHashMap<>();
 
+    @Unique private final FlatIcon dust$flat = new FlatIcon();
+
+    @Unique
+    private static Frame dust$detail(ItemFrame frame, ItemStack item) {
+        var mode = DustClient.frameDetail();
+        if (mode == Frame.VANILLA || item.isEmpty() || frame.isInvisible()
+                || (frame.getClass() != ItemFrame.class && frame.getClass() != GlowItemFrame.class)) return Frame.VANILLA;
+        var mc = Minecraft.getInstance();
+        return DetailPolicy.frame(mode, frame.getFramedMapId(item) != null, mc.player != null && mc.player.isScoping(),
+                mc.getEntityRenderDispatcher().distanceToSqr(frame));
+    }
+
+    @WrapOperation(method = "extractRenderState(Lnet/minecraft/world/entity/decoration/ItemFrame;"
+            + "Lnet/minecraft/client/renderer/entity/state/ItemFrameRenderState;F)V", allow = 1, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/renderer/block/BlockModelResolver;updateForItemFrame("
+                    + "Lnet/minecraft/client/renderer/block/BlockModelRenderState;ZZ)V"))
+    private void dust$border(BlockModelResolver resolver, BlockModelRenderState border, boolean glow, boolean map,
+                             Operation<Void> original, @Local(argsOnly = true) ItemFrame frame,
+                             @Local(argsOnly = true) ItemFrameRenderState state) {
+        if (!map && !state.item.isEmpty() && DustClient.frameDetail() != Frame.VANILLA
+                && dust$detail(frame, frame.getItem()) == Frame.ICON) border.clear();
+        else original.call(resolver, border, glow, map);
+    }
+
     // The renderer is rebuilt at resource reload. Share only the fixed geometry of a simple baked
     // model. Entity state, rotation, light, labels and maps still get fresh extraction each frame.
     @WrapOperation(method = "extractRenderState(Lnet/minecraft/world/entity/decoration/ItemFrame;"
@@ -37,7 +66,8 @@ abstract class FrameModelMixin {
     private void dust$fixed(ItemModelResolver resolver, ItemStackRenderState target, ItemStack stack,
                             ItemDisplayContext context, Entity entity, Operation<Void> original,
                             @Local(argsOnly = true) ItemFrameRenderState state) {
-        if (DustClient.cacheFrames() && context == ItemDisplayContext.FIXED && !stack.isEmpty()
+        boolean flat = entity instanceof ItemFrame frame && dust$detail(frame, stack) == Frame.FLAT;
+        if ((flat || DustClient.cacheFrames()) && context == ItemDisplayContext.FIXED && !stack.isEmpty()
                 && (entity.getClass() == ItemFrame.class || entity.getClass() == GlowItemFrame.class)
                 && stack.getComponentsPatch().isEmpty() && !stack.hasFoil()
                 && ((ItemFrame) entity).getFramedMapId(stack) == null) {
@@ -45,6 +75,18 @@ abstract class FrameModelMixin {
             var model = id == null ? null : Minecraft.getInstance().getModelManager().getItemModel(id);
             if (model != null && model.getClass() == CuboidItemModelWrapper.class
                     && !((StaticModelAccess) model).dust$animated() && ((StaticModelAccess) model).dust$tints().isEmpty()) {
+                if (flat) {
+                    var icon = dust$flat.get(model, ((StaticModelAccess) model).dust$quads(), stack.getItem() instanceof BlockItem);
+                    if (icon != null) {
+                        ((FrameStateAccess) state).dust$item(icon);
+                        DustClient.flattened();
+                        return;
+                    }
+                    if (!DustClient.cacheFrames()) {
+                        original.call(resolver, target, stack, context, entity);
+                        return;
+                    }
+                }
                 var cached = dust$models.get(model);
                 if (cached != null) {
                     ((FrameStateAccess) state).dust$item(cached);
@@ -65,6 +107,7 @@ abstract class FrameModelMixin {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/decoration/ItemFrame;"
                     + "getItem()Lnet/minecraft/world/item/ItemStack;"))
     private ItemStack dust$visibleItem(ItemStack item, ItemFrame frame) {
+        if (dust$detail(frame, item) == Frame.BORDER) return ItemStack.EMPTY;
         if (!DustClient.skipDistantModels() || item.isEmpty()) return item;
         var dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
         return DetailPolicy.hide(frame.getFramedMapId(item) != null, dispatcher.distanceToSqr(frame))

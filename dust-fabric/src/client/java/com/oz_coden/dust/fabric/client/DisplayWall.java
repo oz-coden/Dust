@@ -47,6 +47,9 @@ final class DisplayWall {
     private final boolean maps;
     private final TrialGrid trial;
     private int submitted;
+    private int borders, contents;
+    int borders() { return borders; }
+    int contents() { return contents; }
     private int prepared;
     private boolean verifiedGear;
     private final Direction sweep;
@@ -161,6 +164,7 @@ final class DisplayWall {
     void extract(Minecraft mc, LevelRenderState level, Mode mode) {
         int firstEntity = level.entityRenderStates.size();
         int firstBlock = level.blockEntityRenderStates.size();
+        borders = contents = 0;
         prepared = 0;
         submitted = 0;
         if (screen != null) screen.extract(mc, level);
@@ -193,6 +197,10 @@ final class DisplayWall {
                     GearDisplay.verify(stand, mode);
                     verifiedGear = true;
                 }
+            }
+            if (state instanceof ItemFrameRenderState display) {
+                if (!display.frameModel.isEmpty()) borders++;
+                if (!display.item.isEmpty()) contents++;
             }
             if (maps && (!(state instanceof ItemFrameRenderState frame) || frame.mapId == null)) {
                 throw new IllegalStateException("Map data unavailable");

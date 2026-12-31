@@ -18,6 +18,7 @@ feature.slots=false
 | compatible | candidates, slots, goals |
 | balanced | compatible + selection, ranges, loads, uniform, paths |
 | performance | balanced + noise, blend, biomes, palettes, walk |
+| bulk | Large hopper transfers only / 大量輸送専用 (Batch 13) |
 | aggressive | performance + xp.group, drops.range=3, chunk.revisit, drops.filter and cache.share (except priority=cpu) |
 
 Override any switch listed in `/dust status` with `feature.<name>=true` or `false`. This selects on or off. Use commands for verification, observation and adaptive pacing. Profile names describe the selection, with no guarantee of compatibility with other mods.
@@ -30,9 +31,9 @@ Override any switch listed in `/dust status` with `feature.<name>=true` or `fals
 
 ## Independent experiments / 個別試験
 
-These keys are independent of presets. All default to false or vanilla timing. Changing cadence can break sorting, comparator behavior, automation and mob interactions. Try a disposable copy first. Existing hopper cooldowns can persist after a reload.
+The bulk preset changes hopper defaults only. Other presets retain vanilla timing and quantities. Changing cadence can break sorting, comparator behavior, automation and mob interactions. Try a disposable copy first. Existing hopper cooldowns can persist after a reload.
 
-下記はすべてプリセットから独立し、既定では無効または通常の間隔。間隔の変更は仕分け、コンパレーター、自動化設備や動物の反応に影響する。検証用コピーで試すこと。既存のホッパーの待ち時間は設定を戻した後も残ることがある。
+bulk はホッパーの設定だけを変更する。ほかのプリセットでは通常の間隔・個数を維持する。間隔の変更は仕分け、コンパレーター、自動化設備や動物の反応に影響する。検証用コピーで試すこと。既存のホッパーの待ち時間は設定を戻した後も残ることがある。
 
 | Key | Default / 既定 | Scope / 適用範囲 |
 | --- | --- | --- |
@@ -112,9 +113,9 @@ Combining XP runs before normal award grouping. Existing multi-unit orbs and orb
 
 ## Batch 12 · Hopper transport / ホッパー輸送
 
-These dedicated Fabric options are independent of all presets. Each successful batch comes from one slot. The destination still enforces stack limits. A partial insertion leaves the remainder in the source. A changed interval also governs an empty receiving hopper, preserving the tick-order correction with a minimum of one tick.
+These dedicated Fabric options can override the bulk preset. Each successful batch comes from one slot. The destination still enforces stack limits. A partial insertion leaves the remainder in the source. A changed interval also governs an empty receiving hopper, preserving the tick-order correction with a minimum of one tick.
 
-全プリセットで個別指定。1回につき搬出元の1枠を使い、入り切らない分は元の枠に残す。間隔を変更した場合、空のホッパーの受け取り時にも反映する。処理順による1 Tickの補正後も最小値は1 Tick。
+bulk の初期値も個別指定で変更できる。1回につき搬出元の1枠を使い、入り切らない分は元の枠に残す。間隔を変更した場合、空のホッパーの受け取り時にも反映する。処理順による1 Tickの補正後も最小値は1 Tick。
 
 | Key | Default | Effect / 効果 |
 | --- | --- | --- |
@@ -137,6 +138,24 @@ hopper.chestAmount: 16
 hopper.route: true
 ```
 
-A push may bypass 1–15 empty relays within the same chunk, following their output directions to a plain barrel or single chest. The limit is the smaller of linkAmount and the destination amount. Intermediate cooldowns, comparator pulses and side extraction opportunities are bypassed. Relays remain real blocks with normal ticks. Every push rechecks block entities, directions, enabled state and contents. If the route is invalid, locked, cyclic, outside the chunk, occupied or cannot accept any items, Dust attempts the usual adjacent push with the configured link amount. A locked hopper can still receive a physical push. There is no queue or virtual inventory to save. Disable routing on sorters, gated lines or with mods that intercept transfers.
+With the original limits, a push may bypass 1–15 empty relays within the same chunk, following their output directions to a plain barrel or single chest. The limit is the smaller of linkAmount and the destination amount. Intermediate cooldowns, comparator pulses and side extraction opportunities are bypassed. Relays remain real blocks with normal ticks. Every push rechecks block entities, directions, enabled state and contents. If the route is invalid, locked, cyclic, outside the chunk, occupied or cannot accept any items, Dust attempts the usual adjacent push with the configured link amount. A locked hopper can still receive a physical push. There is no queue or virtual inventory to save. Disable routing on sorters, gated lines or with mods that intercept transfers.
 
-同じチャンク内で、空の中継ホッパー1〜15台の出口をたどり、通常の樽または単体チェストへ直送できる。上限は linkAmount と搬出先の設定の小さい方。中継段の待機、コンパレーター出力や横からの取り出し機会は省略される。各ホッパー自体の Tick は残る。毎回ブロックエンティティ、方向、稼働状況と中身を確認する。中継のロック、在庫、循環、チャンク境界、搬入不能などでは設定した個数で隣への搬出を試す。ロック中でも隣から押し込まれる場合がある。仮想在庫や輸送待ちの永続データは作らない。仕分け機、信号制御や搬送を変更する Mod と併用する場合は直送を無効にする。
+初期上限では、同じチャンク内で空の中継ホッパー1〜15台の出口をたどり、通常の樽または単体チェストへ直送できる。上限は linkAmount と搬出先の設定の小さい方。中継段の待機、コンパレーター出力や横からの取り出し機会は省略される。各ホッパー自体の Tick は残る。毎回ブロックエンティティ、方向、稼働状況と中身を確認する。中継のロック、在庫、循環、チャンク境界、搬入不能などでは設定した個数で隣への搬出を試す。ロック中でも隣から押し込まれる場合がある。仮想在庫や輸送待ちの永続データは作らない。仕分け機、信号制御や搬送を変更する Mod と併用する場合は直送を無効にする。
+
+
+## Batch 13 · Long lines / 長距離輸送
+
+In dedicated Fabric `config/dust.yml`, `preset: bulk` sets intake, linkAmount, amount and chestAmount to 64, enables route, wake and storageSleep, sets routeLimit to 127 and relayIdle to 8. The interval stays at 8 ticks. Other features keep vanilla defaults. Explicit overrides win. This changes **every eligible line** and can break sorters, locks that rely on intermediate timing and comparator circuits. Test in a copy.
+
+専用 Fabric の `config/dust.yml` で `preset: bulk` を指定すると、吸い出し・中継・樽搬出・単体チェスト搬出を各64個にする。直送、空樽監視、収納休眠を有効化し、中継上限は127台、中継の確認間隔は8 Tick。転送間隔は8 Tickのまま。ほかの機能は vanilla と同じで、個別指定を優先する。**対象の全輸送路に作用する。** 途中の信号や搬送時間に依存する仕分け機等に影響するため、複製したワールドで試すこと。
+
+| Key / キー | Default / 通常 | bulk | Behavior / 動作 |
+| --- | --- | --- | --- |
+| hopper.routeLimit | 15 | 127 | 1–127 empty relays after the source. The destination is separate. / 発送元と終点を除く空の中継台数 |
+| hopper.crossChunks | false | false | Allow routes into already loaded, entity-ticking chunks only. / 読み込み済みでエンティティ更新中の隣接チャンクへ延長 |
+| hopper.relayIdle | 1 | 8 | 1–64 eligible ticks between intake checks for empty relays after a successful route. / 直送に成功した空の中継器で吸い込みを再確認する間隔 |
+| hopper.storageSleep | false | true | Watch empty single chests, single trapped chests and shulker boxes above empty hoppers. / 空の単体チェスト・単体トラップチェスト・シュルカーボックスを直下から監視 |
+
+Long routes still inspect each relay at send time. Any failed path follows the normal adjacent transfer with the configured quantity. No intermediate items are held outside the world. Routing never requests a new chunk beyond the ordinary first hop. A successful push grants each traversed relay 64 eligible empty polls of reduced intake frequency. Traffic renews this window without resetting the countdown. Changes to a watched source take precedence. Other inputs can be delayed, including loose items or new containers. Nonempty relays immediately leave this sleep path. Empty storage uses the same dirty notifications as barrels and rechecks after at most 63 skipped polls. Unannounced stack edits can be delayed. Reloading replaces the policy and invalidates sleep decisions.
+
+直送のたびに経路を検査する。失敗時は設定個数で隣への搬出を試す。仮想在庫は持たず、通常の隣接処理より先のチャンクを新たに読み込まない。中継の吸い込み間引きは、直送成功後の空かつ動作可能な64回が対象。連続輸送でも次の確認を先送りしない。監視中の収納変更が優先され、中継に中身があれば休眠を解除する。落下物や新しい収納からの回収は遅れる場合がある。空の収納は変更通知を使い、通知がなくても最大63回の省略後に再確認する。設定の再読み込みで監視判断を破棄する。

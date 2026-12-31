@@ -3,6 +3,7 @@ package com.oz_coden.dust.fabric;
 import io.netty.buffer.Unpooled;
 import java.util.Arrays;
 import java.util.List;
+import com.oz_coden.dust.server.ServerPolicy.Search;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -42,10 +43,21 @@ public final class BatchTest {
                     && defaults.distant() == 1 && defaults.push() == 1 && defaults.frames() == 1
                     && defaults.paintings() == 1 && defaults.stands() == 1 && !defaults.xpGroup()
                     && !defaults.watchSources() && !defaults.watchFull() && !defaults.watchMachines() && !defaults.combineXp(), "preset changed timing");
+            var bulk = ServerOptions.parse(List.of("preset=bulk", "hopper.amount=12", "hopper.storageSleep=false"));
+            require(bulk.route() && bulk.linkAmount() == 64 && bulk.intake() == 64 && bulk.amount() == 12
+                    && !bulk.storageSleep() && !bulk.crossChunks() && bulk.relayIdle() == 8, "bulk overrides");
+            var cpu = ServerOptions.parse(List.of("priority=cpu", "drops.autoIndex=true"));
+            var mem = ServerOptions.parse(List.of("priority=memory", "drops.autoIndex=true"));
+            var manual = ServerOptions.parse(List.of("drops.autoIndex=true", "drops.index=false", "drops.grid=false"));
+            require(cpu.search(64, true, 1) == Search.TYPE && mem.search(64, true, 1) == Search.SCAN
+                    && cpu.search(256, false, 16) == Search.GRID && cpu.search(256, false, 1) == Search.SCAN
+                    && manual.search(256, true, 16) == Search.SCAN, "index selection");
             for (String key : List.of("hopper.chestAmount=65", "hopper.wake=yes", "mob.push=0", "mob.distant=21",
                     "decor.frames=-1", "decor.paintings=100", "decor.stands=0", "chunk.revisit=always", "xp.group=1",
                     "hopper.sources=1", "hopper.full=always", "hopper.machines=2", "xp.combine=yes",
                     "hopper.linkAmount=65", "hopper.intake=0", "hopper.route=1", "hopper.routeCache=maybe",
+                    "hopper.routeLimit=0", "hopper.routeLimit=128", "hopper.crossChunks=maybe",
+                    "hopper.storageSleep=yes", "hopper.relayIdle=0", "hopper.relayIdle=65", "drops.autoIndex=1",
                     "hopper.autoWatch=2", "drops.index=x", "drops.grid=-1", "cache.sections=0", "xp.ground=yes")) {
                 try {
                     ServerOptions.apply(List.of("preset=vanilla", key));

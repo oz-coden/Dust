@@ -2,6 +2,16 @@ package com.oz_coden.dust.client;
 
 /** Preserve nearby content and map mosaics at any distance. */
 public final class DetailPolicy {
+    public enum Frame { VANILLA, FLAT, ICON, BORDER, AUTO }
+
+    public static Frame frame(Frame choice, boolean map, boolean scoped, double distanceSquared) {
+        if (map || scoped || !Double.isFinite(distanceSquared)) return Frame.VANILLA;
+        if (choice == Frame.FLAT) return Frame.FLAT;
+        if (distanceSquared <= 64) return Frame.VANILLA;
+        if (choice == Frame.AUTO) return distanceSquared <= 256 ? Frame.FLAT : Frame.ICON;
+        return choice;
+    }
+
     public enum Outline { VANILLA, PLAIN, SHADOW, NEAR, AUTO }
 
     private DetailPolicy() {}

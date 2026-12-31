@@ -3,6 +3,7 @@ package com.oz_coden.dust.fabric.client;
 import com.oz_coden.dust.client.ClientPolicy;
 import com.oz_coden.dust.client.DetailPolicy;
 import com.oz_coden.dust.client.DetailPolicy.Outline;
+import com.oz_coden.dust.client.DetailPolicy.Frame;
 import com.oz_coden.dust.fabric.PeerChannel;
 import java.util.Locale;
 import net.fabricmc.api.ClientModInitializer;
@@ -22,6 +23,7 @@ public final class DustClient implements ClientModInitializer {
     private static BatchRun run;
     private static LiveBatch live;
     private static boolean reduced, framesReduced, cacheFrames;
+    private static Frame detail = Frame.VANILLA;
     private static Outline outline = Outline.VANILLA;
 
     private static WorldOcclusion.Mode occlusion = WorldOcclusion.Mode.OFF;
@@ -49,6 +51,7 @@ public final class DustClient implements ClientModInitializer {
             occlusion = WorldOcclusion.Mode.of(policy);
             framesReduced = policy.frames();
             cacheFrames = policy.cacheFrames();
+            detail = policy.frameDetail();
             reduced = policy.signs();
             outline = policy.outline();
             GearDisplay.POLICY = policy.gear();
@@ -71,9 +74,19 @@ public final class DustClient implements ClientModInitializer {
             occlusion = WorldOcclusion.Mode.OFF;
             GearDisplay.POLICY.reset();
             reduced = framesReduced = cacheFrames = false;
+            detail = Frame.VANILLA;
             outline = Outline.VANILLA;
         });
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> {
+            var frames = ClientCommands.literal("frames");
+            for (var mode : Frame.values()) {
+                String name = mode.name().toLowerCase(Locale.ROOT);
+                frames.then(ClientCommands.literal(name).executes(c -> {
+                    detail = mode;
+                    c.getSource().sendFeedback(Component.literal("Dust | frame detail=" + name));
+                    return 1;
+                }));
+            }
             var culling = ClientCommands.literal("occlusion");
             for (var mode : WorldOcclusion.Mode.values()) {
                 String name = mode.name().toLowerCase(Locale.ROOT);
@@ -96,14 +109,14 @@ public final class DustClient implements ClientModInitializer {
             dispatcher.register(ClientCommands.literal("dustclient").executes(c -> {
                 boolean peer = ClientPlayNetworking.canSend(PeerChannel.TYPE);
                 c.getSource().sendFeedback(Component.literal("Dust | server peer_v1=" + peer
-                        + " | frames reduced=" + framesReduced + " | model cache=" + cacheFrames + " | signs reduced=" + reduced + " | sign outlines=" + outline
+                        + " | frames reduced=" + framesReduced + " | detail=" + detail + " | model cache=" + cacheFrames + " | signs reduced=" + reduced + " | sign outlines=" + outline
                         + " | occlusion=" + occlusion + (occlusion == WorldOcclusion.Mode.OFF ? "" : VIEW.stats())));
                 return 1;
             }).then(ClientCommands.literal("reload").executes(c -> {
                 if (!loadSettings(c.getSource()::sendError)) return 0;
                 c.getSource().sendFeedback(Component.literal("Dust | client settings reloaded"));
                 return 1;
-            })).then(GearDisplay.commands()).then(signs).then(culling).then(ClientCommands.literal("reduce").executes(c -> {
+            })).then(GearDisplay.commands()).then(signs).then(frames).then(culling).then(ClientCommands.literal("reduce").executes(c -> {
                 reduced = framesReduced = true;
                 c.getSource().sendFeedback(Component.literal("Dust | hiding non-map frame contents and sign text beyond 16 blocks"));
                 return 1;
@@ -111,11 +124,12 @@ public final class DustClient implements ClientModInitializer {
                 occlusion = WorldOcclusion.Mode.OFF;
                 GearDisplay.POLICY.reset();
                 reduced = framesReduced = cacheFrames = false;
+                detail = Frame.VANILLA;
                 outline = Outline.VANILLA;
                 c.getSource().sendFeedback(Component.literal("Dust | full detail"));
                 return 1;
             })));
-            for (int number : new int[]{4, 5, 6, 7, 8, 9, 10, 11, 12}) {
+            for (int number : new int[]{4, 5, 6, 7, 8, 9, 10, 11, 12, 13}) {
                 String command = "dustbatch" + number;
                 var batch = ClientCommands.literal(command);
                 if (number == 7) batch.then(ClientCommands.literal("live").executes(c -> {
@@ -150,6 +164,14 @@ public final class DustClient implements ClientModInitializer {
     }
 
     public static boolean active() { return reduced || GearDisplay.POLICY.active() || outline != Outline.VANILLA || run != null || live != null; }
+
+    public static Frame frameDetail() {
+        return live != null ? Frame.VANILLA : run == null ? detail : run.frameDetail();
+    }
+
+    public static void flattened() {
+        if (run != null) run.flattened();
+    }
 
     public static boolean cacheFrames() { return live == null && (run == null ? cacheFrames : run.cacheModels()); }
 

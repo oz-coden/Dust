@@ -2,9 +2,9 @@
 
 Minecraft Java Edition 26.4.1 · Java 25 · Fabric Loader 0.20.1 · Fabric API 0.170.1+26.4.1
 
-Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.34.jar` in `mods/`. The same JAR can run on a dedicated server, on a client, or on both. Client installation does not activate dedicated server hooks in singleplayer.
+Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.35.jar` in `mods/`. The same JAR can run on a dedicated server, on a client, or on both. Client installation does not activate dedicated server hooks in singleplayer.
 
-検証用のゲームディレクトリを用意し、`mods/` に Fabric API と `dust-0.1.0-alpha.34.jar` を各1個入れる。専用サーバーだけ、クライアントだけ、両方のいずれでも使える。シングルプレイで専用サーバー向けの処理は動かない。
+検証用のゲームディレクトリを用意し、`mods/` に Fabric API と `dust-0.1.0-alpha.35.jar` を各1個入れる。専用サーバーだけ、クライアントだけ、両方のいずれでも使える。シングルプレイで専用サーバー向けの処理は動かない。
 
 | Command | Effect / 効果 |
 | --- | --- |
@@ -22,6 +22,7 @@ Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.34
 | `/dustbatch10` | Compare cached, padded and rectangle tests with idle sampling controls. 個別・旧一括・矩形再利用と休止を比較。 |
 | `/dustbatch10 stop` | Cancel Batch 10. 測定を中止。 |
 | `/dustbatch11` · `/dustbatch11 stop` | Static snapshots and virtual motion. 静的描画と仮想視点の移動試験・中止。 |
+| `/dustbatch13` · `/dustbatch13 stop` | Compare frame geometry and flat icons. 額縁と平面アイコンの比較。 |
 | `/dustbatch12` · `/dustbatch12 stop` | Baked item models and sign outline costs. 額縁モデルと発光看板の比較・中止。 |
 | `/dustbatch9` | Test rest and group checks separately. 休止と一括判定を個別に測定。 |
 | `/dustbatch9 stop` | Cancel Batch 9. 測定を中止。 |
@@ -168,3 +169,26 @@ In `config/dust-client.yml`, `frames.cache: true` allows each item-frame rendere
 Use the Batch 10 setup and run `/dustbatch12` for 28 three-second intervals. Compare normal, glowing, block and storage frames, then 7- and 10-block glowing signs. The CSV records total model cache hits over sampled frames. Divide by the frame count to compare reuse. A zero count can indicate a resource pack or disabled hook. This comparison measures frame intervals including rendering, without isolating GPU time.
 
 Batch 10 と同じ準備で `/dustbatch12` を実行し、28区間（約84秒）静止する。通常・発光・ブロック入りの額縁と倉庫、7・10ブロック先の発光看板を往復で比較する。CSV の model_hits は採用されたフレームでの再利用回数の合計で、フレーム数で割って比較する。リソースパックやフック設定によっては0になる。描画を含むフレーム間隔を測定し、GPU 単独の時間は測定しない。
+
+
+## Batch 13 · Frame detail / 額縁の詳細度
+
+Use `frames.detail` in `config/dust-client.yml` or `/dustclient frames <mode>` for the current connection. The frames hook must be active. Use `/dustclient full` to restore all detail. The following modes are visual only. They preserve maps and the original stack.
+
+`config/dust-client.yml` の `frames.detail` または一時コマンド `/dustclient frames <モード>` で指定する。frames フックが必要。`/dustclient full` で表示設定全体を戻せる。地図、実際のアイテム、サーバーデータは変更しない。
+
+| Mode / モード | Display / 表示 |
+| --- | --- |
+| vanilla | Default. No additional reduction. / 既定。追加の省略なし |
+| flat | One face for supported models at any distance. / 全距離で対応する中身を正面1枚にする |
+| icon | Beyond 8 blocks, omit the wooden frame if its item is visible. / 8ブロック超で中身を残して枠を省略 |
+| border | Beyond 8 blocks, show the frame without the item. / 8ブロック超で枠だけ表示 |
+| auto | Full through 8, flat through 16, icon beyond 16. / 8以内は通常、16以内は平面、それより遠くは中身だけ |
+
+The flat mode samples the north face from the current baked model. It can change apparent size, lighting and side detail. Only simple unmodified models with a full front quad qualify. Animated, glinting, tinted, translucent and special models fall back. Up to 256 decisions per renderer are cached until resource reload. The new detail modes are suspended while scoping. The separate `frames.reduce` switch still hides distant contents when enabled. Keep it off to preserve labels in storage rooms.
+
+平面化では読み込み済みモデルの北面を使う。見た目のサイズや陰影が変わり、側面は見えなくなる。正面全体を1面で覆える単純なモデルが対象。アニメーション、エンチャントの輝き、着色、半透明、特殊モデル等は元の方式に戻す。判定結果は描画器ごとに最大256件保持し、リソース再読み込みで破棄する。望遠鏡の使用中は新しい省略を停止する。従来の `frames.reduce` は独立して遠くの中身を隠すため、倉庫の目印を残したい場合は無効にする。
+
+Run `/dustbatch13` with the Batch 10 setup. Allow about 120 seconds. Each pass compares standard, model reuse, flat, item only and frame only at 10 blocks. The 60 objects show crafting tables, diamonds, glow frames with diamonds or diamonds backed by 60 chests. In frames.csv, flat_icons and model_hits are totals over sampled frames. Borders and contents count the last extracted wall per interval. Check both passes before interpreting timings.
+
+Batch 10 と同じ環境で `/dustbatch13` を実行する。40区間、約120秒。10ブロック先の作業台・ダイヤ・輝く額縁のダイヤ・チェスト付き倉庫の各60枚で通常、モデル再利用、平面化、中身のみ、枠のみを往復で比較する。flat_icons と model_hits は採用フレームでの合計。borders と contents は区間最後の描画準備で枠と中身が残った数。

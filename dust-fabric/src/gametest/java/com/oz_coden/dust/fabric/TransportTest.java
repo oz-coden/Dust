@@ -28,7 +28,106 @@ public final class TransportTest {
         return n;
     }
 
+    static BlockPos step(BlockPos p, int i) {
+        int row = i / 12;
+        int offset = i % 12;
+        return p.offset(row % 2 == 0 ? offset : 11 - offset, 0, row);
+    }
+
+    static Direction facing(int i) {
+        if (i % 12 == 11) return Direction.SOUTH;
+        return i / 12 % 2 == 0 ? Direction.EAST : Direction.WEST;
+    }
+
+    private static void longLine(ServerLevel level, BlockPos start) {
+        var p = new BlockPos((start.getX() & ~15) + 1, start.getY(), (start.getZ() & ~15) + 1);
+        var end = step(p, 100);
+        for (int i = 0; i < 100; i++) {
+            level.setBlock(step(p, i), Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, facing(i)), 2);
+        }
+        level.setBlock(end, Blocks.BARREL.defaultBlockState(), 2);
+        var src = (HopperBlockEntity) level.getBlockEntity(p);
+        var first = (HopperBlockEntity) level.getBlockEntity(step(p, 1));
+        var dst = (Container) level.getBlockEntity(end);
+        for (int limit : new int[]{15, 98, 99, 127}) {
+            ServerOptions.apply(List.of("preset=bulk", "hopper.interval=1", "hopper.routeLimit=" + limit,
+                    "hopper.routeCache=" + (limit == 99)));
+            src.setItem(0, new ItemStack(Items.STONE, 64));
+            HopperBlockEntity.pushItemsTick(level, p, src.getBlockState(), src);
+            check(src.isEmpty() && count(dst) == (limit >= 99 ? 64 : 0) && count(dst) + count(first) == 64,
+                    "line boundary " + limit);
+            dst.clearContent();
+            first.clearContent();
+        }
+        // A moving line must wake for a new side input even with its lease continually renewed.
+        var side = (HopperBlockEntity) level.getBlockEntity(step(p, 72));
+        for (var block : List.of(Blocks.BARREL, Blocks.CHEST, Blocks.TRAPPED_CHEST, Blocks.SHULKER_BOX)) {
+            var above = side.getBlockPos().above();
+            level.setBlock(above, block.defaultBlockState(), 2);
+            var extra = (Container) level.getBlockEntity(above);
+            for (int tick = 0; tick < 4; tick++) {
+                HopperBlockEntity.pushItemsTick(level, side.getBlockPos(), side.getBlockState(), side);
+            }
+            extra.setItem(0, new ItemStack(Items.DIRT, 7));
+            HopperBlockEntity.pushItemsTick(level, side.getBlockPos(), side.getBlockState(), side);
+            int taken = block == Blocks.BARREL || block == Blocks.CHEST ? 7 : 1;
+            check(count(side) == taken && count(extra) == 7 - taken, "wake " + block);
+            extra.clearContent();
+            src.setItem(0, new ItemStack(Items.STONE, 64));
+            HopperBlockEntity.pushItemsTick(level, p, src.getBlockState(), src);
+            check(count(first) == 64 && dst.isEmpty() && count(side) == taken, "occupied relay");
+            side.clearContent();
+            first.clearContent();
+            level.setBlock(above, Blocks.AIR.defaultBlockState(), 2);
+        }
+        // Continuously refreshing the relay window must still permit ordinary intake.
+        ServerOptions.apply(List.of("preset=bulk", "hopper.interval=1", "hopper.relayIdle=8",
+                "hopper.storageSleep=false", "hopper.wake=false"));
+        var top = side.getBlockPos().above();
+        level.setBlock(top, Blocks.BARREL.defaultBlockState(), 2);
+        var extra = (Container) level.getBlockEntity(top);
+        for (int t = 0; t <= 8; t++) {
+            if (t == 1) extra.setItem(0, new ItemStack(Items.APPLE));
+            src.setItem(0, new ItemStack(Items.STONE));
+            HopperBlockEntity.pushItemsTick(level, p, src.getBlockState(), src);
+            HopperBlockEntity.pushItemsTick(level, side.getBlockPos(), side.getBlockState(), side);
+            check(count(dst) == t + 1 && count(side) == (t == 8 ? 1 : 0), "relay cadence " + t);
+        }
+        check(extra.isEmpty(), "starvation");
+        side.clearContent();
+        dst.clearContent();
+        level.setBlock(top, Blocks.AIR.defaultBlockState(), 2);
+        for (int i = 0; i <= 100; i++) level.setBlock(step(p, i), Blocks.AIR.defaultBlockState(), 2);
+        ServerOptions.apply(List.of());
+    }
+
+    private static void boundary(ServerLevel level, BlockPos origin) {
+        var p = new BlockPos((origin.getX() & ~15) + 14, origin.getY(), origin.getZ());
+        var q = p.east();
+        var r = q.east();
+        var east = Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.EAST);
+        level.setBlock(p, east, 2);
+        level.setBlock(q, east, 2);
+        level.setBlock(r, Blocks.BARREL.defaultBlockState(), 2);
+        var src = (HopperBlockEntity) level.getBlockEntity(p);
+        var relay = (HopperBlockEntity) level.getBlockEntity(q);
+        var dst = (Container) level.getBlockEntity(r);
+        for (boolean cross : List.of(false, true)) {
+            ServerOptions.apply(List.of("preset=bulk", "hopper.interval=1", "hopper.crossChunks=" + cross));
+            src.setItem(0, new ItemStack(Items.STONE, 11));
+            HopperBlockEntity.pushItemsTick(level, p, east, src);
+            int expected = cross && level.isPositionEntityTicking(r) ? 11 : 0;
+            check(count(dst) == expected && count(relay) == 11 - expected && src.isEmpty(), "chunk guard");
+            relay.clearContent();
+            dst.clearContent();
+        }
+        for (var pos : List.of(p, q, r)) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+        ServerOptions.apply(List.of());
+    }
+
     static void check(ServerLevel l, BlockPos origin) {
+        longLine(l, origin);
+        boundary(l, origin);
         var p = new BlockPos((origin.getX() & ~15) + 4, origin.getY(), (origin.getZ() & ~15) + 4);
         var east = Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.EAST);
         var south = east.setValue(HopperBlock.FACING, Direction.SOUTH);
