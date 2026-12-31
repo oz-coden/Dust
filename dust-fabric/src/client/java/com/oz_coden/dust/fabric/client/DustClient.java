@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.entity.SignText;
 public final class DustClient implements ClientModInitializer {
     private static BatchRun run;
     private static LiveBatch live;
-    private static boolean reduced, framesReduced, cacheFrames;
+    private static boolean reduced, framesReduced, cacheFrames, hideBorder;
     private static Frame detail = Frame.VANILLA;
     private static Outline outline = Outline.VANILLA;
 
@@ -51,6 +51,7 @@ public final class DustClient implements ClientModInitializer {
             occlusion = WorldOcclusion.Mode.of(policy);
             framesReduced = policy.frames();
             cacheFrames = policy.cacheFrames();
+            hideBorder = policy.hideBorder();
             detail = policy.frameDetail();
             reduced = policy.signs();
             outline = policy.outline();
@@ -73,7 +74,7 @@ public final class DustClient implements ClientModInitializer {
             VIEW.end();
             occlusion = WorldOcclusion.Mode.OFF;
             GearDisplay.POLICY.reset();
-            reduced = framesReduced = cacheFrames = false;
+            reduced = framesReduced = cacheFrames = hideBorder = false;
             detail = Frame.VANILLA;
             outline = Outline.VANILLA;
         });
@@ -84,6 +85,14 @@ public final class DustClient implements ClientModInitializer {
                 frames.then(ClientCommands.literal(name).executes(c -> {
                     detail = mode;
                     c.getSource().sendFeedback(Component.literal("Dust | frame detail=" + name));
+                    return 1;
+                }));
+            }
+            var border = ClientCommands.literal("border");
+            for (String choice : new String[]{"hide", "show"}) {
+                border.then(ClientCommands.literal(choice).executes(c -> {
+                    hideBorder = choice.equals("hide");
+                    c.getSource().sendFeedback(Component.literal("Dust | always hide filled frame borders=" + hideBorder));
                     return 1;
                 }));
             }
@@ -109,21 +118,26 @@ public final class DustClient implements ClientModInitializer {
             dispatcher.register(ClientCommands.literal("dustclient").executes(c -> {
                 boolean peer = ClientPlayNetworking.canSend(PeerChannel.TYPE);
                 c.getSource().sendFeedback(Component.literal("Dust | server peer_v1=" + peer
-                        + " | frames reduced=" + framesReduced + " | detail=" + detail + " | model cache=" + cacheFrames + " | signs reduced=" + reduced + " | sign outlines=" + outline
+                        + " | frames reduced=" + framesReduced + " | detail=" + detail
+                        + " | hide filled borders=" + hideBorder + " | model cache=" + cacheFrames
+                        + " | signs reduced=" + reduced + " | sign outlines=" + outline
                         + " | occlusion=" + occlusion + (occlusion == WorldOcclusion.Mode.OFF ? "" : VIEW.stats())));
                 return 1;
             }).then(ClientCommands.literal("reload").executes(c -> {
                 if (!loadSettings(c.getSource()::sendError)) return 0;
                 c.getSource().sendFeedback(Component.literal("Dust | client settings reloaded"));
                 return 1;
-            })).then(GearDisplay.commands()).then(signs).then(frames).then(culling).then(ClientCommands.literal("reduce").executes(c -> {
+            })).then(GearDisplay.commands()).then(signs).then(frames).then(border).then(culling)
+                    .then(ClientCommands.literal("reduce").executes(c -> {
                 reduced = framesReduced = true;
-                c.getSource().sendFeedback(Component.literal("Dust | hiding non-map frame contents and sign text beyond 16 blocks"));
+                c.getSource().sendFeedback(Component.literal(hideBorder
+                        ? "Dust | hiding sign text beyond 16 blocks, keeping frame contents"
+                        : "Dust | hiding non-map frame contents and sign text beyond 16 blocks"));
                 return 1;
             })).then(ClientCommands.literal("full").executes(c -> {
                 occlusion = WorldOcclusion.Mode.OFF;
                 GearDisplay.POLICY.reset();
-                reduced = framesReduced = cacheFrames = false;
+                reduced = framesReduced = cacheFrames = hideBorder = false;
                 detail = Frame.VANILLA;
                 outline = Outline.VANILLA;
                 c.getSource().sendFeedback(Component.literal("Dust | full detail"));
@@ -172,6 +186,8 @@ public final class DustClient implements ClientModInitializer {
     public static void flattened() {
         if (run != null) run.flattened();
     }
+
+    public static boolean hideBorder() { return live == null && run == null && hideBorder; }
 
     public static boolean cacheFrames() { return live == null && (run == null ? cacheFrames : run.cacheModels()); }
 

@@ -3,6 +3,7 @@ package com.oz_coden.dust.benchmark;
 import com.oz_coden.dust.client.BatchPlan;
 import com.oz_coden.dust.client.DetailPolicy;
 import com.oz_coden.dust.client.DetailPolicy.Frame;
+import com.oz_coden.dust.client.DetailPolicy.Surface;
 import com.oz_coden.dust.client.ClientPolicy;
 import java.util.List;
 import com.oz_coden.dust.client.Occlusion;
@@ -14,7 +15,29 @@ import java.util.Random;
 
 final class OcclusionChecks {
     private OcclusionChecks() {}
+    private static void frameDisplay() {
+        check(DetailPolicy.surface(0, 180, 0) == Surface.SOUTH
+                && DetailPolicy.surface(0, -180, 0) == Surface.SOUTH
+                && DetailPolicy.surface(0, 0, 0) == Surface.NORTH, "fixed frame orientation");
+        check(DetailPolicy.surface(45, 180, 0) == Surface.UNSUPPORTED
+                && DetailPolicy.surface(0, 90, 0) == Surface.UNSUPPORTED
+                && DetailPolicy.surface(0, 0, 90) == Surface.UNSUPPORTED, "custom orientation fallback");
+        for (String preset : List.of("vanilla", "balanced", "aggressive")) {
+            check(!ClientPolicy.parse(List.of("preset: " + preset)).hideBorder(), "border opt-in");
+            var cfg = ClientPolicy.parse(List.of("preset: " + preset, "frames.hideBorder: true", "frames.detail: flat"));
+            check(cfg.hideBorder() && cfg.frameDetail() == Frame.FLAT, "independent frame switches");
+        }
+        for (Frame detail : Frame.values()) {
+            check(!DetailPolicy.omitBorder(true, detail, false, false), "empty frame");
+            check(DetailPolicy.omitBorder(true, detail, false, true), "visible item");
+            check(DetailPolicy.omitBorder(true, detail, true, false), "rendered map");
+            check(!DetailPolicy.omitBorder(false, detail, true, true), "default map border");
+            check(DetailPolicy.omitBorder(false, detail, false, true) == (detail == Frame.ICON), "distance mode");
+        }
+    }
+
     private static void sweep() {
+        frameDisplay();
         var frames = BatchPlan.batch13();
         check(frames.size() == 40 && ClientPolicy.parse(List.of()).frameDetail() == Frame.VANILLA, "batch13 defaults");
         for (int i = 0; i < 20; i++) {
@@ -120,7 +143,7 @@ final class OcclusionChecks {
         check(cfg.gear().mask(Subject.SELF, 0) == GearPolicy.bit(Part.ARMOR)
                 && (cfg.gear().mask(Subject.STANDS, 257) & GearPolicy.bit(Part.HANDS)) == 0, "gear YAML");
         for (String bad : List.of("preset: vanilla", "  gear: false", "unknown: true", "gear.self.hands: none",
-                "signs.reduce: 1", "occlusion.rest: [false]", "frames.reduce: false: true")) {
+                "frames.hideBorder: yes", "signs.reduce: 1", "occlusion.rest: [false]", "frames.reduce: false: true")) {
             try {
                 ClientPolicy.parse(List.of("preset: balanced", bad));
                 throw new AssertionError(bad);
