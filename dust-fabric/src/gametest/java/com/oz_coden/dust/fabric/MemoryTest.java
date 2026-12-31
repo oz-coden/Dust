@@ -44,6 +44,11 @@ final class MemoryTest {
                     && !HookSwitches.allowed(bare, "com.oz_coden.dust.fabric.mixin.AttributeReadMixin")
                     && HookSwitches.allowed(bare, "com.oz_coden.dust.fabric.client.mixin.VisibilityMixin"),
                     "server hook isolation");
+            var lean = HookSwitches.parse(List.of("server.trim: true", "uniform: true", "furnace: true", "items: true"));
+            check(lean.contains("DecorationMixin") && lean.contains("AttributeReadMixin")
+                    && !lean.contains("StrategyAccess") && !lean.contains("MachineHandleMixin")
+                    && !lean.contains("SectionStampMixin") && lean.contains("IdleBrewingMixin")
+                    && !lean.contains("IdleFurnaceMixin") && !lean.contains("VisibilityMixin"), "Trimmed server hooks");
             var hopperHooks = HookSwitches.parse(List.of("hopper: false"));
             check(hopperHooks.equals(java.util.Set.of("HopperMixin", "InventoryChangeMixin", "DoubleInventoryMixin")),
                     "hopper hooks");

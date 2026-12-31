@@ -27,13 +27,11 @@ public final class ItemCandidates {
     public static List<Entity> query(EntityGetter world, Entity source, AABB box, Predicate<? super Entity> filter) {
         var trial = FeatureTrial.CANDIDATES.active();
         if (trial == null || source == null || source.getClass() != ItemEntity.class
+                // Sparse sources can still touch dense neighbours. Vanilla visits both.
+                || (!trial.verifying() && source instanceof Member member
+                    && member.dust$sparse(ServerOptions.candidateMinimum()))
                 || world.getClass() != ServerLevel.class || source.level() != world
                 || !((ServerLevel) world).getServer().isSameThread() || box.getClass() != AABB.class) {
-            return world.getEntities(source, box, filter);
-        }
-        // A sparse source may still touch a dense neighbour. An ordinary scan covers both.
-        if (!trial.verifying() && source instanceof Member member
-                && member.dust$sparse(ServerOptions.get().candidateMinimum())) {
             return world.getEntities(source, box, filter);
         }
         var scope = ACTIVE.get();

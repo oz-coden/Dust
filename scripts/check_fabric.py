@@ -40,7 +40,7 @@ with ZipFile(archive) as jar:
     for config_data in (mixins, client_hooks):
         if config_data.get("plugin") != "com.oz_coden.dust.fabric.HookSwitches":
             raise SystemExit("Missing startup switches")
-    for name in ("fabric/HookSwitches", "client/ClientPolicy", "core/FlatSettings"):
+    for name in ("fabric/HookSwitches", "fabric/MachineSleep", "fabric/WaterFlow", "client/ClientPolicy", "core/FlatSettings"):
         jar.getinfo(f"com/oz_coden/dust/{name}.class")
     if mixins.get("mixins") or mixins.get("client"):
         raise SystemExit("Server hooks must be dedicated-only")
@@ -55,10 +55,13 @@ with ZipFile(archive) as jar:
              "ChunkSelectionMixin", "ChunkLoadMixin", "BiomeUpscaleMixin", "SmearAccess", "NoiseMixin", "BlendMixin",
              "HolderTimingMixin", "SubmitTimingMixin", "RangeMixin", "PathMixin", "WalkMixin",
              "NavigationScanMixin", "MobAiMixin", "AttributeReadMixin", "AttributeValueMixin",
-             "PlayerSaveMixin", "ServerSaveMixin", "SavePacingMixin", "StrategyAccess", "UniformMixin", "GoalLocksMixin", "BlockContactsMixin", "CollisionBoxesMixin", "RestingItemMixin", "ItemQueryMixin", "ItemSectionMixin", "ItemDensityMixin", "MemoryGateMixin", "RepathMixin", "IdleFurnaceMixin", "IdleBrewingMixin", "EmptySlotMixin", "HopperMixin", "CropMixin",
+             "PlayerSaveMixin", "ServerSaveMixin", "SavePacingMixin", "StrategyAccess", "UniformMixin", "GoalLocksMixin", "BlockContactsMixin", "CollisionBoxesMixin", "RestingItemMixin", "ItemQueryMixin", "ItemSectionMixin", "ItemDensityMixin", "MemoryGateMixin", "RepathMixin", "IdleFurnaceMixin", "IdleBrewingMixin", "WaterFlowMixin", "MachineBindingMixin", "MachineHandleMixin", "MachineDispatchMixin", "MachineWakeMixin", "SlotWakeMixin", "EmptySlotMixin", "HopperMixin", "CropMixin",
              "InventoryChangeMixin", "DoubleInventoryMixin", "PushMixin", "DecorationMixin", "MapUpdateMixin", "LeafDecayMixin", "RecipeCandidatesMixin", "ShapelessAccess", "TerrainSenderMixin", "SectionStampMixin", "RevisitMixin", "ExperienceMixin", "DropMergeMixin", "DropBoundsMixin", "DropSectionMixin",
              "ServerLevelTraceMixin", "EntityTickListTraceMixin", "ServerChunkCacheTraceMixin",
              "ChunkMapTraceMixin", "PlayerChunkSenderTraceMixin", "MinecraftServerTraceMixin"}
+    switches = jar.read("com/oz_coden/dust/fabric/HookSwitches.class")
+    if any(name.encode() not in switches for name in hooks):
+        raise SystemExit("Unclassified server hook in trim mode")
     if (mixins["package"] != "com.oz_coden.dust.fabric.mixin"
             or set(mixins["server"]) != hooks):
         raise SystemExit("Unexpected server hooks")

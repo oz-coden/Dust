@@ -168,8 +168,11 @@ public final class Checks {
         check(ServerPolicy.parse(List.of("preset=aggressive")).enabled().contains("candidates"), "dense preset");
         check(ServerPolicy.parse(List.of("feature.candidates=true", "candidates.minimum=32",
                 "network.terrain=true", "network.mib=8")).terrainMiB() == 8, "explicit transport");
+        check(ServerPolicy.parse(List.of("network.auto=true", "network.initialMiB=4")).experiments().initialMiB() == 4
+                && ServerPolicy.parse(List.of("network.mib=1")).experiments().initialMiB() == 1, "history start");
         check(ServerPolicy.parse(List.of()).enabled().isEmpty(), "vanilla defaults");
-        for (var invalid : List.of(List.of("feature.unknown=true"), List.of("hopper.amount=0"),
+        for (var invalid : List.of(List.of("network.initialMiB=0"),
+                List.of("network.mib=2", "network.initialMiB=3"), List.of("feature.unknown=true"), List.of("hopper.amount=0"),
                 List.of("priority=cpu", "priority=memory"))) {
             try {
                 ServerPolicy.parse(invalid);
