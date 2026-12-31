@@ -1,6 +1,6 @@
 package com.oz_coden.dust.fabric;
 
-import com.google.gson.JsonParser;
+import com.google.gson.Gson;
 import com.oz_coden.dust.server.FeatureTrial;
 import com.oz_coden.dust.server.ServerFeature;
 import java.io.IOException;
@@ -20,12 +20,15 @@ final class HookChecks {
         if (!ok) throw new AssertionError(name);
     }
 
+    private record Manifest(List<String> client, List<String> server) {}
+
     private static Set<String> manifest(boolean client) {
         String file = client ? "/oz_coden_dust.client.mixins.json" : "/oz_coden_dust.mixins.json";
         try (var in = new InputStreamReader(HookChecks.class.getResourceAsStream(file), StandardCharsets.UTF_8)) {
-            var hooks = JsonParser.parseReader(in).getAsJsonObject().getAsJsonArray(client ? "client" : "server");
+            var manifest = new Gson().fromJson(in, Manifest.class);
+            var hooks = client ? manifest.client() : manifest.server();
             Set<String> names = new HashSet<>();
-            for (var hook : hooks) check(names.add(hook.getAsString()), "Duplicate in " + file);
+            for (var hook : hooks) check(names.add(hook), "Duplicate in " + file);
             return names;
         } catch (IOException ex) {
             throw new AssertionError(file, ex);
