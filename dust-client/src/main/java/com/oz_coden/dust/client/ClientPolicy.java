@@ -8,7 +8,8 @@ import java.util.Map;
 import java.util.Set;
 
 /** Parsed connection defaults. Only publish a fresh gear policy after all keys have passed validation. */
-public record ClientPolicy(boolean frames, boolean cacheFrames, boolean hideBorder, DetailPolicy.Frame frameDetail,
+public record ClientPolicy(boolean frames, boolean cacheFrames, boolean hideBorder,
+                           boolean cacheBorder, DetailPolicy.Frame frameDetail,
                            boolean signs, DetailPolicy.Outline outline, boolean occlusion,
                            boolean leaves, boolean rest, boolean groups, GearPolicy gear) {
     public static ClientPolicy parse(List<String> lines) {
@@ -35,6 +36,7 @@ public record ClientPolicy(boolean frames, boolean cacheFrames, boolean hideBord
         }
         var policy = new ClientPolicy(flag(map, "frames.reduce", aggressive),
                 flag(map, "frames.cache", false), flag(map, "frames.hideBorder", false),
+                flag(map, "frames.cacheBorder", false),
                 choice(map, "frames.detail", DetailPolicy.Frame.VANILLA),
                 flag(map, "signs.reduce", aggressive),
                 choice(map, "signs.outline", aggressive ? DetailPolicy.Outline.NEAR : DetailPolicy.Outline.VANILLA),

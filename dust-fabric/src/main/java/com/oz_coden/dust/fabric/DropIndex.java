@@ -86,7 +86,8 @@ public final class DropIndex {
     public DropIndex(Collection<?> entries) {
         policy = ServerOptions.get();
         // A bounded sample estimates diversity. It never excludes a possible match.
-        int sampled = 0, same = 0, occupied = 0;
+        int sampled = 0, same = 0, occupied = 0, index = 0;
+        int size = entries.size();
         Item first = null;
         boolean valid = true;
         for (Object entry : entries) {
@@ -94,7 +95,8 @@ public final class DropIndex {
                 valid = false;
                 break;
             }
-            if (policy.autoIndex() && sampled < 64) {
+            // Sample short runs across insertion order to also catch alternating types and late arrivals.
+            if (policy.autoIndex() && sampled < 64 && index++ * 16 >= (sampled >> 2) * size) {
                 var drop = (ItemEntity) entry;
                 var kind = drop.getItem().getItem();
                 if (sampled++ == 0) first = kind;
