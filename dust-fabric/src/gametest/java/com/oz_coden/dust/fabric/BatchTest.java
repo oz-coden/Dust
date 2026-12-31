@@ -40,9 +40,9 @@ public final class BatchTest {
             var defaults = ServerOptions.get();
             require(defaults.chestAmount() == 1 && !defaults.wake() && !defaults.revisit()
                     && defaults.distant() == 1 && defaults.push() == 1 && defaults.frames() == 1
-                    && defaults.paintings() == 1 && defaults.stands() == 1, "preset changed timing");
+                    && defaults.paintings() == 1 && defaults.stands() == 1 && !defaults.xpGroup(), "preset changed timing");
             for (String key : List.of("hopper.chestAmount=17", "hopper.wake=yes", "mob.push=0", "mob.distant=21",
-                    "decor.frames=-1", "decor.paintings=100", "decor.stands=0", "chunk.revisit=always")) {
+                    "decor.frames=-1", "decor.paintings=100", "decor.stands=0", "chunk.revisit=always", "xp.group=1")) {
                 try {
                     ServerOptions.apply(List.of("preset=vanilla", key));
                     throw new AssertionError(key);
@@ -55,6 +55,7 @@ public final class BatchTest {
             wake(level, p);
             entities(level, p.above(5));
             packets(level, p.above(10));
+            ExperienceTest.check(test, p.above(15));
         } finally {
             ServerOptions.apply(List.of());
         }

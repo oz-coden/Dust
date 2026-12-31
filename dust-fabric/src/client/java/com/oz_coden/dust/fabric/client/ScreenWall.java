@@ -27,7 +27,7 @@ final class ScreenWall {
 
     ScreenWall(Minecraft mc, BlockPos origin, Direction look, Mode mode) {
         anchor = origin;
-        half = mode == Mode.HALF || mode == Mode.HALF_EARLY || mode == Mode.HALF_SCAN || mode == Mode.HALF_CACHE;
+        half = mode == Mode.HALF || mode == Mode.HALF_EARLY || mode == Mode.HALF_SCAN || mode == Mode.HALF_CACHE || mode == Mode.HALF_AUTO;
         filter = mode == Mode.HALF_EARLY || mode == Mode.WALL_EARLY || mode == Mode.WALL_LATE;
         forward = look;
         right = look.getClockWise();

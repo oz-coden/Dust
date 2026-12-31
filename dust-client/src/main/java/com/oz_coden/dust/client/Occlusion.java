@@ -25,6 +25,19 @@ public final class Occlusion {
     private boolean cached;
     private int epoch, reads, hits, reused, tested, hidden;
 
+    // A negative result is safe to reuse only as a decision to draw more.
+    private int emptyViews, wait, groupHits;
+    private boolean automatic, sleeping;
+    private Groups groups;
+
+    private static final class Groups {
+        final int[] seen = new int[256], x = new int[256], y = new int[256], z = new int[256];
+        final boolean[] result = new boolean[256];
+    }
+
+    public int groupHits() { return groupHits; }
+    public boolean sleeping() { return sleeping; }
+
     public int reads() { return reads; }
     public int hits() { return hits; }
     public int reused() { return reused; }
@@ -32,7 +45,23 @@ public final class Occlusion {
     public int hidden() { return hidden; }
 
     public void begin(double x, double y, double z, boolean cache) {
+        begin(x, y, z, cache, false);
+    }
+
+    /** After three unproductive views, check once per 16 views until a hit or camera movement. */
+    public void begin(double x, double y, double z, boolean cache, boolean adaptive) {
+        if (!adaptive || !automatic || x != eyeX || y != eyeY || z != eyeZ || hidden != 0) {
+            emptyViews = wait = 0;
+        } else if (!sleeping && tested > 0 && ++emptyViews >= 3) {
+            emptyViews = 3;
+            wait = 15;
+        }
+        automatic = adaptive;
+        sleeping = wait > 0;
+        if (sleeping) wait--;
+        groupHits = 0;
         if (++epoch == 0) {
+            if (groups != null) Arrays.fill(groups.seen, 0);
             Arrays.fill(stamps, 0);
             epoch = 1;
         }
@@ -45,11 +74,17 @@ public final class Occlusion {
 
     public boolean covered(Grid grid, double x, double y, double z, double radius) {
         tested++;
-        if (!(radius >= 0.5 && radius <= 2) || reads >= MAX_READS) return false;
+        if (sleeping || !(radius >= 0.5 && radius <= 2) || reads >= MAX_READS) return false;
         double dx = Math.abs(x - eyeX), dy = Math.abs(y - eyeY), dz = Math.abs(z - eyeZ);
         double distance = Math.max(dx, Math.max(dy, dz));
         if (!(distance >= 4 && distance <= 32)) return false;
         int slot = hash(floor(x), floor(y), floor(z));
+        // Each two-block cell fits in a cube of radius two including the target's padding.
+        // A failed group proof falls back to individual tests, never to a hidden result.
+        if (automatic && radius <= 1 && group(grid, floor(x) | 1, floor(y) | 1, floor(z) | 1)) {
+            hidden++;
+            return true;
+        }
         boolean blocked;
         if (distance == dx) {
             blocked = scan(grid, slot, 0, eyeX, eyeY, eyeZ, x, y, z, radius);
@@ -60,6 +95,30 @@ public final class Occlusion {
         }
         if (blocked) hidden++;
         return blocked;
+    }
+
+    private boolean group(Grid grid, int x, int y, int z) {
+        if (groups == null) groups = new Groups();
+        Groups g = groups;
+        int slot = hash(x >> 1, y >> 1, z >> 1);
+        int i = slot & 255;
+        if (g.seen[i] == epoch && g.x[i] == x && g.y[i] == y && g.z[i] == z) {
+            if (g.result[i]) groupHits++;
+            return g.result[i];
+        }
+        g.x[i] = x;
+        g.y[i] = y;
+        g.z[i] = z;
+        g.seen[i] = epoch;
+        double dx = Math.abs(x - eyeX), dy = Math.abs(y - eyeY), dz = Math.abs(z - eyeZ);
+        double distance = Math.max(dx, Math.max(dy, dz));
+        boolean blocked = false;
+        if (distance >= 5 && distance <= 32) {
+            if (distance == dx) blocked = scan(grid, slot, 0, eyeX, eyeY, eyeZ, x, y, z, 2);
+            else if (distance == dy) blocked = scan(grid, slot, 1, eyeY, eyeZ, eyeX, y, z, x, 2);
+            else blocked = scan(grid, slot, 2, eyeZ, eyeX, eyeY, z, x, y, 2);
+        }
+        return g.result[i] = blocked;
     }
 
     private boolean scan(Grid grid, int slot, int axis, double eye, double u, double v,

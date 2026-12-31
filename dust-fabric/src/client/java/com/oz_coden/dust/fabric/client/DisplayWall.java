@@ -2,16 +2,19 @@ package com.oz_coden.dust.fabric.client;
 
 import com.oz_coden.dust.client.BatchPlan.Kind;
 import com.oz_coden.dust.client.BatchPlan.Mode;
-import com.oz_coden.dust.client.DetailPolicy;
-import com.oz_coden.dust.client.DetailPolicy.Outline;
-import net.minecraft.client.renderer.entity.state.ItemFrameRenderState;
 import com.oz_coden.dust.client.BatchPlan.Scene;
+import com.oz_coden.dust.client.DetailPolicy.Outline;
+import com.oz_coden.dust.client.DetailPolicy;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.state.ArmorStandRenderState;
+import net.minecraft.client.renderer.entity.state.ItemFrameRenderState;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -21,6 +24,9 @@ import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.equipment.trim.ArmorTrim;
+import net.minecraft.world.item.equipment.trim.TrimMaterials;
+import net.minecraft.world.item.equipment.trim.TrimPatterns;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.WallSignBlock;
@@ -40,17 +46,19 @@ final class DisplayWall {
     private final TrialGrid trial;
     private int submitted;
     private int prepared;
+    private boolean verifiedGear;
 
     DisplayWall(Minecraft mc, BlockPos origin, Direction look, Scene scene, ItemStack map) {
         Kind kind = scene.kind();
         maps = kind == Kind.MAP;
         screen = switch (scene.mode()) {
             case HALF, HALF_EARLY, WALL, WALL_LATE, WALL_EARLY, HALF_SCAN, HALF_CACHE,
-                    WALL_SCAN, WALL_CACHE, LEAF_CLEAR, LEAF_OPAQUE -> new ScreenWall(mc, origin, look, scene.mode());
+                    HALF_AUTO, WALL_AUTO, WALL_SCAN, WALL_CACHE, LEAF_CLEAR, LEAF_OPAQUE -> new ScreenWall(mc, origin, look, scene.mode());
             default -> null;
         };
         trial = switch (scene.mode()) {
-            case OPEN_SCAN, OPEN_CACHE, HALF_SCAN, HALF_CACHE, WALL_SCAN, WALL_CACHE, LEAF_CLEAR, LEAF_OPAQUE ->
+            case OPEN_SCAN, OPEN_CACHE, HALF_SCAN, HALF_CACHE, OPEN_AUTO, HALF_AUTO, WALL_AUTO,
+                    WALL_SCAN, WALL_CACHE, LEAF_CLEAR, LEAF_OPAQUE ->
                     new TrialGrid(mc, screen, scene.mode());
             default -> null;
         };
@@ -87,6 +95,23 @@ final class DisplayWall {
                         armor.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
                         armor.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.DIAMOND_LEGGINGS));
                         armor.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.DIAMOND_BOOTS));
+                    }
+                    if (kind == Kind.EQUIPPED && scene.mode() != Mode.STANDARD) {
+                        var registries = mc.level.registryAccess();
+                        var trim = new ArmorTrim(registries.lookupOrThrow(Registries.TRIM_MATERIAL)
+                                .getOrThrow(TrimMaterials.GOLD), registries.lookupOrThrow(Registries.TRIM_PATTERN)
+                                .getOrThrow(TrimPatterns.SENTRY));
+                        for (var slot : List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)) {
+                            var piece = armor.getItemBySlot(slot);
+                            piece.set(DataComponents.TRIM, trim);
+                            piece.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+                        }
+                        armor.setShowArms(true);
+                        armor.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_SWORD));
+                        armor.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+                        if (scene.mode() == Mode.WINGS || scene.mode() == Mode.NO_WINGS) {
+                            armor.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.ELYTRA));
+                        }
                     }
                     entities.add(armor);
                 }
@@ -135,6 +160,13 @@ final class DisplayWall {
                     : WorldOcclusion.frame(trial.test, trial, entities.get(i));
             if (hidden && !late) continue;
             var state = mc.getEntityRenderDispatcher().extractEntity(entities.get(i), 1.0f);
+            if (state instanceof ArmorStandRenderState stand && mode != Mode.STANDARD) {
+                GearDisplay.fixture(stand, mode);
+                if (!verifiedGear) {
+                    GearDisplay.verify(stand, mode);
+                    verifiedGear = true;
+                }
+            }
             if (maps && (!(state instanceof ItemFrameRenderState frame) || frame.mapId == null)) {
                 throw new IllegalStateException("Map data unavailable");
             }

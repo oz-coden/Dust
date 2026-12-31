@@ -48,6 +48,7 @@ public final class DustClient implements ClientModInitializer {
             live = null;
             VIEW.end();
             occlusion = WorldOcclusion.Mode.OFF;
+            GearDisplay.POLICY.reset();
             reduced = false;
             outline = Outline.VANILLA;
         });
@@ -58,7 +59,7 @@ public final class DustClient implements ClientModInitializer {
                 culling.then(ClientCommands.literal(name).executes(c -> {
                     occlusion = mode;
                     c.getSource().sendFeedback(Component.literal("Dust | occlusion=" + name
-                            + (mode == WorldOcclusion.Mode.LEAVES ? " (requires opaque leaves)" : "")));
+                            + (mode == WorldOcclusion.Mode.LEAVES || mode == WorldOcclusion.Mode.AUTO_LEAVES ? " (requires opaque leaves)" : "")));
                     return 1;
                 }));
             }
@@ -77,18 +78,19 @@ public final class DustClient implements ClientModInitializer {
                         + " | far detail reduction=" + reduced + " | sign outlines=" + outline
                         + " | occlusion=" + occlusion + (occlusion == WorldOcclusion.Mode.OFF ? "" : VIEW.stats())));
                 return 1;
-            }).then(signs).then(culling).then(ClientCommands.literal("reduce").executes(c -> {
+            }).then(GearDisplay.commands()).then(signs).then(culling).then(ClientCommands.literal("reduce").executes(c -> {
                 reduced = true;
                 c.getSource().sendFeedback(Component.literal("Dust | hiding non-map frame contents and sign text beyond 16 blocks"));
                 return 1;
             })).then(ClientCommands.literal("full").executes(c -> {
                 occlusion = WorldOcclusion.Mode.OFF;
+                GearDisplay.POLICY.reset();
                 reduced = false;
                 outline = Outline.VANILLA;
                 c.getSource().sendFeedback(Component.literal("Dust | full detail"));
                 return 1;
             })));
-            for (int number : new int[]{4, 5, 6, 7}) {
+            for (int number : new int[]{4, 5, 6, 7, 8}) {
                 String command = "dustbatch" + number;
                 var batch = ClientCommands.literal(command);
                 if (number == 7) batch.then(ClientCommands.literal("live").executes(c -> {
@@ -108,7 +110,7 @@ public final class DustClient implements ClientModInitializer {
                         return 0;
                     }
                     run = new BatchRun(source, number);
-                    String detail = number >= 6 ? (run.hasMap() ? " (with map)" : " (no map)") : "";
+                    String detail = number >= 6 && number <= 7 ? (run.hasMap() ? " (with map)" : " (no map)") : "";
                     run.message("Batch " + number + detail + " started. Keep still. /" + command + " stop to cancel.");
                     return 1;
                 }).then(ClientCommands.literal("stop").executes(c -> {
@@ -122,7 +124,7 @@ public final class DustClient implements ClientModInitializer {
         });
     }
 
-    public static boolean active() { return reduced || outline != Outline.VANILLA || run != null || live != null; }
+    public static boolean active() { return reduced || GearDisplay.POLICY.active() || outline != Outline.VANILLA || run != null || live != null; }
 
     public static boolean skipDistantModels() { return live == null && (run == null ? reduced : run.skipModels()); }
 
@@ -140,7 +142,8 @@ public final class DustClient implements ClientModInitializer {
             return;
         }
         if (run == null) {
-            applySigns(state.levelRenderState, 0, reduced, outline);
+            GearDisplay.world(state.levelRenderState);
+            if (reduced || outline != Outline.VANILLA) applySigns(state.levelRenderState, 0, reduced, outline);
             return;
         }
         try {

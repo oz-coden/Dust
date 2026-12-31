@@ -10,7 +10,7 @@ import java.util.Set;
 public record ServerPolicy(String preset, String priority, Set<String> enabled, int interval, int amount,
                             int idle, int passenger, int confined, boolean crops, int chestAmount,
                             boolean wake, int distant, int push, int frames, int paintings, int stands,
-                            boolean revisit) {
+                            boolean revisit, boolean xpGroup) {
     public static final Set<String> FEATURES = Set.of(
             "selection", "loads", "biomes", "noise", "palettes", "blend",
             "ranges", "paths", "uniform", "pacing", "goals", "contacts",
@@ -35,7 +35,7 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                 + " chestAmount=" + chestAmount + " wake=" + wake
                 + " distant=" + distant + " push=" + push
                 + " frames=" + frames + " paintings=" + paintings
-                + " stands=" + stands + " revisit=" + revisit;
+                + " stands=" + stands + " revisit=" + revisit + " xpGroup=" + xpGroup;
     }
 
     public static ServerPolicy parse(List<String> lines) {
@@ -71,7 +71,8 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                 number(settings, "hopper.chestAmount", 1, 16), flag(settings, "hopper.wake", false),
                 number(settings, "mob.distant", 1, 20), number(settings, "mob.push", 1, 20),
                 number(settings, "decor.frames", 1, 20), number(settings, "decor.paintings", 1, 20),
-                number(settings, "decor.stands", 1, 20), flag(settings, "chunk.revisit", false));
+                number(settings, "decor.stands", 1, 20), flag(settings, "chunk.revisit", false),
+                flag(settings, "xp.group", false));
         if (!settings.isEmpty()) throw new IllegalArgumentException("Unknown keys " + settings.keySet());
         return result;
     }
