@@ -6,6 +6,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.cow.Cow;
+import net.minecraft.world.entity.animal.chicken.Chicken;
+import net.minecraft.world.entity.animal.turtle.Turtle;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.vehicle.boat.Boat;
@@ -20,6 +22,8 @@ public final class Livestock {
             return options.passenger() > 1 && !due(mob, options.passenger())
                     && mob.getVehicle() instanceof Boat && eligible(mob);
         }
+        var policy = options.experiments();
+        if (policy.inactive() > 1 && inactive(mob, policy.range(), policy.inactive())) return true;
         if (options.distant() == 1 && options.confined() == 1) return false;
         if (!eligible(mob) || !(mob.level() instanceof ServerLevel level)) return false;
         if (options.distant() > 1 && EntityCadence.unobserved(level, mob)) {
@@ -38,9 +42,40 @@ public final class Livestock {
         return ServerCadence.due(mob.tickCount + mob.getId(), period);
     }
 
+    static boolean inactive(Mob mob, int range, int every) {
+        return every > 1 && !due(mob, every) && quiet(mob, range) && mob.onGround()
+                && mob.getDeltaMovement().horizontalDistanceSqr() <= 1.0E-6 && mob.getNavigation().isDone();
+    }
+
+    public static long repath(Mob mob, long original) {
+        var policy = ServerOptions.get().experiments();
+        return policy.repath() > original && quiet(mob, policy.range()) ? policy.repath() : original;
+    }
+
+    private static boolean quiet(Mob mob, int range) {
+        if (mob.isPassenger() || mob.tickCount < 40
+                || !(mob.level() instanceof ServerLevel level)) return false;
+        boolean extra = mob.getClass() == Chicken.class || mob.getClass() == Turtle.class;
+        if (!extra && !ordinary(mob)) return false;
+        var animal = (Animal) mob;
+        if (!safe(animal) || mob.isInPowderSnow || mob.isFreezing()
+                || !mob.getActiveEffects().isEmpty() || mob.hasCustomName()
+                || mob instanceof Turtle turtle && turtle.hasEgg()) return false;
+        for (var player : level.players()) {
+            if (player.distanceToSqr(mob) <= (double) range * range) return false;
+        }
+        return true;
+    }
+
+    private static boolean ordinary(Mob mob) {
+        return mob.getClass() == Pig.class || mob.getClass() == Cow.class || mob.getClass() == Sheep.class;
+    }
+
     private static boolean eligible(Mob mob) {
-        if (mob.getClass() != Pig.class && mob.getClass() != Cow.class && mob.getClass() != Sheep.class) return false;
-        Animal animal = (Animal) mob;
+        return ordinary(mob) && safe((Animal) mob);
+    }
+
+    private static boolean safe(Animal animal) {
         if (!animal.isAlive() || animal.isBaby() || animal.isInLove() || animal.isLeashed()
                 || animal.isVehicle() || animal.hurtTime > 0 || animal.isOnFire()
                 || animal.isInWater() || animal.isInLava() || animal.getTarget() != null

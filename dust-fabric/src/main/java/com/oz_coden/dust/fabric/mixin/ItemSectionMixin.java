@@ -14,6 +14,8 @@ import net.minecraft.world.level.entity.EntityAccess;
 import net.minecraft.world.level.entity.EntitySection;
 import net.minecraft.world.phys.AABB;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -23,6 +25,24 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(EntitySection.class)
 abstract class ItemSectionMixin<T extends EntityAccess> {
+    @Shadow @Final private ClassInstanceMultiMap<T> storage;
+    @Unique private ItemCandidates.Density dust$density;
+
+    @Inject(method = "add", at = @At("RETURN"), allow = 1)
+    private void dust$added(T entity, CallbackInfo ci) {
+        if (entity instanceof ItemCandidates.Member member) {
+            if (dust$density == null) dust$density = new ItemCandidates.Density();
+            member.dust$attach(dust$density);
+        }
+        if (dust$density != null) dust$density.count = storage.size();
+    }
+
+    @Inject(method = "remove", at = @At("RETURN"), allow = 1)
+    private void dust$removed(T entity, CallbackInfoReturnable<Boolean> cir) {
+        if (dust$density != null) dust$density.count = storage.size();
+        if (cir.getReturnValueZ() && entity instanceof ItemCandidates.Member member) member.dust$attach(null);
+    }
+
     @Unique private List<T> dust$retained;
     @Unique private int dust$limit = -1;
 

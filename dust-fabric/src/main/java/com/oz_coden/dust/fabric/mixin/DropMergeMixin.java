@@ -42,7 +42,30 @@ abstract class DropMergeMixin implements DropIndex.Member, DropPile.Member {
         if (dust$token != null) dust$token.invalidate();
     }
 
-    // Retain vanilla's vertical range and search cadence. Changing horizontal reach is opt-in.
+    @Unique private int dust$remaining;
+
+    // Count ordinary tick opportunities only. Dimension transitions always merge immediately.
+    @Inject(method = "tick", at = @At("HEAD"))
+    private void dust$dry(CallbackInfo ci) {
+        if (dust$remaining != 0 && (!((ItemEntity) (Object) this).isInWater()
+                || ServerOptions.get().experiments().wetMerge() == 1)) dust$remaining = 0;
+    }
+
+    @WrapOperation(method = "tick", allow = 1, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/item/ItemEntity;mergeWithNeighbours()V"))
+    private void dust$wet(ItemEntity item, Operation<Void> original) {
+        int every = ServerOptions.get().experiments().wetMerge();
+        if (every > 1 && item.getClass() == ItemEntity.class && item.isInWater() && target == null) {
+            if (dust$remaining > 0 && dust$remaining < every) {
+                dust$remaining--;
+                return;
+            }
+            dust$remaining = every - 1;
+        } else dust$remaining = 0;
+        original.call(item);
+    }
+
+    // Retain vanilla's vertical range. Changing horizontal reach is opt-in.
     @ModifyConstant(method = "mergeWithNeighbours", constant = @Constant(doubleValue = 0.5), require = 2, allow = 2)
     private double dust$radius(double radius) {
         return ((Object) this).getClass() == ItemEntity.class ? radius * ServerOptions.get().dropRange() : radius;

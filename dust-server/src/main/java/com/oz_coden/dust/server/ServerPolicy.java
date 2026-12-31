@@ -18,7 +18,13 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                             boolean indexDrops, boolean gridDrops, boolean sectionSharing, boolean groundXp,
                             int routeLimit, boolean crossChunks, int relayIdle, boolean storageSleep, boolean autoIndex,
                             boolean pileDrops, boolean fitDrops, boolean virtualRoute, int mapEvery, boolean fastLeaves,
-                            int leafBudget, int candidateMinimum, boolean singleRecipes, boolean gridRecipes, int terrainMiB) {
+                            int leafBudget, int candidateMinimum, boolean singleRecipes, boolean gridRecipes, int terrainMiB,
+                            Experiments experiments) {
+    public record Experiments(boolean cellCache, boolean water, int wetMerge, int range, int inactive, int repath,
+                              boolean memories, boolean furnace, boolean brewing, boolean cooking,
+                              boolean automaticHistory) {}
+
+
     public static final Set<String> FEATURES = Set.of(
             "selection", "loads", "biomes", "noise", "palettes", "blend",
             "ranges", "paths", "uniform", "pacing", "goals", "contacts",
@@ -79,7 +85,7 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                 + " mapEvery=" + mapEvery + " fastLeaves=" + fastLeaves
                 + " leafBudget=" + leafBudget + " candidateMin=" + candidateMinimum
                 + " singleRecipes=" + singleRecipes + " gridRecipes=" + gridRecipes + " terrainMiB=" + terrainMiB
-                + " limits=" + packetEntries + "/" + packetKiB + "KiB";
+                + " tests=" + experiments + " limits=" + packetEntries + "/" + packetKiB + "KiB";
     }
 
     public static ServerPolicy parse(List<String> lines) {
@@ -116,7 +122,15 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
         }
         boolean memory = priority.equals("memory");
         boolean cpu = priority.equals("cpu");
-        int terrainMiB = number(settings, "network.mib", 4, 16);
+        boolean automatic = flag(settings, "network.auto", false);
+        int terrainMiB = number(settings, "network.mib", automatic && !memory ? 8 : 4, 16);
+        var experiments = new Experiments(flag(settings, "items.cells", false), flag(settings, "items.water", false),
+                number(settings, "drops.wetMerge", 1, 8), number(settings, "mob.range", 48, 256),
+                number(settings, "mob.inactive", 1, 20), number(settings, "mob.repath", 20, 100),
+                flag(settings, "mob.memories", false),
+                flag(settings, "sleep.furnace", false), flag(settings, "sleep.brewing", false),
+                flag(settings, "recipes.cooking", false), automatic);
+        if (experiments.repath() < 20) throw new IllegalArgumentException("mob.repath must be in 20..100");
         var result = new ServerPolicy(preset, priority, features,
                 number(settings, "hopper.interval", 8, 64), number(settings, "hopper.amount", batch, 64),
                 number(settings, "hopper.idle", 1, 20), number(settings, "mob.passenger", 1, 20),
@@ -146,7 +160,7 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                 number(settings, "leaves.perTick", 8, 1024), number(settings, "candidates.minimum", 64, 4096),
                 flag(settings, "recipes.single", false), flag(settings, "recipes.grid", false),
                 flag(settings, "network.terrain", false)
-                        ? terrainMiB : 0);
+                        ? terrainMiB : 0, experiments);
         if (!settings.isEmpty()) throw new IllegalArgumentException("Unknown keys " + settings.keySet());
         return result;
     }

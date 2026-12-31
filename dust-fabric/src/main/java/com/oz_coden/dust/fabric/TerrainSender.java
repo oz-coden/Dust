@@ -20,7 +20,10 @@ public final class TerrainSender {
     private boolean disabled;
     private long sent, refs;
 
-    private TerrainSender(int mib) { history = new ChunkHistory.Sender(mib << 20); }
+    private TerrainSender(int mib) {
+        int initial = ServerOptions.get().experiments().automaticHistory() ? Math.min(2, mib) : mib;
+        history = new ChunkHistory.Sender(initial << 20, mib << 20);
+    }
 
     static void register() {
         TerrainChannel.register();

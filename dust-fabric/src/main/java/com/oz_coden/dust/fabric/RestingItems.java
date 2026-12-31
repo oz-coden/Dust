@@ -17,7 +17,12 @@ public final class RestingItems {
     public static boolean noCollision(Level level, Entity entity, AABB box) {
         var session = FeatureTrial.ITEMS.active();
         if (session == null) return level.noCollision(entity, box);
-        if (!clear(level, entity, box)) {
+        var policy = ServerOptions.get().experiments();
+        boolean cached = (policy.cellCache() || policy.water()) && entity.getClass() == ItemEntity.class
+                && entity instanceof ItemSpace.Member member && level.getClass() == ServerLevel.class
+                && entity.level() == level && box.getClass() == AABB.class
+                && member.dust$space().clear((ServerLevel) level, (ItemEntity) entity, box, policy);
+        if (!cached && !clear(level, entity, box)) {
             if (session.verifying()) session.fallback();
             return level.noCollision(entity, box);
         }
