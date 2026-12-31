@@ -1,6 +1,7 @@
 package com.oz_coden.dust.fabric;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.oz_coden.dust.minecraft.SectionStamp;
 import com.oz_coden.dust.network.ReuseWindow;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
@@ -16,10 +17,6 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 
 /** Server-thread only. Never retain a Netty buffer, chunk or level beyond write(). */
 public final class RevisitCache {
-    public interface Stamp {
-        Object dust$stamp();
-    }
-
     private record Key(ResourceKey<Level> dimension, ChunkPos pos) {}
 
     private static final class Payload {
@@ -136,9 +133,9 @@ public final class RevisitCache {
             original.call(out, chunk);
             return;
         }
-        var stamps = new Object[sections.length];
-        for (int i = 0; i < stamps.length; i++) stamps[i] = ((Stamp) sections[i]).dust$stamp();
+        var stamps = SectionStamp.capture(sections);
         original.call(out, chunk);
+        if (stamps == null) return;
         int length = out.writerIndex();
         // A nested write or reload may have evicted or replaced this entry.
         if (length != out.capacity() || length > 131072 || length > options.packetKiB() * 1024
@@ -198,10 +195,6 @@ public final class RevisitCache {
     }
 
     private boolean matches(LevelChunkSection[] sections, int length) {
-        if (parts == null || this.length != length || stamps.length != sections.length) return false;
-        for (int i = 0; i < sections.length; i++) {
-            if (((Stamp) sections[i]).dust$stamp() != stamps[i]) return false;
-        }
-        return true;
+        return parts != null && this.length == length && SectionStamp.matches(sections, stamps);
     }
 }

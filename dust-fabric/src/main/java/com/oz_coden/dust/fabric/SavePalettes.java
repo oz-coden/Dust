@@ -1,17 +1,14 @@
 package com.oz_coden.dust.fabric;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.serialization.Codec;
-import java.util.Locale;
+import com.oz_coden.dust.server.ServerFeature.Mode;
+import com.oz_coden.dust.server.VerificationSession;
 import java.util.concurrent.atomic.LongAdder;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
 import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.PalettedContainer;
@@ -19,20 +16,13 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 
 /** Two private palette templates live for one SerializableChunkData.write call. */
 public final class SavePalettes {
-    private enum Mode { OFF, VERIFY, ON }
-
-    private static final class Session {
-        final Mode mode;
+    private static final class Session extends VerificationSession {
         final LongAdder checked = new LongAdder();
         final LongAdder reused = new LongAdder();
-        final LongAdder mismatches = new LongAdder();
-        volatile boolean failed;
 
         Session(Mode mode) {
-            this.mode = mode;
+            super(mode);
         }
-
-        Mode effective() { return failed ? Mode.OFF : mode; }
     }
 
     private record Template(Codec<?> codec, Object value, CompoundTag encoded) {}
@@ -48,13 +38,13 @@ public final class SavePalettes {
 
     public static SavePalettes begin(ChunkStatus status) {
         var session = current;
-        if (session.effective() == Mode.OFF || status != ChunkStatus.STRUCTURE_STARTS) return null;
+        if (session.effectiveMode() == Mode.OFF || status != ChunkStatus.STRUCTURE_STARTS) return null;
         return new SavePalettes(session);
     }
 
     public void store(CompoundTag target, String key, Codec<?> codec, Object input, Operation<Void> original) {
         // Only a zero-bit vanilla container has one value for every position.
-        if (session.failed || !(input instanceof PalettedContainer<?> palette)
+        if (session.failed() || !(input instanceof PalettedContainer<?> palette)
                 || input.getClass() != PalettedContainer.class || palette.bitsPerEntry() != 0 || target.contains(key)) {
             original.call(target, key, codec, input);
             return;
@@ -77,12 +67,11 @@ public final class SavePalettes {
             }
             return;
         }
-        if (session.mode == Mode.VERIFY) {
+        if (session.verifying()) {
             original.call(target, key, codec, input);
             session.checked.increment();
             if (!template.encoded.equals(target.get(key))) {
-                session.mismatches.increment();
-                session.failed = true;
+                session.mismatch();
             }
             return;
         }
@@ -97,36 +86,13 @@ public final class SavePalettes {
                 && id.equals(list.getStringOr(0, ""));
     }
 
-    static void clear() {
-        current = new Session(current.effective());
-    }
+    static void start(Mode mode) { current = new Session(mode); }
+    static void clear() { start(current.effectiveMode()); }
+    static String modeName() { return current.stateName(); }
 
-    static void enable() { current = new Session(Mode.ON); }
-
-    static void stop() {
-        current = new Session(Mode.OFF);
-    }
-
-    static String modeName() {
-        return current.failed ? "failed" : current.effective().name().toLowerCase(Locale.ROOT);
-    }
-
-    static LiteralArgumentBuilder<CommandSourceStack> command() {
-        var command = Commands.literal("palettes").executes(ctx -> show(ctx.getSource()));
-        for (Mode mode : Mode.values()) {
-            command.then(Commands.literal(mode.name().toLowerCase(Locale.ROOT)).executes(ctx -> {
-                current = new Session(mode);
-                return show(ctx.getSource());
-            }));
-        }
-        return command;
-    }
-
-    private static int show(CommandSourceStack source) {
+    static String counters() {
         var session = current;
-        source.sendSuccess(() -> Component.literal("Dust | palettes " + session.effective().name().toLowerCase(Locale.ROOT)
-                + " | checked=" + session.checked.sum() + " reused=" + session.reused.sum()
-                + " mismatches=" + session.mismatches.sum()), false);
-        return 1;
+        return "checked=" + session.checked.sum() + " reused=" + session.reused.sum()
+                + " mismatches=" + session.mismatches();
     }
 }

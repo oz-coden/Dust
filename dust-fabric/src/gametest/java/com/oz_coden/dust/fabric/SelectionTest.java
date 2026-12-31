@@ -59,7 +59,7 @@ final class SelectionTest {
         Object result = ChunkSelection.collect(pending, 1, center, pending.longStream().boxed(), least,
                 args -> different);
         test.assertTrue(result == different, "Verification replaced the reference result");
-        test.assertTrue(command.apply("selection").equals("Dust | selection off | checked=1 mismatches=1 applied=0"),
+        test.assertTrue(command.apply("selection").equals("Dust | selection failed | checked=1 mismatches=1 applied=0"),
                 "Mismatch failed to disable verification");
     }
 

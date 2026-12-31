@@ -1,7 +1,7 @@
 package com.oz_coden.dust.fabric.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import com.oz_coden.dust.fabric.FeatureTrial;
+import com.oz_coden.dust.server.FeatureTrial;
 import com.oz_coden.dust.fabric.ItemCandidates;
 import com.oz_coden.dust.fabric.ServerOptions;
 import java.util.ArrayList;

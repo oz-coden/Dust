@@ -95,7 +95,7 @@ public final class NoiseTest {
             test.assertTrue(command.apply("noise").equals(expected("verify", 0, 0)), "Stale session leaked");
             checkMismatch(test, TerrainNoise.active(), plain, volume);
             test.assertTrue(TerrainNoise.active() == null
-                    && command.apply("noise").equals("Dust | noise off | plain=1 smeared=0 mismatches=1"),
+                    && command.apply("noise").equals("Dust | noise failed | plain=1 smeared=0 mismatches=1"),
                     "Signed-zero mismatch did not disable verification");
             command.apply("reset");
             test.assertTrue(command.apply("noise").equals(expected("off", 0, 0)), "Reset reactivated noise");

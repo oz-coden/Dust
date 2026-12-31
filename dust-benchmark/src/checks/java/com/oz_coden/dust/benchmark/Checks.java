@@ -8,6 +8,8 @@ import com.oz_coden.dust.client.FrameSamples;
 import com.oz_coden.dust.client.WallProjection;
 import com.oz_coden.dust.network.ReuseWindow;
 import com.oz_coden.dust.network.ChunkHistory;
+import com.oz_coden.dust.server.FeatureTrial;
+import com.oz_coden.dust.server.ServerFeature;
 import com.oz_coden.dust.server.ServerPolicy;
 import java.util.List;
 import com.oz_coden.dust.core.TickBudget;
@@ -313,7 +315,42 @@ public final class Checks {
                 && WallProjection.covered(3, 0, 0, 0, true), "keep touching edge");
     }
 
+    private static void serverFeatures() {
+        var compatible = java.util.Set.of("goals", "slots");
+        var balanced = new java.util.HashSet<>(compatible);
+        balanced.addAll(List.of("selection", "ranges", "loads", "uniform", "paths"));
+        var performance = new java.util.HashSet<>(balanced);
+        performance.addAll(List.of("noise", "blend", "biomes", "palettes", "walk"));
+        var aggressive = new java.util.HashSet<>(performance);
+        aggressive.add("candidates");
+        var presets = java.util.Map.of("vanilla", java.util.Set.<String>of(), "bulk", java.util.Set.<String>of(),
+                "compatible", compatible, "balanced", balanced, "performance", performance, "aggressive", aggressive);
+        presets.forEach((name, expected) -> {
+            String preset = "preset=" + name;
+            check(ServerPolicy.parse(List.of(preset)).enabled().equals(expected), name);
+            for (var feature : ServerFeature.values()) {
+                var toggled = new java.util.HashSet<>(expected);
+                boolean enable = !toggled.remove(feature.id());
+                if (enable) toggled.add(feature.id());
+                String override = feature.key() + "=" + enable;
+                check(ServerPolicy.parse(List.of(override, preset)).enabled().equals(toggled), name + override);
+                check(ServerPolicy.parse(List.of(preset, override)).enabled().equals(toggled), override + name);
+            }
+        });
+        var trial = new FeatureTrial("calls", "matches");
+        trial.start(ServerFeature.Mode.VERIFY);
+        var previous = trial.active();
+        trial.clear();
+        previous.mismatch();
+        check(trial.active().verifying() && trial.active().mismatches() == 0, "stale mismatch");
+        trial.active().mismatch();
+        check(trial.active() == null && trial.modeName().equals("failed"), "verification failure");
+        trial.clear();
+        check(trial.active() == null && trial.modeName().equals("off"), "counter reset must not rearm");
+    }
+
     public static void main(String[] args) {
+        serverFeatures();
         TrackingCheck.run();
         var gridOnly = ServerPolicy.parse(List.of("recipes.grid=true"));
         if (!gridOnly.gridRecipes() || gridOnly.singleRecipes()

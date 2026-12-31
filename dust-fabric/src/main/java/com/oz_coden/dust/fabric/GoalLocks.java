@@ -1,5 +1,6 @@
 package com.oz_coden.dust.fabric;
 
+import com.oz_coden.dust.server.FeatureTrial;
 import java.util.AbstractSet;
 import java.util.EnumMap;
 import java.util.Iterator;

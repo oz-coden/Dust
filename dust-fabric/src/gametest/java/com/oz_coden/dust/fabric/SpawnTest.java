@@ -1,5 +1,7 @@
 package com.oz_coden.dust.fabric;
 
+import com.oz_coden.dust.server.FeatureTrial;
+import com.oz_coden.dust.server.ServerFeature.Mode;
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -21,6 +23,8 @@ import net.minecraft.world.level.chunk.LevelChunk;
 /** The prototype is deliberately limited to the GameTest mod. */
 final class SpawnTest {
     private static final FeatureTrial TRIAL = SpawnBatch.TRIAL;
+
+    private static String report() { return TRIAL.modeName() + " | " + TRIAL.counters(); }
 
     private SpawnTest() {}
 
@@ -52,10 +56,10 @@ final class SpawnTest {
             measure(map, reference);
 
             // A different output collection can have arbitrary callbacks. Keep the original traversal.
-            TRIAL.start(FeatureTrial.Mode.ON);
+            TRIAL.start(Mode.ON);
             var other = new ArrayList<LevelChunk>();
             map.collectSpawningChunks(other);
-            String state = TRIAL.report();
+            String state = report();
             test.assertTrue(same(reference, other)
                     && state.matches(".*on [|] batches=0 checks=0 fallback=[1-9][0-9]* mismatches=0"), state);
 
@@ -79,7 +83,7 @@ final class SpawnTest {
             first.setGameMode(GameType.CREATIVE);
             checkOrder(test, map, anchor, true);
             TRIAL.clear();
-            test.assertTrue(TRIAL.report().endsWith("on | batches=0 checks=0 fallback=0 mismatches=0"),
+            test.assertTrue(report().endsWith("on | batches=0 checks=0 fallback=0 mismatches=0"),
                     "Spawn counters after reset");
         } finally {
             TRIAL.stop();
@@ -96,10 +100,10 @@ final class SpawnTest {
         test.assertTrue(reference.stream().anyMatch(c -> c.getPos().equals(anchor)) == expected,
                 "Unexpected vanilla spawn candidate at " + anchor + " expected=" + expected + " count=" + reference.size());
         for (String mode : new String[]{"verify", "on"}) {
-            TRIAL.start(mode.equals("on") ? FeatureTrial.Mode.ON : FeatureTrial.Mode.VERIFY);
+            TRIAL.start(mode.equals("on") ? Mode.ON : Mode.VERIFY);
             var actual = new ObjectArrayList<LevelChunk>();
             map.collectSpawningChunks(actual);
-            String state = TRIAL.report();
+            String state = report();
             test.assertTrue(same(reference, actual)
                     && state.matches(".*" + mode + " [|] batches=1 checks=[1-9][0-9]* fallback=0 mismatches=0"), state);
         }
@@ -121,7 +125,7 @@ final class SpawnTest {
         for (int pair = -6; pair < 8; pair++) {
             for (int run = 0; run < 2; run++) {
                 String mode = ((pair + run) & 1) == 0 ? "off" : "on";
-                TRIAL.start(mode.equals("on") ? FeatureTrial.Mode.ON : FeatureTrial.Mode.OFF);
+                TRIAL.start(mode.equals("on") ? Mode.ON : Mode.OFF);
                 long bytes = bean.getThreadAllocatedBytes(id);
                 long start = bean.getCurrentThreadCpuTime();
                 for (int i = 0; i < count; i++) {
@@ -131,7 +135,7 @@ final class SpawnTest {
                 }
                 long cpu = bean.getCurrentThreadCpuTime() - start;
                 long allocated = bean.getThreadAllocatedBytes(id) - bytes;
-                if (mode.equals("on") && !TRIAL.report().matches(".*on [|] batches=" + count
+                if (mode.equals("on") && !report().matches(".*on [|] batches=" + count
                         + " checks=[1-9][0-9]* fallback=0 mismatches=0")) throw new AssertionError("Spawn batch count");
                 if (pair >= 0) System.out.printf("Dust spawning size=%d pair=%d mode=%s count=%d cpuNs=%d bytes=%d%n",
                         reference.size(), pair, mode, count, cpu, allocated);

@@ -41,6 +41,8 @@ public final class ObserverTest {
         var admin = PermissionSet.ALL_PERMISSIONS;
         test.assertTrue(run(test, "status", admin).matches(
                 "Dust .+samples=.+selection=off .+loads=off .+biomes=off .+noise=off .+palettes=off .+blend=off .+ranges=off .+paths=off .+uniform=off .+pacing=off .+goals=off .+contacts=off .+collisions=off .+items=off .+candidates=off .+slots=off .+walk=off"), "Missing Dust status");
+        HookChecks.check(cmd -> run(test, cmd, admin));
+        test.assertTrue(!run(test, "hooks", PermissionSet.NO_PERMISSIONS).startsWith("Dust |"), "Hooks access");
         test.assertTrue(run(test, "config reload", admin).contains("preset=vanilla"), "Default profile");
         test.assertTrue(!run(test, "config reload", PermissionSet.NO_PERMISSIONS).startsWith("Dust |"), "Config access");
         test.assertTrue(run(test, "reset", admin).contains("samples cleared"), "Reset failed");

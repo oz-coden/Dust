@@ -1,9 +1,30 @@
 """Check the Fabric GameTest report and the exact archive CI will publish."""
 
+from collections import Counter
 import json
 from pathlib import Path
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile
+
+
+def check_mixins(jar, resource, side, package):
+    config = json.loads(jar.read(resource))
+    if (config.get("required") is not True or config.get("package") != package
+            or config.get("plugin") != "com.oz_coden.dust.fabric.HookSwitches"
+            or any(config.get(key) for key in ("mixins", "server", "client") if key != side)):
+        raise SystemExit(f"Unexpected environment or startup switches in {resource}")
+    names = config.get(side)
+    if not isinstance(names, list) or not names or not all(isinstance(name, str) and name for name in names):
+        raise SystemExit(f"Missing or invalid hooks in {resource}")
+    prefix = package.replace(".", "/") + "/"
+    declared = [f"{prefix}{name}.class" for name in names]
+    packaged = [path for path in jar.namelist()
+                if path.startswith(prefix) and path.endswith(".class") and "$" not in path]
+    duplicates = {path for group in (declared, packaged) for path, count in Counter(group).items() if count > 1}
+    errors = duplicates | (set(declared) ^ set(packaged))
+    if errors:
+        raise SystemExit(f"Duplicate or mismatched hooks in {resource}: {sorted(errors)}")
+
 
 build = Path("dust-fabric/build")
 report = ET.parse(build / "run/gameTest/reports/dust-tests.xml")
@@ -29,47 +50,22 @@ with ZipFile(archive) as jar:
     client = "oz_coden_dust.client.mixins.json"
     if metadata.get("mixins") != [config, {"config": client, "environment": "client"}]:
         raise SystemExit("Missing mixin configuration")
-    client_hooks = json.loads(jar.read(client))
-    expected_client = ["RenderMixin", "SignStateMixin", "SignRendererMixin", "FrameModelMixin", "FrameStateAccess", "StaticModelAccess", "VisibilityMixin"]
-    for hook in expected_client:
-        jar.getinfo(f"com/oz_coden/dust/fabric/client/mixin/{hook}.class")
-    if (client_hooks["package"] != "com.oz_coden.dust.fabric.client.mixin"
-            or client_hooks["client"] != expected_client or client_hooks.get("mixins") or client_hooks.get("server")):
-        raise SystemExit("Unexpected client hooks")
-    mixins = json.loads(jar.read(config))
-    for config_data in (mixins, client_hooks):
-        if config_data.get("plugin") != "com.oz_coden.dust.fabric.HookSwitches":
-            raise SystemExit("Missing startup switches")
+    check_mixins(jar, config, "server", "com.oz_coden.dust.fabric.mixin")
+    check_mixins(jar, client, "client", "com.oz_coden.dust.fabric.client.mixin")
     for name in ("fabric/HookSwitches", "fabric/MachineSleep", "fabric/WaterFlow", "client/ClientPolicy", "core/FlatSettings"):
         jar.getinfo(f"com/oz_coden/dust/{name}.class")
-    if mixins.get("mixins") or mixins.get("client"):
-        raise SystemExit("Server hooks must be dedicated-only")
-    for name in ("server/ServerPolicy", "server/ServerCadence", "client/DetailPolicy", "core/Percentiles",
+    for name in ("server/ServerFeature", "server/FeatureTrial", "server/VerificationSession",
+                 "fabric/ServerFeatures", "fabric/HookPlan", "minecraft/SectionStamp",
+                 "server/ServerPolicy", "server/ServerSettings", "server/ServerCadence", "client/DetailPolicy", "core/Percentiles",
                  "minecraft/CraftingCandidates", "minecraft/ChunkPacketCodec", "fabric/FabricRecipes",
                  "network/ChunkHistory", "fabric/TerrainChannel", "fabric/client/TerrainReceiver", "network/ReuseWindow", "client/BatchPlan", "client/FrameSamples", "client/WallProjection",
                  "fabric/client/ScreenWall", "fabric/client/WorldOcclusion", "client/Occlusion",
                  "client/GearPolicy", "fabric/client/GearDisplay",
                  "fabric/PeerChannel", "fabric/client/DustClient", "fabric/client/mixin/RenderMixin"):
         jar.getinfo(f"com/oz_coden/dust/{name}.class")
-    hooks = {"RegionStorageMixin", "RegionWriteMixin", "ChunkStepMixin", "SaveRequestMixin", "SaveDataMixin",
-             "ChunkSelectionMixin", "ChunkLoadMixin", "BiomeUpscaleMixin", "SmearAccess", "NoiseMixin", "BlendMixin",
-             "HolderTimingMixin", "SubmitTimingMixin", "RangeMixin", "PathMixin", "WalkMixin",
-             "NavigationScanMixin", "MobAiMixin", "AttributeReadMixin", "AttributeValueMixin",
-             "PlayerSaveMixin", "ServerSaveMixin", "SavePacingMixin", "StrategyAccess", "UniformMixin", "GoalLocksMixin", "BlockContactsMixin", "CollisionBoxesMixin", "RestingItemMixin", "ItemQueryMixin", "ItemSectionMixin", "ItemDensityMixin", "MemoryGateMixin", "RepathMixin", "IdleFurnaceMixin", "IdleBrewingMixin", "WaterFlowMixin", "IdleCrafterMixin", "IdleShulkerMixin", "MachineBindingMixin", "MachineHandleMixin", "MachineDispatchMixin", "MachineWakeMixin", "SlotWakeMixin", "EmptySlotMixin", "HopperMixin", "CropMixin",
-             "InventoryChangeMixin", "DoubleInventoryMixin", "PushMixin", "DecorationMixin", "MapUpdateMixin", "MapColorMixin", "LeafDecayMixin", "LeafScheduleMixin", "RecipeCandidatesMixin", "ShapelessAccess", "TerrainSenderMixin", "SectionStampMixin", "RevisitMixin", "ExperienceMixin", "DropMergeMixin", "DropBoundsMixin", "DropSectionMixin",
-             "ServerLevelTraceMixin", "EntityTickListTraceMixin", "ServerChunkCacheTraceMixin",
-             "ChunkMapTraceMixin", "PlayerChunkSenderTraceMixin", "MinecraftServerTraceMixin"}
-    switches = jar.read("com/oz_coden/dust/fabric/HookSwitches.class")
-    if any(name.encode() not in switches for name in hooks):
-        raise SystemExit("Unclassified server hook in trim mode")
-    if (mixins["package"] != "com.oz_coden.dust.fabric.mixin"
-            or set(mixins["server"]) != hooks):
-        raise SystemExit("Unexpected server hooks")
-    for hook in hooks:
-        jar.getinfo(f"com/oz_coden/dust/fabric/mixin/{hook}.class")
     for name in ("fabric/DustServer", "fabric/ServerOptions", "fabric/DropIndex", "fabric/DropPile", "fabric/HopperRoute", "fabric/BarrelTransfer", "fabric/BarrelSleep", "fabric/EntityCadence", "fabric/RevisitCache", "fabric/Livestock", "fabric/ChunkObserver", "fabric/ChunkProfile", "fabric/ChunkSelection",
                  "fabric/ChunkLoads", "fabric/BiomeUpscale", "fabric/TerrainNoise", "fabric/NoiseColumns", "fabric/SavePalettes",
-                 "fabric/SavePacing", "fabric/UniformPacking", "fabric/GoalLocks", "fabric/BlockContacts", "fabric/CollisionBoxes", "fabric/RestingItems", "fabric/ItemCandidates", "fabric/SlotSnapshot", "fabric/EntityProfile", "fabric/FeatureTrial", "fabric/MobPaths", "fabric/WalkColumns", "fabric/ChunkRanges",
+                 "fabric/SavePacing", "fabric/UniformPacking", "fabric/GoalLocks", "fabric/BlockContacts", "fabric/CollisionBoxes", "fabric/RestingItems", "fabric/ItemCandidates", "fabric/SlotSnapshot", "fabric/EntityProfile", "fabric/MobPaths", "fabric/WalkColumns", "fabric/ChunkRanges",
                  "fabric/BlendTiles", "fabric/StructureBlend", "fabric/TickProbe", "monitor/TickPhases", "monitor/TickTrace", "fabric/TraceProfile", "monitor/TickWindow", "monitor/ChunkTimings", "monitor/ChunkActivity", "monitor/ServerMonitor", "core/EagerSavePolicy", "core/EagerSaveBudget", "core/TickBudget"):
         jar.getinfo(f"com/oz_coden/dust/{name}.class")
     policies = {f"com/oz_coden/dust/optimization/{name}.class"
@@ -97,7 +93,7 @@ with ZipFile(archive) as jar:
         if path in ("fabric.mod.json", config, client) or path in policies:
             continue
         if (not path.startswith("com/oz_coden/dust/") or not path.endswith(".class")
-                or any(test in path for test in ("DispatchTest", "DensityTest", "TransportTest", "InventoryTest", "MemoryTest", "ExperienceTest", "CollisionBoxesTest", "BlockContactsTest", "RestingItemsTest", "ItemCandidatesTest", "EmptySlotTest", "TuningTest", "BatchTest", "ObserverTest", "SelectionTest", "SelectionChecks", "ChunkLoadTest", "BiomeTest", "NoiseTest", "PaletteTest", "UniformTest", "BlendTest", "RangeTest", "SpawnTest", "SpawnBatch", "SpawnMixin", "MobPathTest", "WalkTest", "EntityTest", "GoalLocksTest", "SaveTest"))
+                or any(test in path for test in ("HookChecks", "DispatchTest", "DensityTest", "TransportTest", "InventoryTest", "MemoryTest", "ExperienceTest", "CollisionBoxesTest", "BlockContactsTest", "RestingItemsTest", "ItemCandidatesTest", "EmptySlotTest", "TuningTest", "BatchTest", "ObserverTest", "SelectionTest", "SelectionChecks", "ChunkLoadTest", "BiomeTest", "NoiseTest", "PaletteTest", "UniformTest", "BlendTest", "RangeTest", "SpawnTest", "SpawnBatch", "SpawnMixin", "MobPathTest", "WalkTest", "EntityTest", "GoalLocksTest", "SaveTest"))
                 or any(f"/{folder}/" in path for folder in ("benchmark", "comparison", "optimization", "testmixin"))):
             raise SystemExit(f"Unexpected archive entry: {path}")
 print(f"Verified {len(tests)} game tests and {archive}")

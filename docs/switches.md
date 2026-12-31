@@ -1,6 +1,6 @@
 # Fabric configuration / Fabric 個別設定
 
-Minecraft 26.4.1 · Dust alpha.40
+Minecraft 26.4.1 · Dust alpha.47
 
 Create only the UTF-8 files you need under the instance's `config/` folder. Each uses a **flat YAML subset**. Write one dotted key and plain scalar per line, with a space after the colon. Comments starting with # are allowed. Nested mappings, quotes, lists, duplicate keys and unknown options are rejected. A missing file restores defaults. Explicit values override presets in any order. Reload failures retain the last applied policy.
 
@@ -93,8 +93,19 @@ Restart after editing. A false value excludes the corresponding Mixin family eve
 
 変更後は再起動する。false はプリセットやコマンドにかかわらず該当する Mixin を除外する。true は差し込みを許可し、有効化は通常設定に従う。不正な場合は起動に失敗することがあるため、修正するかファイルを取り除く。関連する計測も止まる場合がある。ベンチマーク時は全フックを許可する。
 
-- Server / 専用サーバー — selection, loads, biomes, noise, palettes, blend, ranges, paths, uniform, pacing, walk, goals, contacts, collisions, items, candidates, slots, xp, drops, revisit, hopper, crop, push, decor, mob, maps, leaves, recipes, network, memoryGate, repath, furnace, brewing
-- Client / クライアント — occlusion, frames
+Use `/dust hooks` to list available and excluded server groups. It reports Dust's [startup decisions](../dust-fabric/src/main/java/com/oz_coden/dust/fabric/HookPlan.java). It cannot detect arbitrary changes by other mods. The independent client switches are `occlusion` and `frames`.
+
+- With `server.trim: true`, request the server groups you need. Dust includes prerequisites. Explicit exclusions take priority.
+- `revisit` and `flow` require `sectionStamp`. With `sectionStamp: false`, both are excluded. The basic `items` check still works without cell caching.
+- Selecting `furnace`, `brewing`, `crafter` or `shulker` includes the shared `machines` hooks. Selecting `machines` includes all four unless individually excluded. Setting it to false excludes all four.
+- `/dust config` shows the applied file settings. Compare `requestedFeatures` with `/dust status` for the current [command modes](../dust-server/src/main/java/com/oz_coden/dust/server/ServerFeature.java). An excluded feature reports `unavailable` and refuses mode changes. A verification mismatch stops that session and reports `failed`. Resetting counters leaves a failed feature off. To retry, set the mode explicitly or reload the configuration.
+
+`/dust hooks` で専用サーバーの各グループを確認できる。表示は Dust 自身の起動時の選択に基づき、他 Mod による変更は検出しない。クライアントには独立した `occlusion` と `frames` がある。
+
+- `server.trim: true` では必要なグループを指定する。依存先も読み込むが、明示した除外を優先する。
+- `sectionStamp: false` は変更監視が必要な `revisit` と `flow` を除外する。`items` の基本判定はセルのキャッシュなしで使える。
+- `furnace`、`brewing`、`crafter`、`shulker` は個別指定でも共通処理を読み込む。`machines: true` は個別に除外した設備を除く全種類を読み込み、`machines: false` は全種類を除外する。
+- `/dust config` の `requestedFeatures` は読み込んだ設定、`/dust status` は現在のモードを示す。起動時に除外した機能は `unavailable` となり、モード変更を拒否する。照合不一致で停止した機能は `failed` と表示し、カウンターをリセットしても停止を維持する。再試行にはモードを明示するか、設定を再読み込みする。
 
 ## Batch 12 · Optional optimizations / 追加の最適化
 
@@ -119,8 +130,8 @@ See [long lines](profiles.md) for the bulk preset and [frame detail](client.md) 
 
 ### Dedicated server baseline / 専用サーバーの切り分け
 
-`server.mixins: false` in `dust-hooks.yml` excludes **all Dust dedicated server mixins**, including profiling and accessors, at the next launch. It takes precedence over individual opt-ins. Client mixins, Fabric events, commands and the standard tick monitor remain registered. To measure the switch itself, use a fresh instance with no `dust.yml` or legacy settings. A runtime command can still report the requested mode even when the corresponding injection is absent. Remove the switch and restart to restore normal operation.
+`server.mixins: false` in `dust-hooks.yml` excludes **all Dust dedicated server mixins**, including profiling and accessors, at the next launch. It takes precedence over individual opt-ins. Client mixins, Fabric events, commands and the standard tick monitor remain registered. To measure the switch itself, use a fresh instance with no `dust.yml` or legacy settings. All command-controlled features then report `unavailable`. Remove the switch and restart to restore normal operation.
 
-`dust-hooks.yml` に `server.mixins: false` を指定すると、次回起動時に計測用・アクセサーを含むDustの専用サーバー向けMixinをすべて除外する。各機能の許可より優先する。クライアント側、Fabricイベント、コマンド、基本のTick計測は残る。切り分けには `dust.yml` と旧形式の設定を置かない新規環境を使用する。コマンドの表示は要求したモードを示し、差し込みが有効であることまでは保証しない。指定を削除して再起動すると通常に戻る。
+`dust-hooks.yml` に `server.mixins: false` を指定すると、次回起動時に計測用・アクセサーを含むDustの専用サーバー向けMixinをすべて除外する。各機能の許可より優先する。クライアント側、Fabricイベント、コマンド、基本のTick計測は残る。切り分けには `dust.yml` と旧形式の設定を置かない新規環境を使用する。コマンドでモードを指定できる全機能が `unavailable` になる。指定を削除して再起動すると通常に戻る。
 
 [Crafting candidates and optional terrain replay / 作業台の候補と地形の再送省略](batch17.md)

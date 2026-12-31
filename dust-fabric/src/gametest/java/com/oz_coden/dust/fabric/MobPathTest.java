@@ -66,7 +66,7 @@ final class MobPathTest {
         command.apply("paths verify");
         var different = finder.dust$invokePath(chain(2), TARGET, false);
         test.assertTrue(MobPaths.assemble(chain(2), TARGET, false, args -> different) == different
-                && command.apply("paths").contains("paths off |") && command.apply("paths").endsWith("mismatches=1"),
+                && command.apply("paths").contains("paths failed |") && command.apply("paths").endsWith("mismatches=1"),
                 "Verification must return the original route and disable on mismatch");
         command.apply("reset");
         test.assertTrue(command.apply("paths").endsWith("off | paths=0 nodes=0 fallback=0 mismatches=0"), "Reset");

@@ -166,7 +166,7 @@ final class WalkTest {
             cells.different = true;
             command.apply("walk verify");
             test.assertTrue(WalkColumns.resolve(cells, context, mob, 0, 0, 0, 2) == PathType.FENCE
-                    && command.apply("walk").endsWith("off | columns=1 cells=2 fallback=0 mismatches=1"),
+                    && command.apply("walk").endsWith("failed | columns=1 cells=2 fallback=0 mismatches=1"),
                     "Verification must use the original answer and disable the shortcut");
             command.apply("reset");
             test.assertTrue(command.apply("walk").endsWith("off | columns=0 cells=0 fallback=0 mismatches=0"), "Reset");

@@ -3,7 +3,7 @@ package com.oz_coden.dust.fabric.mixin;
 import com.google.common.base.Supplier;
 import com.google.common.base.Suppliers;
 import com.llamalad7.mixinextras.sugar.Local;
-import com.oz_coden.dust.fabric.FeatureTrial;
+import com.oz_coden.dust.server.FeatureTrial;
 import com.oz_coden.dust.fabric.SlotSnapshot;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;

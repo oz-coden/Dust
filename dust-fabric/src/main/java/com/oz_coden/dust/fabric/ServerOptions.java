@@ -13,23 +13,29 @@ public final class ServerOptions {
     private static final ServerPolicy DEFAULT = ServerPolicy.parse(List.of());
     private static ServerPolicy current = DEFAULT;
     private static boolean flow;
+    private static boolean itemCells;
     private static int minimum = DEFAULT.candidateMinimum();
+    static boolean itemCells() { return itemCells; }
     public static boolean flow() { return flow; }
     public static int candidateMinimum() { return minimum; }
 
     private ServerOptions() {}
 
     public static ServerPolicy get() { return current; }
+
     static String describe() {
-        return current.describe() + " spaceHits=" + ItemSpace.hits() + " flowHits=" + WaterFlow.hits() + " sleeping=" + MachineSleep.count() + " parked=" + MachineSleep.parked()
-                + " resumed=" + MachineSleep.resumed() + " recipeHits=" + FabricRecipes.hits() + " gridHits=" + FabricRecipes.gridHits() + " cookingHits=" + FabricRecipes.cookingHits() + TerrainSender.report() + RevisitCache.report() + " xpScansSkipped=" + OrbRest.skipped()
+        return current.describe() + " spaceHits=" + ItemSpace.hits() + " flowHits=" + WaterFlow.hits()
+                + " sleeping=" + MachineSleep.count() + " parked=" + MachineSleep.parked()
+                + " resumed=" + MachineSleep.resumed() + " recipeHits=" + FabricRecipes.hits()
+                + " gridHits=" + FabricRecipes.gridHits() + " cookingHits=" + FabricRecipes.cookingHits()
+                + TerrainSender.report() + RevisitCache.report() + " xpScansSkipped=" + OrbRest.skipped()
                 + " xpGround=" + OrbRest.grounded() + " dropQueries=" + DropIndex.queries()
                 + " filtered=" + (DropIndex.examined() - DropIndex.selected())
                 + " pileMerges=" + DropPile.merged() + " virtualTransfers=" + HopperRoute.reused();
     }
     static ServerPolicy parse(List<String> lines) { return ServerPolicy.parse(lines); }
 
-    static void reset() {
+    private static void clearCaches() {
         RevisitCache.clear();
         LeafBudget.clear();
         FabricRecipes.reset();
@@ -38,10 +44,16 @@ public final class ServerOptions {
         DropIndex.reset();
         DropPile.reset();
         HopperRoute.reset();
-        MachineSleep.clear();
         WaterFlow.reset();
         ItemSpace.reset();
+    }
+
+    static void reset() {
+        ServerFeatures.configure(DEFAULT);
+        clearCaches();
+        MachineSleep.clear();
         flow = false;
+        itemCells = false;
         minimum = DEFAULT.candidateMinimum();
         current = DEFAULT;
     }
@@ -68,18 +80,11 @@ public final class ServerOptions {
 
     static void apply(List<String> lines) {
         var next = parse(lines);
-        DustServer.configure(next);
-        RevisitCache.clear();
-        LeafBudget.clear();
-        FabricRecipes.reset();
-        TerrainSender.clear();
-        OrbRest.reset();
-        DropIndex.reset();
-        DropPile.reset();
-        HopperRoute.reset();
-        WaterFlow.reset();
-        ItemSpace.reset();
-        flow = next.items().flowCache();
+        ServerFeatures.configure(next);
+        clearCaches();
+        var hooks = HookSwitches.plan();
+        flow = next.items().flowCache() && hooks.available("flow");
+        itemCells = (next.items().cellCache() || next.items().water()) && hooks.available("sectionStamp");
         minimum = next.candidateMinimum();
         MachineSleep.configure(next.machines());
         current = next;
