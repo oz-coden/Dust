@@ -65,6 +65,7 @@ final class BatchRun {
         plan = switch (number) {
             case 4 -> BatchPlan.scenes(!map.isEmpty());
             case 5 -> BatchPlan.batch5();
+            case 10 -> BatchPlan.batch10();
             case 9 -> BatchPlan.batch9();
             case 8 -> BatchPlan.batch8();
             case 7 -> BatchPlan.batch7(!map.isEmpty());

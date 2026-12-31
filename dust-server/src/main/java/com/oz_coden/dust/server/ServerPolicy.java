@@ -11,7 +11,8 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                             int idle, int passenger, int confined, boolean crops, int chestAmount,
                             boolean wake, int distant, int push, int frames, int paintings, int stands,
                             boolean revisit, boolean xpGroup, boolean dropFilter, int dropRange,
-                            boolean sharePackets, int packetEntries, int packetKiB) {
+                            boolean sharePackets, int packetEntries, int packetKiB, boolean adaptiveDrops,
+                            boolean restOrbs, boolean samplePackets) {
     public static final Set<String> FEATURES = Set.of(
             "selection", "loads", "biomes", "noise", "palettes", "blend",
             "ranges", "paths", "uniform", "pacing", "goals", "contacts",
@@ -29,6 +30,12 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
         };
     }
 
+    /** The configured radius is a hard maximum. Never expand sparse pairs. */
+    public int effectiveRange(int neighbours) {
+        if (!adaptiveDrops || neighbours >= 12) return dropRange;
+        return neighbours < 4 ? 1 : Math.min(3, dropRange);
+    }
+
     public String describe() {
         return "Dust | preset=" + preset + " priority=" + priority
                 + " hopper=" + interval + "x" + amount + " idle=" + idle
@@ -38,6 +45,7 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                 + " frames=" + frames + " paintings=" + paintings
                 + " stands=" + stands + " revisit=" + revisit + " xpGroup=" + xpGroup
                 + " drops=" + dropRange + "x filter=" + dropFilter + " dedup=" + sharePackets
+                + " adaptiveDrops=" + adaptiveDrops + " xpRest=" + restOrbs + " sample=" + samplePackets
                 + " limits=" + packetEntries + "/" + packetKiB + "KiB";
     }
 
@@ -68,6 +76,8 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
             if (flag(settings, "feature." + name, features.contains(name))) features.add(name);
             else features.remove(name);
         }
+        boolean memory = priority.equals("memory");
+        boolean cpu = priority.equals("cpu");
         var result = new ServerPolicy(preset, priority, features,
                 number(settings, "hopper.interval", 8, 64), number(settings, "hopper.amount", 1, 16),
                 number(settings, "hopper.idle", 1, 20), number(settings, "mob.passenger", 1, 20),
@@ -76,10 +86,13 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                 number(settings, "mob.distant", 1, 20), number(settings, "mob.push", 1, 20),
                 number(settings, "decor.frames", 1, 20), number(settings, "decor.paintings", 1, 20),
                 number(settings, "decor.stands", 1, 20), flag(settings, "chunk.revisit", aggressive),
-                flag(settings, "xp.group", aggressive), flag(settings, "drops.filter", aggressive),
+                flag(settings, "xp.group", aggressive), flag(settings, "drops.filter", aggressive && !cpu),
                 number(settings, "drops.range", aggressive ? 3 : 1, 6),
-                flag(settings, "cache.share", aggressive), number(settings, "cache.entries", 64, 512),
-                number(settings, "cache.kib", 8192, 65536));
+                flag(settings, "cache.share", aggressive && !cpu),
+                number(settings, "cache.entries", memory ? 32 : cpu ? 128 : 64, 512),
+                number(settings, "cache.kib", memory ? 2048 : cpu ? 16384 : 8192, 65536),
+                flag(settings, "drops.adaptive", false), flag(settings, "xp.rest", false),
+                flag(settings, "cache.sample", true));
         if (!settings.isEmpty()) throw new IllegalArgumentException("Unknown keys " + settings.keySet());
         return result;
     }

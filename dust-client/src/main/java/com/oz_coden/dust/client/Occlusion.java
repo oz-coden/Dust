@@ -29,6 +29,8 @@ public final class Occlusion {
     private int emptyViews, wait, groupHits;
     private boolean automatic, grouping, sleeping;
     private Groups groups;
+    private boolean planes;
+    private int planeAxis, planeSlice, left, right, bottom, top;
 
     private static final class Groups {
         final int[] seen = new int[256], x = new int[256], y = new int[256], z = new int[256];
@@ -54,6 +56,13 @@ public final class Occlusion {
     }
 
     public void begin(double x, double y, double z, boolean cache, boolean adaptive, boolean group) {
+        begin(x, y, z, cache, adaptive, group, false);
+    }
+
+    /** Compare the old padded-cell test with reuse of proven rectangles in exactly this view. */
+    public void begin(double x, double y, double z, boolean cache, boolean adaptive, boolean group, boolean rectangles) {
+        planes = rectangles;
+        planeAxis = -1;
         grouping = group;
         if (!adaptive || !automatic || x != eyeX || y != eyeY || z != eyeZ || hidden != 0) {
             emptyViews = wait = 0;
@@ -146,7 +155,14 @@ public final class Occlusion {
             int minY = lower(v, y - radius, near, far);
             int maxY = upper(v, y + radius, near, far);
             if (maxX - minX > 5 || maxY - minY > 5) continue;
+            if (planes && planeAxis == axis && planeSlice == slice
+                    && left <= minX && right >= maxX && bottom <= minY && top >= maxY) {
+                groupHits++;
+                if (cached) hints[slot] = step + 1;
+                return true;
+            }
             if (filled(grid, axis, slice, minX, maxX, minY, maxY)) {
+                if (planes) remember(axis, slice, minX, maxX, minY, maxY);
                 if (cached) hints[slot] = step + 1;
                 if (step == hint) reused++;
                 return true;
@@ -154,6 +170,29 @@ public final class Occlusion {
         }
         if (cached) hints[slot] = 0;
         return false;
+    }
+
+    // Combine only adjacent/overlapping rectangles with one identical span.
+    // A bounding box around an L-shape could incorrectly hide a visible object.
+    private void remember(int axis, int slice, int x0, int x1, int y0, int y1) {
+        if (planeAxis == axis && planeSlice == slice) {
+            if (bottom == y0 && top == y1 && x0 <= right + 1 && x1 >= left - 1) {
+                left = Math.min(left, x0);
+                right = Math.max(right, x1);
+                return;
+            }
+            if (left == x0 && right == x1 && y0 <= top + 1 && y1 >= bottom - 1) {
+                bottom = Math.min(bottom, y0);
+                top = Math.max(top, y1);
+                return;
+            }
+        }
+        planeAxis = axis;
+        planeSlice = slice;
+        left = x0;
+        right = x1;
+        bottom = y0;
+        top = y1;
     }
 
     private static int lower(double eye, double edge, double near, double far) {

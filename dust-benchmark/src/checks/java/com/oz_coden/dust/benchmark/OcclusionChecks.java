@@ -19,6 +19,7 @@ final class OcclusionChecks {
 
     static void run() {
         batch9();
+        rectangles();
         for (boolean map : new boolean[]{false, true}) {
             var plan = BatchPlan.batch7(map);
             check(plan.size() == (map ? 34 : 28), "batch 7 length");
@@ -90,6 +91,32 @@ final class OcclusionChecks {
                         && (c.groupHits() > 0) == group, "independent groups");
             }
         }
+    }
+
+    private static void rectangles() {
+        var plan = BatchPlan.batch10();
+        check(plan.size() == 30 && plan.stream().map(BatchPlan.Scene::mode).distinct().count() == 15, "batch10");
+        for (int i = 0; i < 15; i++) check(plan.get(i).mode() == plan.get(29 - i).mode(), "mirror");
+        var reference = new Occlusion();
+        var test = new Occlusion();
+        var random = new Random(1010);
+        for (int i = 0; i < 120; i++) {
+            int gap = random.nextInt(7) - 3;
+            Occlusion.Grid wall = (x, y, z) -> (z == 5 && !(x == gap && y >= 0)) || (x == -5 && y < 2);
+            reference.begin(0, 0, 0, true);
+            test.begin(0, 0, 0, true, false, false, true);
+            for (int n = 0; n < 80; n++) {
+                double x = random.nextDouble() * 18 - 12, y = random.nextDouble() * 8 - 4;
+                double z = n % 3 == 0 ? 4 : 10;
+                check(test.covered(wall, x, y, z, 1) == reference.covered(wall, x, y, z, 1), "gap");
+            }
+        }
+        test.begin(0, 0, 0, true, false, false, true);
+        Occlusion.Grid all = (x, y, z) -> z == 5;
+        check(test.covered(all, 0, 0, 10, 1) && test.covered(all, 0, 0, 10, 0.85)
+                && test.groupHits() == 1, "rectangle hit");
+        test.begin(0, 0, 0, true, false, false, true);
+        check(!test.covered((x, y, z) -> false, 0, 0, 10, 1), "discard stale wall");
     }
 
     private static void adaptive() {
