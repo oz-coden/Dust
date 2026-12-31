@@ -12,7 +12,8 @@ import net.minecraft.world.phys.AABB;
 public final class ItemCandidates {
     // Only the server thread dispatches this query. Avoid allocating a carrier and
     // a capturing lambda for each test. Never retain a box after the outer call.
-    private static final ThreadLocal<AABB> BOX = new ThreadLocal<>();
+    private static final class Scope { AABB box; }
+    private static final ThreadLocal<Scope> ACTIVE = ThreadLocal.withInitial(Scope::new);
 
     private ItemCandidates() {}
 
@@ -23,13 +24,14 @@ public final class ItemCandidates {
                 || !((ServerLevel) world).getServer().isSameThread() || box.getClass() != AABB.class) {
             return world.getEntities(source, box, filter);
         }
-        var previous = BOX.get();
+        var scope = ACTIVE.get();
+        var previous = scope.box;
         List<Entity> result;
-        BOX.set(box);
+        scope.box = box;
         try {
             result = world.getEntities(source, box, filter);
         } finally {
-            BOX.set(previous);
+            scope.box = previous;
         }
         if (trial.verifying()) {
             // Verification keeps the real predicate, including any rule added by another mod.
@@ -45,6 +47,6 @@ public final class ItemCandidates {
 
     public static FeatureTrial.Session current(AABB box) {
         var trial = FeatureTrial.CANDIDATES.active();
-        return trial != null && box != null && BOX.get() == box ? trial : null;
+        return trial != null && box != null && ACTIVE.get().box == box ? trial : null;
     }
 }

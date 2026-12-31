@@ -29,3 +29,9 @@ Use matching builds and add `-Ddust.terrain=true` to the client's JVM arguments.
 `network.mib` (1–16) limits retained payload bytes per connection on each side, up to 512 entries. Metadata and temporary buffers cost extra. `/dust config` reports active connections' full frames, references and retained bytes as `wireFull`, `wireRefs`, `wireBytes`. This experiment adds encoding and confirmation overhead. Offline replay cannot establish live bandwidth or latency savings. Leave it off with proxies or mods that inspect, filter or transform outgoing chunks.
 
 `network.mib`（1～16）は接続ごと・送受信側それぞれの保持データ上限で、最大512件。管理情報や一時領域は別途必要。`/dust config` の `wireFull`、`wireRefs`、`wireBytes` は現在の接続での全体送信数・参照数・保持バイト数を示す。符号化と受領通知の負担が増える。記録の再生だけでは実回線での通信量や遅延の改善は確定できない。送信チャンクの検査・除外・加工を行うModやプロキシとの併用時は無効のままにする。
+
+## Multi-slot inputs since α41 / α41の複数枠入力
+
+`recipes.grid: true` in `config/dust.yml` enables a separate index for multi-slot crafting up to 3×3. It defaults off and is independent of `recipes.single`. Both require the recipes hook. `/dust config` reports the two hit counters as `gridHits` and `recipeHits`. The index checks dimensions, slot order, empty slots and exact item identity. It keeps original candidate order, allows mirrored shaped patterns and leaves final matching to Minecraft. Modified stacks and saturated hash probes fall back to the original candidates. Each index retains up to 128 input patterns per recipe map.
+
+`config/dust.yml` の `recipes.grid: true` は最大3×3の複数枠入力を対象にする。既定は無効。`recipes.single` と独立に選択でき、どちらも recipes の差し込みが必要。`/dust config` で複数枠の `gridHits` と1枠の `recipeHits` を確認できる。寸法・並び・空き枠・アイテムの同一性を照合する。候補の順番と左右反転の可能性を維持し、最終判定はMinecraftに任せる。追加データがある場合やハッシュ表の探索上限に達した場合は通常の候補を使う。レシピ一覧ごとに各索引は最大128種類の入力を保持する。

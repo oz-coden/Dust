@@ -1,17 +1,25 @@
 plugins { base }
 
 val adapters = setOf("dust-fabric", "dust-paper", "dust-forge")
+val portable = setOf("dust-core", "dust-monitor", "dust-server", "dust-network", "dust-client", "dust-optimization")
 val compilerVersion = if (subprojects.any { it.name in adapters }) 25 else 21
 
 subprojects {
     apply(plugin = "java-library")
     group = "com.oz_coden.dust"
-    version = "0.1.0-alpha.40"
+    version = "0.1.0-alpha.41"
+    val bytecodeVersion = when (name) {
+        in portable -> 17
+        in adapters -> 25
+        else -> 21
+    }
     extensions.configure<JavaPluginExtension> {
         toolchain.languageVersion.set(JavaLanguageVersion.of(compilerVersion))
+        sourceCompatibility = JavaVersion.toVersion(bytecodeVersion)
+        targetCompatibility = JavaVersion.toVersion(bytecodeVersion)
     }
     tasks.withType<JavaCompile>().configureEach {
-        options.release.set(if (project.name in adapters) 25 else 21)
+        options.release.set(bytecodeVersion)
         options.encoding = "UTF-8"
         options.compilerArgs.addAll(listOf("-Xlint:all", "-Werror"))
     }

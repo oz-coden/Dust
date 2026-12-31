@@ -75,15 +75,15 @@ public final class ChunkHistory {
             if (e != null && Arrays.equals(bytes, e.frame.body)) {
                 if (!e.confirmed) return null;
                 e.referenced = true;
-                return new Frame(e.frame.revision, entries.firstEntry().getKey(), EMPTY);
+                return new Frame(e.frame.revision, entries.keySet().iterator().next(), EMPTY);
             }
             while (entries.size() >= MAX_ENTRIES || retained + bytes.length > limit) {
-                var old = entries.pollFirstEntry().getValue();
+                var old = entries.remove(entries.keySet().iterator().next());
                 latest.remove(old.key, old);
                 retained -= old.frame.size();
             }
             long id = ++revision;
-            var frame = new Frame(id, entries.isEmpty() ? id : entries.firstEntry().getKey(), bytes);
+            var frame = new Frame(id, entries.isEmpty() ? id : entries.keySet().iterator().next(), bytes);
             var next = new Entry(key, frame);
             entries.put(id, next);
             latest.put(key, next);
@@ -105,8 +105,12 @@ public final class ChunkHistory {
                 return found == null ? null : found.body();
             }
             if (frame.revision <= last) throw new IllegalArgumentException("Reordered baseline");
-            while (!entries.isEmpty() && entries.firstEntry().getKey() < frame.oldest) {
-                retained -= entries.pollFirstEntry().getValue().size();
+            var oldest = entries.values().iterator();
+            while (oldest.hasNext()) {
+                var current = oldest.next();
+                if (current.revision() >= frame.oldest()) break;
+                retained -= current.size();
+                oldest.remove();
             }
             if (entries.size() >= MAX_ENTRIES || retained + frame.size() > MAX_BYTES) {
                 throw new IllegalArgumentException("Chunk history overflow");

@@ -1,5 +1,7 @@
 # Design / 設計・設定方針
 
+[Build targets / ビルド対象](targets.md)
+
 [English overview](../README.md) · [日本語概要](../README.ja.md) · [Benchmarks / 性能検証](benchmarks.md)
 
 **Design goals / 設計目標**

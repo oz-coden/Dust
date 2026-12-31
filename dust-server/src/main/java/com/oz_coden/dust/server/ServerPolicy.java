@@ -18,7 +18,7 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                             boolean indexDrops, boolean gridDrops, boolean sectionSharing, boolean groundXp,
                             int routeLimit, boolean crossChunks, int relayIdle, boolean storageSleep, boolean autoIndex,
                             boolean pileDrops, boolean fitDrops, boolean virtualRoute, int mapEvery, boolean fastLeaves,
-                            int leafBudget, int candidateMinimum, boolean singleRecipes, int terrainMiB) {
+                            int leafBudget, int candidateMinimum, boolean singleRecipes, boolean gridRecipes, int terrainMiB) {
     public static final Set<String> FEATURES = Set.of(
             "selection", "loads", "biomes", "noise", "palettes", "blend",
             "ranges", "paths", "uniform", "pacing", "goals", "contacts",
@@ -78,7 +78,7 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                 + " pile=" + pileDrops + " fit=" + fitDrops + " virtual=" + virtualRoute
                 + " mapEvery=" + mapEvery + " fastLeaves=" + fastLeaves
                 + " leafBudget=" + leafBudget + " candidateMin=" + candidateMinimum
-                + " singleRecipes=" + singleRecipes + " terrainMiB=" + terrainMiB
+                + " singleRecipes=" + singleRecipes + " gridRecipes=" + gridRecipes + " terrainMiB=" + terrainMiB
                 + " limits=" + packetEntries + "/" + packetKiB + "KiB";
     }
 
@@ -144,7 +144,8 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                 flag(settings, "drops.pile", false), flag(settings, "drops.fit", false), virtual,
                 number(settings, "decor.mapEvery", 1, 6), flag(settings, "leaves.fast", false),
                 number(settings, "leaves.perTick", 8, 1024), number(settings, "candidates.minimum", 64, 4096),
-                flag(settings, "recipes.single", false), flag(settings, "network.terrain", false)
+                flag(settings, "recipes.single", false), flag(settings, "recipes.grid", false),
+                flag(settings, "network.terrain", false)
                         ? terrainMiB : 0);
         if (!settings.isEmpty()) throw new IllegalArgumentException("Unknown keys " + settings.keySet());
         return result;

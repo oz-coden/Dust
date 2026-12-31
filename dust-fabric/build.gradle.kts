@@ -12,8 +12,11 @@ loom {
     }
 }
 
+val gameVersion = "26.4.1"
+sourceSets["main"].java.srcDir(rootProject.file("minecraft/$gameVersion/src/main/java"))
+
 dependencies {
-    minecraft("com.mojang:minecraft:26.4.1")
+    minecraft("com.mojang:minecraft:$gameVersion")
     implementation("net.fabricmc:fabric-loader:0.20.1")
     implementation("net.fabricmc.fabric-api:fabric-api:0.170.1+26.4.1")
     implementation(project(":dust-monitor"))

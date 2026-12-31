@@ -1,5 +1,6 @@
 package com.oz_coden.dust.fabric;
 
+import com.oz_coden.dust.minecraft.ChunkPacketCodec;
 import com.oz_coden.dust.network.ChunkHistory;
 import java.util.IdentityHashMap;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -68,7 +69,7 @@ public final class TerrainSender {
         if (peer.disabled) return packet;
         byte[] bytes;
         try {
-            bytes = TerrainChannel.encode(level.registryAccess(), chunk);
+            bytes = ChunkPacketCodec.encode(level.registryAccess(), chunk);
         } catch (RuntimeException incompatibleCodec) {
             peer.disabled = true;
             System.getLogger(TerrainSender.class.getName()).log(System.Logger.Level.WARNING,

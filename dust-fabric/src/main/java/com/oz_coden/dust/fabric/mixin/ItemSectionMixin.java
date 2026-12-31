@@ -1,5 +1,6 @@
 package com.oz_coden.dust.fabric.mixin;
 
+import com.oz_coden.dust.fabric.FeatureTrial;
 import com.oz_coden.dust.fabric.ItemCandidates;
 import com.oz_coden.dust.fabric.ServerOptions;
 import java.util.ArrayList;
@@ -55,13 +56,17 @@ abstract class ItemSectionMixin<T extends EntityAccess> {
             + "Lnet/minecraft/util/Continuation;", allow = 1, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/util/ClassInstanceMultiMap;iterator()Ljava/util/Iterator;"))
     private Iterator<T> dust$candidates(ClassInstanceMultiMap<T> storage, AABB box, AbortableIterationConsumer<T> sink) {
-        var trial = ItemCandidates.current(box);
-        if (trial == null) return storage.iterator();
-        if (storage.size() < ServerOptions.get().candidateMinimum()) {
-            if (trial.verifying()) trial.fallback();
+        var mode = FeatureTrial.CANDIDATES.active();
+        if (mode == null) return storage.iterator();
+        int count = storage.size();
+        var policy = ServerOptions.get();
+        if (count < policy.candidateMinimum()) {
+            if (mode.verifying() && ItemCandidates.current(box) != null) mode.fallback();
             return storage.iterator();
         }
-        int limit = storage.size() < 16 ? 0 : Math.min(ServerOptions.get().mixedLimit(), storage.size() / 4);
+        var trial = ItemCandidates.current(box);
+        if (trial == null) return storage.iterator();
+        int limit = count < 16 ? 0 : Math.min(policy.mixedLimit(), count / 4);
         if (dust$limit != limit) {
             dust$retained = dust$select(storage, limit);
             dust$limit = limit;

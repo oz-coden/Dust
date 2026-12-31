@@ -45,6 +45,7 @@ with ZipFile(archive) as jar:
     if mixins.get("mixins") or mixins.get("client"):
         raise SystemExit("Server hooks must be dedicated-only")
     for name in ("server/ServerPolicy", "server/ServerCadence", "client/DetailPolicy", "core/Percentiles",
+                 "minecraft/CraftingCandidates", "minecraft/ChunkPacketCodec", "fabric/FabricRecipes",
                  "network/ChunkHistory", "fabric/TerrainChannel", "fabric/client/TerrainReceiver", "network/ReuseWindow", "client/BatchPlan", "client/FrameSamples", "client/WallProjection",
                  "fabric/client/ScreenWall", "fabric/client/WorldOcclusion", "client/Occlusion",
                  "client/GearPolicy", "fabric/client/GearDisplay",
@@ -81,9 +82,15 @@ with ZipFile(archive) as jar:
                     b"net/minecraft/client/", b"net/fabricmc/fabric/api/client/",
                     b"com/oz_coden/dust/fabric/client/", b"com/oz_coden/dust/client/")) and "/dust/client/" not in path:
                 raise SystemExit(f"Client dependency in shared or server class: {path}")
-            if "/dust/fabric/" not in path and any(token in code for token in (
-                    b"net/minecraft/", b"net/fabricmc/", b"com/oz_coden/dust/fabric/")):
-                raise SystemExit(f"Platform dependency in policy: {path}")
+            if "/dust/fabric/" not in path:
+                if any(token in code for token in (b"net/fabricmc/", b"com/oz_coden/dust/fabric/",
+                                                   b"net/neoforged/", b"net/minecraftforge/")):
+                    raise SystemExit(f"Loader dependency outside adapter: {path}")
+                if "/dust/minecraft/" not in path:
+                    if b"net/minecraft/" in code or b"com/oz_coden/dust/minecraft/" in code:
+                        raise SystemExit(f"Game dependency in policy: {path}")
+                    if int.from_bytes(code[6:8], "big") != 61:
+                        raise SystemExit(f"Expected Java 17 shared class: {path}")
         if path in ("fabric.mod.json", config, client) or path in policies:
             continue
         if (not path.startswith("com/oz_coden/dust/") or not path.endswith(".class")
