@@ -2,6 +2,8 @@ package com.oz_coden.dust.fabric;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import com.oz_coden.dust.server.ServerPolicy;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.level.Level;
@@ -13,8 +15,12 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.properties.ChestType;
 
-/** Bypass up to 15 empty relays. Cache only coordinates, never inventories, stacks or permissions. */
+/** Walk the live line on every push. Only the first 16 coordinates may be retained. */
 public final class HopperRoute {
+    public interface Relay {
+        void dust$traversed(ServerPolicy options);
+    }
+
     private final BlockPos[] steps = new BlockPos[16];
 
     public static boolean storage(Container container) {
@@ -37,16 +43,28 @@ public final class HopperRoute {
         BlockPos pos = start;
         Direction facing = face.getOpposite();
         var options = ServerOptions.get();
-        for (int i = 0; i < 16; i++) {
-            pos = cache == null ? pos.relative(facing) : cache.next(i, pos, facing);
-            if ((pos.getX() >> 4) != (start.getX() >> 4) || (pos.getZ() >> 4) != (start.getZ() >> 4)
-                    || pos.equals(start)) return false;
+        // Keep references on this stack only. A failed push must not put any relay to sleep.
+        Relay[] visited = options.relayIdle() > 1 ? new Relay[options.routeLimit()] : null;
+        var cursor = options.routeLimit() > 15 ? new BlockPos.MutableBlockPos() : null;
+        for (int i = 0; i <= options.routeLimit(); i++) {
+            if (cache != null && i < cache.steps.length) pos = cache.next(i, pos, facing);
+            else pos = cursor == null ? pos.relative(facing) : cursor.setWithOffset(pos, facing);
+            if (pos.equals(start)) return false;
+            int x = pos.getX() >> 4;
+            int z = pos.getZ() >> 4;
+            if (x != (start.getX() >> 4) || z != (start.getZ() >> 4)) {
+                if (!options.crossChunks() || !(level instanceof ServerLevel server)
+                        || !server.isPositionEntityTicking(pos)
+                        || server.getChunkSource().getChunkNow(x, z) == null) return false;
+            }
             var block = level.getBlockEntity(pos);
             if (block == null || block.isRemoved() || (i == 0 && block != first)) return false;
             var state = block.getBlockState();
             if (state.is(Blocks.HOPPER) && block.getClass() == HopperBlockEntity.class) {
                 var relay = (HopperBlockEntity) block;
                 if (!state.getValue(HopperBlock.ENABLED) || relay.getLootTable() != null || !relay.isEmpty()) return false;
+                if (i == options.routeLimit()) return false;
+                if (visited != null) visited[i] = (Relay) relay;
                 facing = state.getValue(HopperBlock.FACING);
                 continue;
             }
@@ -59,7 +77,12 @@ public final class HopperRoute {
             // A failed insertion restores its source before falling back to the physical first hop.
             for (int slot = 0; slot < source.getContainerSize(); slot++) {
                 if (BarrelTransfer.push(source, target, facing.getOpposite(), slot,
-                        Math.min(amount, options.linkAmount()))) return true;
+                        Math.min(amount, options.linkAmount()))) {
+                    if (visited != null) {
+                        for (int j = 0; j < i; j++) visited[j].dust$traversed(options);
+                    }
+                    return true;
+                }
             }
             return false;
         }

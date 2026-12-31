@@ -5,6 +5,7 @@ import com.oz_coden.dust.client.BatchPlan;
 import com.oz_coden.dust.client.BatchPlan.Mode;
 import com.oz_coden.dust.client.BatchPlan.Scene;
 import com.oz_coden.dust.client.FrameSamples;
+import com.oz_coden.dust.client.DetailPolicy.Frame;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -31,6 +32,14 @@ final class BatchRun {
     private final FrameSamples samples = new FrameSamples();
     private final int number;
     private final StringBuilder csv;
+    private Frame detail = Frame.VANILLA;
+    private int flattened;
+    private int previousFlat;
+    private long sampledFlat;
+
+    Frame frameDetail() { return detail; }
+    void flattened() { flattened++; }
+
     private boolean skipModels;
     private boolean cacheModels;
     private int modelHits;
@@ -64,7 +73,8 @@ final class BatchRun {
                 .append(number >= 6 ? ",prepared,submitted" : "")
                 .append(number >= 7 ? ",reads,hits,reused" : "")
                 .append(number >= 8 ? ",grouped,resting" : "")
-                .append(number == 11 ? ",virtual_hidden" : "").append(number == 12 ? ",model_hits" : "").append('\n');
+                .append(number == 11 ? ",virtual_hidden" : "").append(number >= 12 ? ",model_hits" : "")
+                .append(number == 13 ? ",flat_icons,borders,contents" : "").append('\n');
         this.source = source;
         var held = source.getPlayer().getOffhandItem();
         var id = held.get(DataComponents.MAP_ID);
@@ -73,6 +83,7 @@ final class BatchRun {
         plan = switch (number) {
             case 4 -> BatchPlan.scenes(!map.isEmpty());
             case 5 -> BatchPlan.batch5();
+            case 13 -> BatchPlan.batch13();
             case 12 -> BatchPlan.batch12();
             case 11 -> BatchPlan.batch11();
             case 10 -> BatchPlan.batch10();
@@ -148,6 +159,7 @@ final class BatchRun {
         if (previous != 0) {
             samples.record(now - previous, cost);
             sampledHits += previousHits;
+            sampledFlat += previousFlat;
             if (wall.trial() != null) wall.trial().record();
         }
         if (now - start >= 3_000_000_000L) {
@@ -169,11 +181,13 @@ final class BatchRun {
                     else wall.trial().appendAuto(csv, samples.size());
                 }
             }
-            if (number == 12) csv.append(',').append(sampledHits);
+            if (number >= 12) csv.append(',').append(sampledHits);
+            if (number == 13) csv.append(',').append(sampledFlat).append(',').append(wall.borders())
+                    .append(',').append(wall.contents());
             if (number == 11) csv.append(',').append(wall.trial() == null ? 0 : wall.trial().hidden(samples.size()));
             csv.append('\n');
             samples.clear();
-            sampledHits = 0;
+            sampledHits = sampledFlat = 0;
             wall = null;
             if (++index < plan.size()) return false;
             save();
@@ -183,6 +197,13 @@ final class BatchRun {
         long before = System.nanoTime();
         // Scope the early filter to this wall, never to ordinary world extraction during a run.
         cacheModels = scene.mode() == Mode.MODEL_CACHE;
+        detail = switch (scene.mode()) {
+            case FLAT -> Frame.FLAT;
+            case ICON -> Frame.ICON;
+            case BORDER -> Frame.BORDER;
+            default -> Frame.VANILLA;
+        };
+        flattened = 0;
         modelHits = 0;
         skipModels = scene.mode() == Mode.EARLY;
         try {
@@ -191,6 +212,8 @@ final class BatchRun {
             skipModels = false;
             cacheModels = false;
             previousHits = modelHits;
+            previousFlat = flattened;
+            detail = Frame.VANILLA;
         }
         cost = System.nanoTime() - before;
         if (number >= 6) {

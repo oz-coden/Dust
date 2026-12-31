@@ -9,6 +9,7 @@ import com.oz_coden.dust.fabric.InventoryWatch;
 import com.oz_coden.dust.fabric.HopperRoute;
 import com.oz_coden.dust.fabric.ServerOptions;
 import com.oz_coden.dust.server.ServerCadence;
+import com.oz_coden.dust.server.ServerPolicy;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.Container;
@@ -26,7 +27,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(HopperBlockEntity.class)
-abstract class HopperMixin {
+abstract class HopperMixin implements HopperRoute.Relay {
+    @Unique private ServerPolicy dust$line;
+    @Unique private int dust$budget;
+    @Unique private int dust$delay;
+
+    @Override
+    public void dust$traversed(ServerPolicy options) {
+        // Refresh the lease, never the countdown: continuous traffic must not starve pickups.
+        if (dust$line != options) dust$delay = 0;
+        dust$line = options;
+        dust$budget = 64;
+    }
+
     @Unique private int dust$wait;
 
     @Unique private BarrelSleep dust$sleep;
@@ -88,7 +101,7 @@ abstract class HopperMixin {
         return full;
     }
 
-    // Vanilla has already updated tickedGameTime and reset the cooldown. Entity pickup is independent.
+    // Vanilla has already updated tickedGameTime and reset the cooldown. Polling can be deferred here.
     @Inject(method = "pushItemsTick", allow = 1, cancellable = true, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/block/entity/HopperBlockEntity;tryMoveItems("
                     + "Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;"
@@ -99,17 +112,40 @@ abstract class HopperMixin {
         int idle = options.idle();
         if (hopper.getClass() != HopperBlockEntity.class) return;
         var self = (HopperMixin) (Object) hopper;
-        if (options.wake() && state.getValue(HopperBlock.ENABLED) && hopper.isEmpty()) {
+        if (idle == 1 && !options.wake() && !options.storageSleep() && self.dust$line == null) {
+            self.dust$sleep = null;
+            self.dust$wait = 0;
+            return;
+        }
+        if (!state.getValue(HopperBlock.ENABLED) || hopper.getLootTable() != null || !hopper.isEmpty()) {
+            self.dust$line = null;
+            self.dust$sleep = null;
+            self.dust$wait = 0;
+            return;
+        }
+        boolean relay = self.dust$line == options && self.dust$budget > 0;
+        if (relay) self.dust$budget--;
+        else self.dust$line = null;
+        if (options.wake() || options.storageSleep()) {
             if (self.dust$sleep == null) self.dust$sleep = new BarrelSleep();
             if (self.dust$sleep.observe(level, pos, options)) {
-                self.dust$wait = 0;
+                self.dust$wait = self.dust$delay = 0;
                 if (self.dust$sleep.skip()) ci.cancel();
                 return;
             }
         } else {
             self.dust$sleep = null;
         }
-        if (idle == 1 || !state.getValue(HopperBlock.ENABLED) || !hopper.isEmpty()) self.dust$wait = 0;
+        if (relay) {
+            self.dust$wait = 0;
+            if (self.dust$delay == 0) self.dust$delay = options.relayIdle() - 1;
+            else {
+                self.dust$delay--;
+                ci.cancel();
+            }
+            return;
+        }
+        if (idle == 1) self.dust$wait = 0;
         else if (!ServerCadence.waiting(self.dust$wait, idle)) self.dust$wait = idle - 1;
         else {
             self.dust$wait--;

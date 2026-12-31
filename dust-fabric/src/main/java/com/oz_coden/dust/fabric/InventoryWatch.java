@@ -11,7 +11,6 @@ import net.minecraft.world.level.block.entity.*;
 /** One negative observation for a hopper input or output. Never retain a neighbouring chunk. */
 public final class InventoryWatch {
     public interface Changes {
-        int dust$changes();
         Object dust$stamp();
     }
 

@@ -2,6 +2,7 @@ package com.oz_coden.dust.fabric;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.oz_coden.dust.server.ServerPolicy;
+import com.oz_coden.dust.server.ServerPolicy.Search;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.Collection;
@@ -84,13 +85,30 @@ public final class DropIndex {
 
     public DropIndex(Collection<?> entries) {
         policy = ServerOptions.get();
-        token = new Token(policy.gridDrops());
-        types = policy.indexDrops() ? new IdentityHashMap<>() : null;
-        cells = policy.gridDrops() ? new BitSet[16] : null;
-        ordered = new ArrayList<>(entries.size());
+        // A bounded sample estimates diversity. It never excludes a possible match.
+        int sampled = 0, same = 0, occupied = 0;
+        Item first = null;
+        boolean valid = true;
         for (Object entry : entries) {
-            if (entry.getClass() != ItemEntity.class || ((ItemEntity) entry).getItem().isEmpty()) return;
+            if (entry.getClass() != ItemEntity.class || ((ItemEntity) entry).getItem().isEmpty()) {
+                valid = false;
+                break;
+            }
+            if (policy.autoIndex() && sampled < 64) {
+                var drop = (ItemEntity) entry;
+                var kind = drop.getItem().getItem();
+                if (sampled++ == 0) first = kind;
+                if (first == kind) same++;
+                occupied |= mask(drop.getBoundingBox());
+            }
         }
+        var mode = valid ? policy.search(entries.size(), same * 8 <= sampled * 7, Integer.bitCount(occupied)) : Search.SCAN;
+        boolean grid = mode == Search.GRID || mode == Search.BOTH;
+        token = new Token(grid);
+        types = mode == Search.TYPE || mode == Search.BOTH ? new IdentityHashMap<>() : null;
+        cells = grid ? new BitSet[16] : null;
+        ordered = grid ? new ArrayList<>(entries.size()) : List.of();
+        if (mode == Search.SCAN) return;
         for (Object entry : entries) {
             var item = (ItemEntity) entry;
             ((Member) item).dust$watch(token);
@@ -101,8 +119,8 @@ public final class DropIndex {
                     if (cells[i] == null) cells[i] = new BitSet(entries.size());
                     cells[i].set(ordered.size());
                 }
+                ordered.add(item);
             }
-            ordered.add(item);
         }
         supported = true;
     }
@@ -110,7 +128,12 @@ public final class DropIndex {
     public boolean stale() { return token.dirty || policy != ServerOptions.get(); }
 
     public Collection<?> select(Collection<?> all) {
-        if (!supported || all.size() != ordered.size()) return all;
+        if (!supported || (cells != null && all.size() != ordered.size())) {
+            queries++;
+            examined += all.size();
+            selected += all.size();
+            return all;
+        }
         Query q = ACTIVE.get();
         List<ItemEntity> result = types == null ? ordered : types.getOrDefault(q.kind, List.of());
         // A short type list is cheaper than building the spatial union.

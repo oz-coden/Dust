@@ -15,7 +15,8 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                             boolean restOrbs, boolean samplePackets, boolean watchSources,
                             boolean watchFull, boolean watchMachines, boolean combineXp,
                             int linkAmount, int intake, boolean route, boolean routeCache, boolean autoWatch,
-                            boolean indexDrops, boolean gridDrops, boolean sectionSharing, boolean groundXp) {
+                            boolean indexDrops, boolean gridDrops, boolean sectionSharing, boolean groundXp,
+                            int routeLimit, boolean crossChunks, int relayIdle, boolean storageSleep, boolean autoIndex) {
     public static final Set<String> FEATURES = Set.of(
             "selection", "loads", "biomes", "noise", "palettes", "blend",
             "ranges", "paths", "uniform", "pacing", "goals", "contacts",
@@ -39,6 +40,23 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
         return neighbours < 4 ? 1 : Math.min(3, dropRange);
     }
 
+    public enum Search { SCAN, TYPE, GRID, BOTH }
+
+    /** Automatic selection only uses permitted indexes. Avoid allocating both at once. */
+    public Search search(int size, boolean diverse, int occupied) {
+        if (!autoIndex) return indexDrops ? (gridDrops ? Search.BOTH : Search.TYPE)
+                : gridDrops ? Search.GRID : Search.SCAN;
+        int minimum = switch (priority) {
+            case "memory" -> 128;
+            case "cpu" -> 32;
+            default -> 64;
+        };
+        if (size < minimum) return Search.SCAN;
+        if (diverse && indexDrops) return Search.TYPE;
+        if (gridDrops && occupied >= 4 && size >= minimum * 2) return Search.GRID;
+        return Search.SCAN;
+    }
+
     public String describe() {
         return "Dust | preset=" + preset + " priority=" + priority
                 + " hopper=" + interval + "x" + amount + " idle=" + idle
@@ -53,6 +71,8 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                 + " link=" + linkAmount + " intake=" + intake + " route=" + route + " routeCache=" + routeCache
                 + " autoWatch=" + autoWatch + " index=" + indexDrops + " grid=" + gridDrops
                 + " sections=" + sectionSharing + " groundXp=" + groundXp
+                + " routeLimit=" + routeLimit + " crossChunks=" + crossChunks + " relayIdle=" + relayIdle
+                + " storageSleep=" + storageSleep + " autoIndex=" + autoIndex
                 + " limits=" + packetEntries + "/" + packetKiB + "KiB";
     }
 
@@ -68,11 +88,14 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                 throw new IllegalArgumentException("Repeated key " + key);
             }
         }
-        String preset = choice(settings, "preset", "vanilla", "compatible", "balanced", "performance", "aggressive");
+        String preset = choice(settings, "preset", "vanilla", "compatible", "balanced", "performance", "aggressive", "bulk");
+        boolean bulk = preset.equals("bulk");
+        int batch = bulk ? 64 : 1;
+        boolean autoIndex = flag(settings, "drops.autoIndex", false);
         boolean aggressive = preset.equals("aggressive");
         String priority = choice(settings, "priority", "balanced", "memory", "cpu");
         Set<String> features = new HashSet<>();
-        if (!preset.equals("vanilla")) features.addAll(List.of("candidates", "slots", "goals"));
+        if (!bulk && !preset.equals("vanilla")) features.addAll(List.of("candidates", "slots", "goals"));
         if (preset.equals("balanced") || preset.equals("performance") || aggressive) {
             features.addAll(List.of("selection", "ranges", "loads", "uniform", "paths"));
         }
@@ -86,10 +109,10 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
         boolean memory = priority.equals("memory");
         boolean cpu = priority.equals("cpu");
         var result = new ServerPolicy(preset, priority, features,
-                number(settings, "hopper.interval", 8, 64), number(settings, "hopper.amount", 1, 64),
+                number(settings, "hopper.interval", 8, 64), number(settings, "hopper.amount", batch, 64),
                 number(settings, "hopper.idle", 1, 20), number(settings, "mob.passenger", 1, 20),
                 number(settings, "mob.confined", 1, 20), flag(settings, "crop.speed", false),
-                number(settings, "hopper.chestAmount", 1, 64), flag(settings, "hopper.wake", false),
+                number(settings, "hopper.chestAmount", batch, 64), flag(settings, "hopper.wake", bulk),
                 number(settings, "mob.distant", 1, 20), number(settings, "mob.push", 1, 20),
                 number(settings, "decor.frames", 1, 20), number(settings, "decor.paintings", 1, 20),
                 number(settings, "decor.stands", 1, 20), flag(settings, "chunk.revisit", aggressive),
@@ -102,11 +125,13 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                 flag(settings, "cache.sample", true), flag(settings, "hopper.sources", false),
                 flag(settings, "hopper.full", false), flag(settings, "hopper.machines", false),
                 flag(settings, "xp.combine", false),
-                number(settings, "hopper.linkAmount", 1, 64), number(settings, "hopper.intake", 1, 64),
-                flag(settings, "hopper.route", false), flag(settings, "hopper.routeCache", false),
-                flag(settings, "hopper.autoWatch", false), flag(settings, "drops.index", false),
-                flag(settings, "drops.grid", false), flag(settings, "cache.sections", false),
-                flag(settings, "xp.ground", false));
+                number(settings, "hopper.linkAmount", batch, 64), number(settings, "hopper.intake", batch, 64),
+                flag(settings, "hopper.route", bulk), flag(settings, "hopper.routeCache", false),
+                flag(settings, "hopper.autoWatch", false), flag(settings, "drops.index", autoIndex),
+                flag(settings, "drops.grid", autoIndex), flag(settings, "cache.sections", false),
+                flag(settings, "xp.ground", false), number(settings, "hopper.routeLimit", bulk ? 127 : 15, 127),
+                flag(settings, "hopper.crossChunks", false), number(settings, "hopper.relayIdle", bulk ? 8 : 1, 64),
+                flag(settings, "hopper.storageSleep", bulk), autoIndex);
         if (!settings.isEmpty()) throw new IllegalArgumentException("Unknown keys " + settings.keySet());
         return result;
     }

@@ -1,6 +1,8 @@
 package com.oz_coden.dust.benchmark;
 
 import com.oz_coden.dust.client.BatchPlan;
+import com.oz_coden.dust.client.DetailPolicy;
+import com.oz_coden.dust.client.DetailPolicy.Frame;
 import com.oz_coden.dust.client.ClientPolicy;
 import java.util.List;
 import com.oz_coden.dust.client.Occlusion;
@@ -13,6 +15,22 @@ import java.util.Random;
 final class OcclusionChecks {
     private OcclusionChecks() {}
     private static void sweep() {
+        var frames = BatchPlan.batch13();
+        check(frames.size() == 40 && ClientPolicy.parse(List.of()).frameDetail() == Frame.VANILLA, "batch13 defaults");
+        for (int i = 0; i < 20; i++) {
+            var a = frames.get(i);
+            var b = frames.get(39 - i);
+            check(a.pass() == 1 && b.pass() == 2 && a.mode() == b.mode() && a.kind() == b.kind()
+                    && a.distance() == b.distance(), "batch13 mirror");
+        }
+        for (Frame mode : Frame.values()) {
+            var settings = ClientPolicy.parse(List.of("frames.detail: " + mode.name().toLowerCase(java.util.Locale.ROOT)));
+            check(settings.frameDetail() == mode && DetailPolicy.frame(mode, true, false, 400) == Frame.VANILLA
+                    && DetailPolicy.frame(mode, false, true, 400) == Frame.VANILLA, "protected detail");
+        }
+        check(DetailPolicy.frame(Frame.AUTO, false, false, 64) == Frame.VANILLA
+                && DetailPolicy.frame(Frame.AUTO, false, false, 256) == Frame.FLAT
+                && DetailPolicy.frame(Frame.AUTO, false, false, 257) == Frame.ICON, "auto distances");
         var batch = BatchPlan.batch12();
         check(batch.size() == 28 && ClientPolicy.parse(List.of("frames.cache: true",
                 "signs.outline: auto")).cacheFrames(), "batch12 options");

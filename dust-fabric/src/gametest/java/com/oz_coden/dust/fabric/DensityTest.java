@@ -32,8 +32,9 @@ final class DensityTest {
                 drops.add(item);
                 if (!level.addFreshEntity(item)) throw new AssertionError("spawn");
             }
-            for (int mode = 1; mode <= 3; mode++) {
-                ServerOptions.apply(List.of("drops.index=" + (mode != 2), "drops.grid=" + (mode != 1)));
+            for (int mode = 1; mode <= 4; mode++) {
+                ServerOptions.apply(List.of("drops.index=" + (mode != 2), "drops.grid=" + (mode != 1),
+                        "drops.autoIndex=" + (mode == 4)));
                 var moved = drops.get(95);
                 for (int step = 0; step < 4; step++) {
                     if (step == 1) moved.setPos(p.getX() + 0.1, p.getY(), p.getZ() + 0.2);
