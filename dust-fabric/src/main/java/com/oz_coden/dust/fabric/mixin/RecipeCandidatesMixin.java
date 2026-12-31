@@ -23,6 +23,6 @@ abstract class RecipeCandidatesMixin {
         var all = original.call(map, type);
         if (map != (Object) this || request != type || !FabricRecipes.eligible(type, input, level)) return all;
         if (dust$recipes == null) dust$recipes = new FabricRecipes();
-        return dust$recipes.narrow(all, input);
+        return dust$recipes.narrow(all, input, type);
     }
 }

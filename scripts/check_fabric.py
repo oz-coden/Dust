@@ -55,7 +55,7 @@ with ZipFile(archive) as jar:
              "ChunkSelectionMixin", "ChunkLoadMixin", "BiomeUpscaleMixin", "SmearAccess", "NoiseMixin", "BlendMixin",
              "HolderTimingMixin", "SubmitTimingMixin", "RangeMixin", "PathMixin", "WalkMixin",
              "NavigationScanMixin", "MobAiMixin", "AttributeReadMixin", "AttributeValueMixin",
-             "PlayerSaveMixin", "ServerSaveMixin", "SavePacingMixin", "StrategyAccess", "UniformMixin", "GoalLocksMixin", "BlockContactsMixin", "CollisionBoxesMixin", "RestingItemMixin", "ItemQueryMixin", "ItemSectionMixin", "EmptySlotMixin", "HopperMixin", "CropMixin",
+             "PlayerSaveMixin", "ServerSaveMixin", "SavePacingMixin", "StrategyAccess", "UniformMixin", "GoalLocksMixin", "BlockContactsMixin", "CollisionBoxesMixin", "RestingItemMixin", "ItemQueryMixin", "ItemSectionMixin", "ItemDensityMixin", "MemoryGateMixin", "RepathMixin", "IdleFurnaceMixin", "IdleBrewingMixin", "EmptySlotMixin", "HopperMixin", "CropMixin",
              "InventoryChangeMixin", "DoubleInventoryMixin", "PushMixin", "DecorationMixin", "MapUpdateMixin", "LeafDecayMixin", "RecipeCandidatesMixin", "ShapelessAccess", "TerrainSenderMixin", "SectionStampMixin", "RevisitMixin", "ExperienceMixin", "DropMergeMixin", "DropBoundsMixin", "DropSectionMixin",
              "ServerLevelTraceMixin", "EntityTickListTraceMixin", "ServerChunkCacheTraceMixin",
              "ChunkMapTraceMixin", "PlayerChunkSenderTraceMixin", "MinecraftServerTraceMixin"}

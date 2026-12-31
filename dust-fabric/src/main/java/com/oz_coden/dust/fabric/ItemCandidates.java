@@ -15,6 +15,13 @@ public final class ItemCandidates {
     private static final class Scope { AABB box; }
     private static final ThreadLocal<Scope> ACTIVE = ThreadLocal.withInitial(Scope::new);
 
+    public static final class Density { public int count; }
+
+    public interface Member {
+        void dust$attach(Density density);
+        boolean dust$sparse(int minimum);
+    }
+
     private ItemCandidates() {}
 
     public static List<Entity> query(EntityGetter world, Entity source, AABB box, Predicate<? super Entity> filter) {
@@ -22,6 +29,11 @@ public final class ItemCandidates {
         if (trial == null || source == null || source.getClass() != ItemEntity.class
                 || world.getClass() != ServerLevel.class || source.level() != world
                 || !((ServerLevel) world).getServer().isSameThread() || box.getClass() != AABB.class) {
+            return world.getEntities(source, box, filter);
+        }
+        // A sparse source may still touch a dense neighbour. An ordinary scan covers both.
+        if (!trial.verifying() && source instanceof Member member
+                && member.dust$sparse(ServerOptions.get().candidateMinimum())) {
             return world.getEntities(source, box, filter);
         }
         var scope = ACTIVE.get();

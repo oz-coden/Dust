@@ -205,6 +205,7 @@ public final class ObserverTest {
                     ItemCandidatesTest.check(test, cmd -> run(test, cmd, admin));
                     TuningTest.check(test);
                     ReplayChecks.check(test);
+                    ActiveAreaTest.check(test);
                     BatchTest.check(test);
                     EmptySlotTest.check(test, cmd -> run(test, cmd, admin));
                     SaveTest.check(test, cmd -> run(test, cmd, admin));

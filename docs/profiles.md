@@ -1,5 +1,7 @@
 # Fabric server profiles / Fabric サーバー設定
 
+[Fabric α42 — activity and caches / 稼働制御とキャッシュ](batch19.md)
+
 [Setup / 導入](fabric.md) · Minecraft Java Edition 26.4.1
 
 Use [flat YAML and compatibility switches](switches.md) or the legacy format below. Create `config/dust.properties` using UTF-8. Write one key=value per line. Blank lines and whole lines starting with # are ignored. The server reads this file at startup and on the admin command `/dust config reload`. A missing file restores defaults. Unknown keys, duplicates or invalid values reject the entire file. A failed reload leaves the current state intact. In-game switches are temporary and a successful reload replaces them. Use `/dust config` for the selected profile and tuning values, then `/dust status` for actual feature switches.

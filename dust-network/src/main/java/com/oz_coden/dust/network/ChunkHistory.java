@@ -41,16 +41,26 @@ public final class ChunkHistory {
     }
 
     public static final class Sender {
-        private final int limit;
+        private final int ceiling;
+        private int limit;
+        // Only coordinates of recently evicted entries. No extra chunk payloads.
+        private final LinkedHashMap<Key, Boolean> missed;
         private final LinkedHashMap<Long, Entry> entries = new LinkedHashMap<>();
         private final HashMap<Key, Entry> latest = new HashMap<>();
         private int retained;
         private long revision;
 
-        public Sender(int limit) {
+        public Sender(int limit) { this(limit, limit); }
+
+        public Sender(int initial, int limit) {
+            if (initial < 1 || initial > limit) throw new IllegalArgumentException("Invalid initial budget");
             if (limit < 1 || limit > MAX_BYTES) throw new IllegalArgumentException("Invalid history budget");
-            this.limit = limit;
+            this.ceiling = limit;
+            this.limit = initial;
+            this.missed = initial < limit ? new LinkedHashMap<>() : null;
         }
+
+        public int budget() { return limit; }
 
         public int retained() { return retained; }
 
@@ -77,9 +87,16 @@ public final class ChunkHistory {
                 e.referenced = true;
                 return new Frame(e.frame.revision, entries.keySet().iterator().next(), EMPTY);
             }
+            if (limit < ceiling && missed.remove(key) != null) {
+                limit = Math.min(ceiling, limit * 2);
+                if (limit == ceiling) missed.clear();
+            }
             while (entries.size() >= MAX_ENTRIES || retained + bytes.length > limit) {
                 var old = entries.remove(entries.keySet().iterator().next());
-                latest.remove(old.key, old);
+                if (latest.remove(old.key, old) && limit < ceiling && retained + bytes.length > limit) {
+                    missed.put(old.key, Boolean.TRUE);
+                    if (missed.size() > MAX_ENTRIES) missed.remove(missed.keySet().iterator().next());
+                }
                 retained -= old.frame.size();
             }
             long id = ++revision;

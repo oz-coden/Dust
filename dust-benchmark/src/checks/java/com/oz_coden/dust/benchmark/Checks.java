@@ -18,6 +18,17 @@ import static com.oz_coden.dust.core.Work.Priority.*;
 
 public final class Checks {
     private static void history() {
+        var auto = new ChunkHistory.Sender(4, 16);
+        var rxAuto = new ChunkHistory.Receiver();
+        for (int i : new int[]{0, 1, 2, 0, 1, 2, 0, 1, 2}) {
+            byte[] bytes = {(byte) i, 1, 2, 3};
+            var frame = auto.offer(new ChunkHistory.Key("loop", i), bytes);
+            check(java.util.Arrays.equals(rxAuto.accept(frame), bytes)
+                    && auto.retained() == rxAuto.retained() && auto.retained() <= auto.budget(), "adaptive sync");
+            auto.acknowledge(frame.revision());
+        }
+        check(auto.budget() == 16 && auto.offer(new ChunkHistory.Key("loop", 0),
+                new byte[]{0, 1, 2, 3}).reference(), "adaptive hit");
         var key = new ChunkHistory.Key("base", 3);
         var other = new ChunkHistory.Key("end", 3);
         var out = new ChunkHistory.Sender(8);
@@ -263,6 +274,7 @@ public final class Checks {
     }
 
     public static void main(String[] args) {
+        TrackingCheck.run();
         var gridOnly = ServerPolicy.parse(List.of("recipes.grid=true"));
         if (!gridOnly.gridRecipes() || gridOnly.singleRecipes()
                 || ServerPolicy.parse(List.of("recipes.single=true")).gridRecipes()) {
