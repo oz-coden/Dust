@@ -2,9 +2,11 @@
 
 [English](../README.md) · [日本語](../README.ja.md) · [Design / 設計](design.md)
 
+[Build targets and game bindings / ビルド対象とゲーム本体への接続](targets.md)
+
 See [client commands and rendering benchmarks / クライアント版と描画計測](client.md) for optional client installation.
 
-Minecraft Java Edition 26.4.1 · Java 25 · Dust 0.1.0-alpha.40
+Minecraft Java Edition 26.4.1 · Java 25 · Dust 0.1.0-alpha.41
 
 | Server | Artifact | Directory | Scope / 対応範囲 |
 | --- | --- | --- | --- |

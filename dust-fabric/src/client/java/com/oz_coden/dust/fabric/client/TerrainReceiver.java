@@ -1,5 +1,6 @@
 package com.oz_coden.dust.fabric.client;
 
+import com.oz_coden.dust.minecraft.ChunkPacketCodec;
 import com.oz_coden.dust.fabric.TerrainChannel;
 import com.oz_coden.dust.network.ChunkHistory;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -34,7 +35,7 @@ final class TerrainReceiver {
             var frame = data.frame();
             var bytes = history.accept(frame);
             if (bytes != null) {
-                listener.handleLevelChunkWithLight(TerrainChannel.decode(listener.registryAccess(), bytes));
+                listener.handleLevelChunkWithLight(ChunkPacketCodec.decode(listener.registryAccess(), bytes));
                 if (frame.reference()) return;
             }
             context.responseSender().sendPacket(new TerrainChannel.Receipt(session,

@@ -123,4 +123,4 @@ See [long lines](profiles.md) for the bulk preset and [frame detail](client.md) 
 
 `dust-hooks.yml` に `server.mixins: false` を指定すると、次回起動時に計測用・アクセサーを含むDustの専用サーバー向けMixinをすべて除外する。各機能の許可より優先する。クライアント側、Fabricイベント、コマンド、基本のTick計測は残る。切り分けには `dust.yml` と旧形式の設定を置かない新規環境を使用する。コマンドの表示は要求したモードを示し、差し込みが有効であることまでは保証しない。指定を削除して再起動すると通常に戻る。
 
-[Single-slot recipes and optional terrain replay / 1枠レシピと地形の再送省略](batch17.md)
+[Crafting candidates and optional terrain replay / 作業台の候補と地形の再送省略](batch17.md)

@@ -263,6 +263,11 @@ public final class Checks {
     }
 
     public static void main(String[] args) {
+        var gridOnly = ServerPolicy.parse(List.of("recipes.grid=true"));
+        if (!gridOnly.gridRecipes() || gridOnly.singleRecipes()
+                || ServerPolicy.parse(List.of("recipes.single=true")).gridRecipes()) {
+            throw new AssertionError("independent recipe switches");
+        }
         occlusion();
         OcclusionChecks.run();
         sides();

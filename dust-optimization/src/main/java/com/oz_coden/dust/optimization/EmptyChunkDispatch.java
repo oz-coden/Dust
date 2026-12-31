@@ -3,7 +3,6 @@ package com.oz_coden.dust.optimization;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
-import java.util.concurrent.Future;
 import java.util.concurrent.atomic.LongAdder;
 
 /**
@@ -25,8 +24,8 @@ public final class EmptyChunkDispatch {
         return task -> {
             // CompletableFuture submits this stage after successful completion.
             // Inspect the result without blocking, including for already completed reads.
-            if (source.state() == Future.State.SUCCESS
-                    && source.resultNow() instanceof Optional<?> data && data.isEmpty()) {
+            if (source.isDone() && !source.isCompletedExceptionally()
+                    && source.getNow(null) instanceof Optional<?> data && data.isEmpty()) {
                 empty.increment();
                 if (inline) {
                     task.run();
