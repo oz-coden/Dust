@@ -17,10 +17,10 @@ machines: true
 ```
 
 * With `server.trim: true`, only requested groups of server mixins and their prerequisites load. Explicit exclusions win. The client groups are independent. `server.mixins: false` still blocks every server mixin. The mod entry point, commands and event listeners remain installed.
-* Without trimming, `diagnostics: false` removes the timing hooks alone. Timings may then be absent or incomplete. The group names are defined in [HookSwitches](../dust-fabric/src/main/java/com/oz_coden/dust/fabric/HookSwitches.java).
-* Runtime options cannot restore an omitted hook. A reported policy describes requested settings. Check the startup log for disabled hooks.
+* Without trimming, `diagnostics: false` removes the timing hooks alone. Timings may then be absent or incomplete. The group names are defined in [HookPlan](../dust-fabric/src/main/java/com/oz_coden/dust/fabric/HookPlan.java).
+* Runtime options cannot restore an omitted hook. A reported policy describes requested settings. Check the startup log or use `/dust hooks` (alpha.47 and later) for disabled hooks.
 
-専用サーバーの起動時に読み込む処理を選ぶ。例ではアイテム、水流、設備と必要な変更監視を残す。明示した無効化を優先する。クライアント設定は独立。全サーバーMixinを外して比較する場合は `server.mixins: false` を使う。コマンドやイベント登録は残る。計測用の差し込みだけを外すには通常構成で `diagnostics: false` を指定する。設定の再読み込みで起動時の除外は解除できない。起動ログで除外対象を確認する。
+専用サーバーの起動時に読み込む処理を選ぶ。例ではアイテム、水流、設備と必要な変更監視を残す。明示した無効化を優先する。クライアント設定は独立。全サーバーMixinを外して比較する場合は `server.mixins: false` を使う。コマンドやイベント登録は残る。計測用の差し込みだけを外すには通常構成で `diagnostics: false` を指定する。設定の再読み込みで起動時の除外は解除できない。起動ログまたは α47 以降の `/dust hooks` で除外対象を確認する。
 
 ## Runtime / 動作設定
 

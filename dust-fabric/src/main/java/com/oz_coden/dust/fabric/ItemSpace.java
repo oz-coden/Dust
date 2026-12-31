@@ -1,5 +1,6 @@
 package com.oz_coden.dust.fabric;
 
+import com.oz_coden.dust.minecraft.SectionStamp;
 import com.oz_coden.dust.server.ServerPolicy;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -49,7 +50,7 @@ public final class ItemSpace {
         var chunk = level.getChunkForCollisions(x >> 4, z >> 4);
         if (!(chunk instanceof LevelChunk loaded) || chunk.getClass() != LevelChunk.class) return false;
         var section = loaded.getSection(loaded.getSectionIndex(y));
-        if (!(section instanceof RevisitCache.Stamp token)) return false;
+        if (!(section instanceof SectionStamp token)) return false;
         Object current = token.dust$stamp();
         if (current == stamp && water == wet && x == x0 && y == y0 && z == z0
                 && a == x1 && b == y1 && c == z1) {

@@ -127,7 +127,7 @@ public final class BiomeTest {
             boolean fallback = session.useOriginal(cell, resolver, wrong, null, chunk.getPos().getMinBlockX(),
                     chunk.getMinY(), chunk.getPos().getMinBlockZ(), 0, 0, 0, 1, 1, 1);
             test.assertTrue(fallback && BiomeUpscale.active() == null
-                    && command.apply("biomes").endsWith("cells=0 blocks=0 mismatches=1"), "Mismatch did not disable");
+                    && command.apply("biomes").endsWith("failed | cells=0 blocks=0 mismatches=1"), "Mismatch did not disable");
         } finally {
             session.release();
         }

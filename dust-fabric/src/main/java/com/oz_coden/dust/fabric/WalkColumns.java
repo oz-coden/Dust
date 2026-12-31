@@ -1,5 +1,6 @@
 package com.oz_coden.dust.fabric;
 
+import com.oz_coden.dust.server.FeatureTrial;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.PathfindingContext;

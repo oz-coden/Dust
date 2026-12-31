@@ -1,24 +1,18 @@
 package com.oz_coden.dust.fabric;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.oz_coden.dust.optimization.CandidateFilter;
+import com.oz_coden.dust.server.ServerFeature.Mode;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.longs.LongSpliterator;
-import java.util.Locale;
 import java.util.stream.Collector;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.ChunkPos;
 
 /** Server-thread controls for the optional send selection experiment. */
 public final class ChunkSelection {
-    private enum Mode { OFF, VERIFY, ON }
-
     private static Mode mode = Mode.OFF;
     private static long checked;
     private static long mismatches;
@@ -63,32 +57,15 @@ public final class ChunkSelection {
         checked = mismatches = applied = 0;
     }
 
-    static void enable() { failed = false; mode = Mode.ON; }
-
-    static void stop() {
+    // Selection accumulates samples across mode changes until /dust reset.
+    static void start(Mode requested) {
         failed = false;
-        mode = Mode.OFF;
+        mode = requested;
     }
 
-    static String modeName() {
-        return failed ? "failed" : mode.name().toLowerCase(Locale.ROOT);
-    }
+    static String modeName() { return failed ? "failed" : mode.label(); }
 
-    static LiteralArgumentBuilder<CommandSourceStack> command() {
-        var command = Commands.literal("selection").executes(ctx -> show(ctx.getSource()));
-        for (Mode requested : Mode.values()) {
-            command.then(Commands.literal(requested.name().toLowerCase(Locale.ROOT)).executes(ctx -> {
-                failed = false;
-                mode = requested;
-                return show(ctx.getSource());
-            }));
-        }
-        return command;
-    }
-
-    private static int show(CommandSourceStack source) {
-        source.sendSuccess(() -> Component.literal("Dust | selection " + mode.name().toLowerCase(Locale.ROOT)
-                + " | checked=" + checked + " mismatches=" + mismatches + " applied=" + applied), false);
-        return 1;
+    static String counters() {
+        return "checked=" + checked + " mismatches=" + mismatches + " applied=" + applied;
     }
 }

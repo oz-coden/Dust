@@ -64,7 +64,7 @@ final class PaletteTest {
             var mismatch = new CompoundTag();
             verify.store(mismatch, KEY, codec, air, changed);
             test.assertTrue(mismatch.getStringOr(KEY, "").equals("different"), "Verification changed the output");
-            test.assertTrue(command.apply("palettes").contains("mismatches=1") && SavePalettes.begin(first) == null,
+            test.assertTrue(command.apply("palettes").contains("palettes failed |") && command.apply("palettes").contains("mismatches=1") && SavePalettes.begin(first) == null,
                     "Verification failed to stop on mismatch");
             test.assertTrue(command.apply("status").contains("palettes=failed"), "Stale palette status");
             command.apply("reset");

@@ -65,7 +65,7 @@ final class UniformTest {
                     });
             test.assertTrue(actual == wrong, "Verification replaced the original array");
             factory.createForBlockStates().pack(strategy);
-            test.assertTrue(command.apply("uniform").endsWith("uniform off | checked=1 skipped=0 mismatches=1"),
+            test.assertTrue(command.apply("uniform").endsWith("uniform failed | checked=1 skipped=0 mismatches=1"),
                     "Verification did not disarm on a nonzero index");
             test.assertTrue(command.apply("status").contains("uniform=failed"), "Stale uniform status");
             command.apply("reset");

@@ -3,7 +3,7 @@ package com.oz_coden.dust.fabric.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.oz_coden.dust.fabric.CollisionBoxes;
-import com.oz_coden.dust.fabric.FeatureTrial;
+import com.oz_coden.dust.server.FeatureTrial;
 import java.util.List;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;

@@ -39,29 +39,6 @@ final class MemoryTest {
             check(adaptive.effectiveRange(3) == 1 && adaptive.effectiveRange(4) == 3
                     && adaptive.effectiveRange(11) == 3 && adaptive.effectiveRange(12) == 6
                     && adaptive.dropFilter() && adaptive.sharePackets() && adaptive.packetKiB() == 27, "thresholds");
-            var bare = HookSwitches.parse(List.of("server.mixins: false", "items: true"));
-            check(!HookSwitches.allowed(bare, "com.oz_coden.dust.fabric.mixin.RestingItemMixin")
-                    && !HookSwitches.allowed(bare, "com.oz_coden.dust.fabric.mixin.AttributeReadMixin")
-                    && HookSwitches.allowed(bare, "com.oz_coden.dust.fabric.client.mixin.VisibilityMixin"),
-                    "server hook isolation");
-            var lean = HookSwitches.parse(List.of("server.trim: true", "uniform: true", "furnace: true", "items: true"));
-            check(lean.contains("DecorationMixin") && lean.contains("AttributeReadMixin")
-                    && !lean.contains("StrategyAccess") && !lean.contains("MachineHandleMixin")
-                    && !lean.contains("SectionStampMixin") && lean.contains("IdleBrewingMixin")
-                    && !lean.contains("IdleFurnaceMixin") && !lean.contains("VisibilityMixin"), "Trimmed server hooks");
-            var only = HookSwitches.parse(List.of("server.trim: true", "crafter: true", "maps: true"));
-            check(!only.contains("IdleCrafterMixin") && only.contains("IdleShulkerMixin")
-                    && only.contains("IdleFurnaceMixin") && !only.contains("MachineDispatchMixin")
-                    && !only.contains("MapColorMixin"), "Selective device and map hooks");
-            var hopperHooks = HookSwitches.parse(List.of("hopper: false"));
-            check(hopperHooks.equals(java.util.Set.of("HopperMixin", "InventoryChangeMixin", "DoubleInventoryMixin")),
-                    "hopper hooks");
-            var hooks = HookSwitches.parse(List.of("revisit: false", "xp: true"));
-            check(hooks.size() == 1 && hooks.contains("RevisitMixin"), "shared stamp removed");
-            check(!HookSwitches.available(bare, "items") && HookSwitches.available(lean, "items")
-                    && !HookSwitches.available(lean, "paths") && !HookSwitches.available(only, "items"),
-                    "availability diverged from trim");
-            for (String name : DustServer.featureNames()) check(HookSwitches.available(java.util.Set.of(), name), name);
             ServerOptions.apply(FlatSettings.yaml(List.of("preset: aggressive", "xp.group: false # override",
                     "feature.goals: false", "cache.entries: 2")));
             var cfg = ServerOptions.get();

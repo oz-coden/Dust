@@ -1,13 +1,10 @@
 package com.oz_coden.dust.fabric;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.oz_coden.dust.fabric.mixin.StrategyAccess;
-import java.util.Locale;
+import com.oz_coden.dust.server.ServerFeature.Mode;
+import com.oz_coden.dust.server.VerificationSession;
 import java.util.concurrent.atomic.LongAdder;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
-import net.minecraft.network.chat.Component;
 import net.minecraft.util.BitStorage;
 import net.minecraft.util.ZeroBitStorage;
 import net.minecraft.world.level.chunk.HashMapPalette;
@@ -18,20 +15,13 @@ import net.minecraft.world.level.chunk.Strategy;
 
 /** Skip only the redundant index buffer of a zero-bit 4,096-entry section. */
 public final class UniformPacking {
-    private enum Mode { OFF, VERIFY, ON }
-
-    private static final class Session {
-        final Mode mode;
+    private static final class Session extends VerificationSession {
         final LongAdder checked = new LongAdder();
         final LongAdder skipped = new LongAdder();
-        final LongAdder mismatches = new LongAdder();
-        volatile boolean failed;
 
         Session(Mode mode) {
-            this.mode = mode;
+            super(mode);
         }
-
-        Mode effective() { return failed ? Mode.OFF : mode; }
     }
 
     private static volatile Session current = new Session(Mode.OFF);
@@ -42,7 +32,7 @@ public final class UniformPacking {
     public static <T> int[] encode(BitStorage storage, Palette<T> source, Palette<T> target,
                                    Strategy<T> strategy, Operation<int[]> original) {
         var session = current;
-        if (session.effective() == Mode.OFF
+        if (session.effectiveMode() == Mode.OFF
                 || storage.getClass() != ZeroBitStorage.class || storage.getSize() != 4096
                 || strategy.entryCount() != 4096 || source.getClass() != SingleValuePalette.class
                 || source.getSize() != 1 || target.getClass() != HashMapPalette.class || target.getSize() != 0
@@ -51,12 +41,11 @@ public final class UniformPacking {
         }
 
         T only = source.valueFor(0);
-        if (session.mode == Mode.VERIFY) {
+        if (session.verifying()) {
             int[] indices = original.call(storage, source, target);
             session.checked.increment();
             if (target.getSize() != 1 || target.valueFor(0) != only || !zeros(indices)) {
-                session.mismatches.increment();
-                session.failed = true;
+                session.mismatch();
             }
             return indices;
         }
@@ -74,36 +63,13 @@ public final class UniformPacking {
         return true;
     }
 
-    static void clear() {
-        current = new Session(current.effective());
-    }
+    static void start(Mode mode) { current = new Session(mode); }
+    static void clear() { start(current.effectiveMode()); }
+    static String modeName() { return current.stateName(); }
 
-    static void enable() { current = new Session(Mode.ON); }
-
-    static void stop() {
-        current = new Session(Mode.OFF);
-    }
-
-    static String modeName() {
-        return current.failed ? "failed" : current.effective().name().toLowerCase(Locale.ROOT);
-    }
-
-    static LiteralArgumentBuilder<CommandSourceStack> command() {
-        var command = Commands.literal("uniform").executes(ctx -> show(ctx.getSource()));
-        for (Mode mode : Mode.values()) {
-            command.then(Commands.literal(mode.name().toLowerCase(Locale.ROOT)).executes(ctx -> {
-                current = new Session(mode);
-                return show(ctx.getSource());
-            }));
-        }
-        return command;
-    }
-
-    private static int show(CommandSourceStack source) {
+    static String counters() {
         var session = current;
-        source.sendSuccess(() -> Component.literal("Dust | uniform " + session.effective().name().toLowerCase(Locale.ROOT)
-                + " | checked=" + session.checked.sum() + " skipped=" + session.skipped.sum()
-                + " mismatches=" + session.mismatches.sum()), false);
-        return 1;
+        return "checked=" + session.checked.sum() + " skipped=" + session.skipped.sum()
+                + " mismatches=" + session.mismatches();
     }
 }

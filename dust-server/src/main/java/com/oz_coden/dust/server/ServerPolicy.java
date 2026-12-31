@@ -1,9 +1,6 @@
 package com.oz_coden.dust.server;
 
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /** Immutable server-thread policy. Validate the entire file before changing any switch. */
@@ -33,10 +30,8 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
     public record Network(int terrainMiB, boolean automaticHistory, int initialMiB) {}
     public record Recipes(boolean singleRecipes, boolean gridRecipes, boolean cooking) {}
 
-    public static final Set<String> FEATURES = Set.of(
-            "selection", "loads", "biomes", "noise", "palettes", "blend",
-            "ranges", "paths", "uniform", "pacing", "goals", "contacts",
-            "collisions", "items", "candidates", "slots", "walk");
+    public static final Set<String> FEATURES = java.util.Arrays.stream(ServerFeature.values())
+            .map(ServerFeature::id).collect(java.util.stream.Collectors.toUnmodifiableSet());
 
     public ServerPolicy {
         enabled = Set.copyOf(enabled);
@@ -147,158 +142,11 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                 + " leafBudget=" + leafBudget() + " candidateMin=" + candidateMinimum()
                 + " singleRecipes=" + singleRecipes() + " gridRecipes=" + gridRecipes() + " terrainMiB=" + terrainMiB()
                 + " " + items + " " + machines + " " + mobs + " " + decor
-                + " " + terrain + " " + network + " " + recipes + " " + drops + " limits=" + packetEntries() + "/" + packetKiB() + "KiB";
+                + " " + terrain + " " + network + " " + recipes + " " + drops + " limits=" + packetEntries() + "/" + packetKiB() + "KiB"
+                + " requestedFeatures=" + enabled.stream().sorted().toList();
     }
 
     public static ServerPolicy parse(List<String> lines) {
-        Map<String, String> settings = new HashMap<>();
-        for (String line : lines) {
-            String text = line.strip();
-            if (text.isEmpty() || text.startsWith("#")) continue;
-            int eq = text.indexOf('=');
-            if (eq < 1) throw new IllegalArgumentException("Expected key=value");
-            String key = text.substring(0, eq).strip();
-            if (settings.put(key, text.substring(eq + 1).strip()) != null) {
-                throw new IllegalArgumentException("Repeated key " + key);
-            }
-        }
-        String preset = choice(settings, "preset", "vanilla", "compatible", "balanced", "performance", "aggressive", "bulk");
-        boolean bulk = preset.equals("bulk");
-        int batch = bulk ? 64 : 1;
-        boolean virtual = flag(settings, "hopper.virtual", false);
-        boolean autoIndex = flag(settings, "drops.autoIndex", false);
-        boolean aggressive = preset.equals("aggressive");
-        String priority = choice(settings, "priority", "balanced", "memory", "cpu");
-        Set<String> features = new HashSet<>();
-        if (!bulk && !preset.equals("vanilla")) features.addAll(List.of("slots", "goals"));
-        if (aggressive) features.add("candidates");
-        if (preset.equals("balanced") || preset.equals("performance") || aggressive) {
-            features.addAll(List.of("selection", "ranges", "loads", "uniform", "paths"));
-        }
-        if (preset.equals("performance") || aggressive) {
-            features.addAll(List.of("noise", "blend", "biomes", "palettes", "walk"));
-        }
-        for (String name : FEATURES) {
-            if (flag(settings, "feature." + name, features.contains(name))) features.add(name);
-            else features.remove(name);
-        }
-        boolean memory = priority.equals("memory");
-        boolean cpu = priority.equals("cpu");
-        boolean automatic = flag(settings, "network.auto", false);
-        int terrainMiB = number(settings, "network.mib", automatic && !memory ? 8 : 4, 16);
-        var hopper = new Hopper(
-                number(settings, "hopper.interval", 8, 64),
-                number(settings, "hopper.amount", batch, 64),
-                number(settings, "hopper.idle", 1, 20),
-                number(settings, "hopper.chestAmount", batch, 64),
-                flag(settings, "hopper.wake", bulk),
-                number(settings, "hopper.linkAmount", batch, 64),
-                number(settings, "hopper.intake", batch, 64));
-        var routing = new Routing(
-                flag(settings, "hopper.route", bulk || virtual),
-                flag(settings, "hopper.routeCache", false),
-                flag(settings, "hopper.autoWatch", false),
-                number(settings, "hopper.routeLimit", bulk ? 127 : 15, 127),
-                flag(settings, "hopper.crossChunks", false),
-                number(settings, "hopper.relayIdle", bulk ? 8 : 1, 64),
-                virtual);
-        var watching = new Watching(
-                flag(settings, "hopper.sources", false),
-                flag(settings, "hopper.full", false),
-                flag(settings, "hopper.machines", false),
-                flag(settings, "hopper.storageSleep", bulk));
-        var mobs = new Mobs(
-                number(settings, "mob.passenger", 1, 20),
-                number(settings, "mob.confined", 1, 20),
-                number(settings, "mob.distant", 1, 20),
-                number(settings, "mob.push", 1, 20),
-                number(settings, "mob.range", 48, 256),
-                number(settings, "mob.inactive", 1, 20),
-                number(settings, "mob.repath", 20, 100),
-                flag(settings, "mob.memories", false));
-        var decor = new Decor(
-                number(settings, "decor.frames", 1, 20),
-                number(settings, "decor.paintings", 1, 20),
-                number(settings, "decor.stands", 1, 20),
-                number(settings, "decor.mapEvery", 1, 6),
-                flag(settings, "decor.mapWake", true),
-                flag(settings, "decor.mapAuto", false));
-        var experience = new Experience(
-                flag(settings, "xp.group", aggressive),
-                flag(settings, "xp.rest", false),
-                flag(settings, "xp.combine", false),
-                flag(settings, "xp.ground", false));
-        var drops = new Drops(
-                flag(settings, "drops.filter", aggressive && !cpu),
-                number(settings, "drops.range", aggressive ? 3 : 1, 6),
-                flag(settings, "drops.adaptive", false),
-                flag(settings, "drops.index", autoIndex),
-                flag(settings, "drops.grid", autoIndex),
-                autoIndex,
-                flag(settings, "drops.pile", false),
-                flag(settings, "drops.fit", false),
-                number(settings, "drops.wetMerge", 1, 8));
-        var items = new Items(
-                number(settings, "candidates.minimum", 64, 4096),
-                flag(settings, "items.cells", false),
-                flag(settings, "items.water", false),
-                flag(settings, "items.flow", false),
-                number(settings, "items.minimum", 1, 4096));
-        var machines = new Machines(
-                flag(settings, "sleep.furnace", false),
-                flag(settings, "sleep.brewing", false),
-                flag(settings, "sleep.crafter", false),
-                flag(settings, "sleep.shulker", false),
-                flag(settings, "sleep.events", false),
-                flag(settings, "sleep.detach", false));
-        var terrain = new Terrain(
-                flag(settings, "chunk.revisit", aggressive),
-                flag(settings, "crop.speed", false),
-                flag(settings, "leaves.fast", false),
-                number(settings, "leaves.perTick", 8, 1024),
-                flag(settings, "leaves.distance", false),
-                flag(settings, "leaves.spread", false),
-                number(settings, "leaves.batch", 384, 4096));
-        var packets = new Packets(
-                flag(settings, "cache.share", aggressive && !cpu),
-                number(settings, "cache.entries", memory ? 32 : cpu ? 128 : 64, 512),
-                number(settings, "cache.kib", memory ? 2048 : cpu ? 16384 : 8192, 65536),
-                flag(settings, "cache.sample", true),
-                flag(settings, "cache.sections", false));
-        var network = new Network(
-                flag(settings, "network.terrain", false) ? terrainMiB : 0,
-                automatic,
-                number(settings, "network.initialMiB", Math.min(2, terrainMiB), terrainMiB));
-        var recipes = new Recipes(
-                flag(settings, "recipes.single", false),
-                flag(settings, "recipes.grid", false),
-                flag(settings, "recipes.cooking", false));
-        if (mobs.repath() < 20) throw new IllegalArgumentException("mob.repath must be in 20..100");
-        if (machines.detach() && !machines.eventSleep()) {
-            throw new IllegalArgumentException("sleep.detach requires sleep.events");
-        }
-        var result = new ServerPolicy(preset, priority, features, hopper, routing, watching, mobs, decor,
-                experience, drops, items, machines, terrain, packets, network, recipes);
-        if (!settings.isEmpty()) throw new IllegalArgumentException("Unknown keys " + settings.keySet());
-        return result;
-    }
-
-    private static boolean flag(Map<String, String> map, String key, boolean fallback) {
-        return Boolean.parseBoolean(choice(map, key, Boolean.toString(fallback), "true", "false"));
-    }
-
-    private static String choice(Map<String, String> map, String key, String fallback, String... choices) {
-        String value = map.remove(key);
-        if (value == null || value.equals(fallback)) return fallback;
-        for (String option : choices) if (value.equals(option)) return value;
-        throw new IllegalArgumentException("Invalid " + key);
-    }
-
-    private static int number(Map<String, String> map, String key, int fallback, int max) {
-        String value = map.remove(key);
-        if (value == null) return fallback;
-        int n = Integer.parseInt(value);
-        if (n < 1 || n > max) throw new IllegalArgumentException(key + " must be in 1.." + max);
-        return n;
+        return new ServerSettings(lines).policy();
     }
 }

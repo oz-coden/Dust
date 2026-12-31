@@ -1,5 +1,6 @@
 package com.oz_coden.dust.fabric;
 
+import com.oz_coden.dust.minecraft.SectionStamp;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
@@ -47,7 +48,7 @@ public final class WaterFlow {
         var chunk = level.getChunkForCollisions(x >> 4, z >> 4);
         if (!(chunk instanceof LevelChunk loaded) || loaded.getClass() != LevelChunk.class) return state.getFlow(level, pos);
         var section = loaded.getSection(loaded.getSectionIndex(y));
-        if (!(section instanceof RevisitCache.Stamp token)) return state.getFlow(level, pos);
+        if (!(section instanceof SectionStamp token)) return state.getFlow(level, pos);
         Object key = token.dust$stamp();
         long location = pos.asLong();
         boolean valid = key == stamp && generation == epoch;

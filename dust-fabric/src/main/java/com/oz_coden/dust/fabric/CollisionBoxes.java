@@ -1,5 +1,6 @@
 package com.oz_coden.dust.fabric;
 
+import com.oz_coden.dust.server.FeatureTrial;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.phys.AABB;

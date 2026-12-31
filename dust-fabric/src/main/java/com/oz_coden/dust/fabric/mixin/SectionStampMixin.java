@@ -1,6 +1,6 @@
 package com.oz_coden.dust.fabric.mixin;
 
-import com.oz_coden.dust.fabric.RevisitCache;
+import com.oz_coden.dust.minecraft.SectionStamp;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import org.spongepowered.asm.mixin.Mixin;
@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(LevelChunkSection.class)
-abstract class SectionStampMixin implements RevisitCache.Stamp {
+abstract class SectionStampMixin implements SectionStamp {
     @Unique private Object dust$token;
 
     @Override

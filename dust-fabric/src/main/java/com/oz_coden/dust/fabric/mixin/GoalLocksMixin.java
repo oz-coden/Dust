@@ -2,7 +2,7 @@ package com.oz_coden.dust.fabric.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.oz_coden.dust.fabric.GoalLocks;
-import com.oz_coden.dust.fabric.FeatureTrial;
+import com.oz_coden.dust.server.FeatureTrial;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Set;

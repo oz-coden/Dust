@@ -5,6 +5,10 @@ The flat YAML keys remain valid. Internally, 13 typed groups replace the long
 policy argument list and the catch-all experiments record. Integrations that
 construct or unpack the Java record directly must migrate.
 
+> **alpha.46 compatibility** · Enabling `chunk.revisit` (including via `aggressive`) with the `revisit` hook present and `sectionStamp: false` can crash a server during chunk transmission. Upgrade to alpha.47 or set `chunk.revisit: false` before starting the server.
+>
+> **α46 の注意点** · `revisit` の差し込みが残った状態で `sectionStamp: false` を指定し、`chunk.revisit` を有効にすると、チャンク送信時にサーバーが停止する場合がある。`aggressive` も対象。α47 に更新するか、起動前に `chunk.revisit: false` を指定する。
+
 ## Machine wake-up / 設備の復帰
 
 With `sleep.events: true`, a sleeping device now retains its place in the

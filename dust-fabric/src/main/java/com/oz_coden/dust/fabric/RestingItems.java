@@ -1,5 +1,6 @@
 package com.oz_coden.dust.fabric;
 
+import com.oz_coden.dust.server.FeatureTrial;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -23,7 +24,7 @@ public final class RestingItems {
                 && (!(entity instanceof ItemCandidates.Member member) || member.dust$sparse(policy.minimum()))) {
             return level.noCollision(entity, box);
         }
-        boolean useCells = (policy.cellCache() || policy.water()) && entity.getClass() == ItemEntity.class
+        boolean useCells = ServerOptions.itemCells() && entity.getClass() == ItemEntity.class
                 && entity instanceof ItemSpace.Member && level.getClass() == ServerLevel.class
                 && entity.level() == level && box.getClass() == AABB.class;
         // Do not allocate per-item state for flying drops or scan the halo twice on a cache miss.

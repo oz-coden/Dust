@@ -1,11 +1,12 @@
 package com.oz_coden.dust.fabric;
 
+import com.oz_coden.dust.server.FeatureTrial;
 import java.util.Set;
 import net.minecraft.server.level.ServerPlayer;
 
 /** One call to collectSpawningChunks. Retain player references only for this synchronous traversal. */
 public final class SpawnBatch {
-    public static final FeatureTrial TRIAL = new FeatureTrial("spawning", "batches", "checks");
+    public static final FeatureTrial TRIAL = new FeatureTrial("batches", "checks");
     private static final int MAX_PLAYERS = 8;
     private final ServerPlayer[] players;
     private final FeatureTrial.Session owner;

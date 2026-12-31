@@ -1,5 +1,7 @@
 package com.oz_coden.dust.fabric;
 
+import com.oz_coden.dust.server.FeatureTrial;
+import com.oz_coden.dust.server.ServerFeature.Mode;
 import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.List;
@@ -133,7 +135,7 @@ final class EmptySlotTest implements ContainerListener, ContainerSynchronizer {
             for (int pair = -12; pair < 10; pair++) {
                 for (int a = 0; a < 2; a++) {
                     int mode = (pair + a) & 1;
-                    FeatureTrial.SLOTS.start(mode == 1 ? FeatureTrial.Mode.ON : FeatureTrial.Mode.OFF);
+                    FeatureTrial.SLOTS.start(mode == 1 ? Mode.ON : Mode.OFF);
                     long bytes = bean.getCurrentThreadAllocatedBytes();
                     long cpu = bean.getCurrentThreadCpuTime();
                     for (int n = 0; n < 2048; n++) menu.broadcastChanges();

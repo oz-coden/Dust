@@ -67,7 +67,7 @@ final class BlendTest {
         test.assertTrue(StructureBlend.active().fill(source, pieces, links, bounds, context, out, v, changed),
                 "Verification skipped");
         String stopped = command.apply("blend");
-        test.assertTrue(stopped.startsWith("Dust | blend off") && stopped.endsWith("mismatches=1")
+        test.assertTrue(stopped.startsWith("Dust | blend failed") && stopped.endsWith("mismatches=1")
                 && Float.floatToRawIntBits(out.get(0)) == Float.floatToRawIntBits(-0.0f), stopped);
         command.apply("reset");
         test.assertTrue(command.apply("blend").endsWith("off | volumes=0 skipped=0 mismatches=0"), "Stale blend state");

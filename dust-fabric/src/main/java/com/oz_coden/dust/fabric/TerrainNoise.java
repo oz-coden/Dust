@@ -1,13 +1,10 @@
 package com.oz_coden.dust.fabric;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.oz_coden.dust.fabric.mixin.SmearAccess;
-import java.util.Locale;
+import com.oz_coden.dust.server.ServerFeature.Mode;
+import com.oz_coden.dust.server.VerificationSession;
 import java.util.concurrent.atomic.LongAdder;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.levelgen.densityfunction.DensityBuffer;
 import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;
 import net.minecraft.world.level.levelgen.densityfunction.ScopedDensityBuffer;
@@ -16,19 +13,14 @@ import net.minecraft.world.level.levelgen.synth.PerlinNoise;
 import net.minecraft.world.level.levelgen.synth.SmearedPerlinNoise;
 
 /** One session per switch. Workers only retain a fixed-size, numeric scratch space. */
-public final class TerrainNoise {
-    private enum Mode { OFF, VERIFY, ON }
-
+public final class TerrainNoise extends VerificationSession {
     private static final ThreadLocal<Scratch> LOCAL = ThreadLocal.withInitial(Scratch::new);
     private static volatile TerrainNoise current = new TerrainNoise(Mode.OFF);
-    private final Mode mode;
     private final LongAdder plain = new LongAdder();
     private final LongAdder smeared = new LongAdder();
-    private final LongAdder mismatches = new LongAdder();
-    private volatile boolean failed;
 
     private TerrainNoise(Mode mode) {
-        this.mode = mode;
+        super(mode);
     }
 
     private static final class Scratch {
@@ -55,7 +47,7 @@ public final class TerrainNoise {
     public boolean fill(GradientNoise noise, byte[] table, double ox, double oy, double oz,
                         DensityBuffer buffer, DensityVolume volume, double horizontal, double vertical,
                         float amplitude, Operation<Void> original) {
-        if (!supported(volume, horizontal, vertical, amplitude) || failed
+        if (!supported(volume, horizontal, vertical, amplitude) || failed()
                 || (buffer.getClass() != DensityBuffer.class && buffer.getClass() != ScopedDensityBuffer.class)
                 || buffer.size() != NoiseColumns.POINTS) return false;
         SmearAccess smear = null;
@@ -71,14 +63,14 @@ public final class TerrainNoise {
         try {
             var values = buffer.asArrayUnsafe();
             var target = values;
-            if (mode == Mode.VERIFY) {
+            if (verifying()) {
                 if (scratch.candidate == null) scratch.candidate = new float[NoiseColumns.POINTS];
                 target = scratch.candidate;
                 System.arraycopy(values, 0, target, 0, NoiseColumns.POINTS);
             }
             scratch.plan.prepare(volume, vertical, oy, smear);
             NoiseColumns.accumulate(scratch.plan, target, volume, horizontal, amplitude, table, ox, oz);
-            if (mode == Mode.VERIFY) {
+            if (verifying()) {
                 original.call(buffer, volume, horizontal, vertical, amplitude);
                 compare(values, target);
             }
@@ -92,48 +84,19 @@ public final class TerrainNoise {
     private void compare(float[] values, float[] candidate) {
         for (int i = 0; i < NoiseColumns.POINTS; i++) {
             if (Float.floatToRawIntBits(values[i]) != Float.floatToRawIntBits(candidate[i])) {
-                mismatches.increment();
-                failed = true;
+                mismatch();
                 return;
             }
         }
     }
 
-    private Mode effectiveMode() {
-        return failed ? Mode.OFF : mode;
-    }
+    static void start(Mode mode) { current = new TerrainNoise(mode); }
+    static void clear() { start(current.effectiveMode()); }
+    static String modeName() { return current.stateName(); }
 
-    static void clear() {
-        current = new TerrainNoise(current.effectiveMode());
-    }
-
-    static void enable() { current = new TerrainNoise(Mode.ON); }
-
-    static void stop() {
-        current = new TerrainNoise(Mode.OFF);
-    }
-
-    static String modeName() {
-        return current.failed ? "failed" : current.effectiveMode().name().toLowerCase(Locale.ROOT);
-    }
-
-    static LiteralArgumentBuilder<CommandSourceStack> command() {
-        var command = Commands.literal("noise").executes(ctx -> show(ctx.getSource()));
-        for (Mode mode : Mode.values()) {
-            command.then(Commands.literal(mode.name().toLowerCase(Locale.ROOT)).executes(ctx -> {
-                current = new TerrainNoise(mode);
-                return show(ctx.getSource());
-            }));
-        }
-        return command;
-    }
-
-    private static int show(CommandSourceStack source) {
+    static String counters() {
         var session = current;
-        source.sendSuccess(() -> Component.literal("Dust | noise "
-                + session.effectiveMode().name().toLowerCase(Locale.ROOT)
-                + " | plain=" + session.plain.sum() + " smeared=" + session.smeared.sum()
-                + " mismatches=" + session.mismatches.sum()), false);
-        return 1;
+        return "plain=" + session.plain.sum() + " smeared=" + session.smeared.sum()
+                + " mismatches=" + session.mismatches();
     }
 }
