@@ -2,13 +2,14 @@
 
 Minecraft Java Edition 26.4.1 · Java 25 · Fabric Loader 0.20.1 · Fabric API 0.170.1+26.4.1
 
-Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.37.jar` in `mods/`. The same JAR can run on a dedicated server, on a client, or on both. Client installation does not activate dedicated server hooks in singleplayer.
+Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.38.jar` in `mods/`. The same JAR can run on a dedicated server, on a client, or on both. Client installation does not activate dedicated server hooks in singleplayer.
 
-検証用のゲームディレクトリを用意し、`mods/` に Fabric API と `dust-0.1.0-alpha.37.jar` を各1個入れる。専用サーバーだけ、クライアントだけ、両方のいずれでも使える。シングルプレイで専用サーバー向けの処理は動かない。
+検証用のゲームディレクトリを用意し、`mods/` に Fabric API と `dust-0.1.0-alpha.38.jar` を各1個入れる。専用サーバーだけ、クライアントだけ、両方のいずれでも使える。シングルプレイで専用サーバー向けの処理は動かない。
 
 | Command | Effect / 効果 |
 | --- | --- |
 | `/dustclient` | Show the current server’s Fabric peer_v1 advertisement and detail setting. 接続先の対応状況と描画設定を表示。 |
+| `/dustclient gui` | Edit rendering and equipment for this connection. 接続中の描画と装備の表示を画面で調整。 |
 | `/dustclient borderCache on` · `/dustclient borderCache off` | Toggle reuse of visible frame models. 表示中の枠モデルの再利用をオン・オフ。 |
 | `/dustclient frames flat` · `/dustclient frames vanilla` | Flatten eligible items or restore standard geometry. 対応アイテムを平面化・通常の形状に戻す。 |
 | `/dustclient border hide` · `/dustclient border show` | Toggle item-only display at all distances. 全距離で中身入り額縁の枠を隠す設定をオン・オフ。 |
@@ -22,6 +23,7 @@ Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.37
 | `/dustclient occlusion on\|leaves\|auto\|auto_leaves\|off` | Enable opaque walls, include opaque leaves, or disable. 壁・不透明な葉を含む壁・オフを選択。 |
 | `/dustclient gear` | Configure equipment display by subject and layer. 対象・部位別の装備表示設定。 |
 | `/dustclient reload` | Reload [client defaults](switches.md) for this connection. 接続中に設定ファイルを再読込。 |
+| `/dustbatch15` · `/dustbatch15 stop` | Compare storage, signs and an optional map at 10 and 20 blocks. 距離別の倉庫・看板・地図を比較。 |
 | `/dustbatch14` · `/dustbatch14 stop` | Compare frame reuse, flat models and item-only rendering. 枠の再利用・平面化・中身だけの描画を比較。 |
 | `/dustbatch13` · `/dustbatch13 stop` | Compare frame geometry and flat icons. 額縁と平面アイコンの比較。 |
 | `/dustbatch12` · `/dustbatch12 stop` | Baked item models and sign outline costs. 額縁モデルと発光看板の比較・中止。 |
@@ -219,3 +221,13 @@ Set `frames.cacheBorder: true` in `config/dust-client.yml` or run `/dustclient b
 Run `/dustbatch14` in singleplayer using the Batch 13 setup. Allow about 144 seconds. Each of four scenes at 10 blocks compares normal rendering, border reuse, border and item reuse, flat models, items only and flat items only in both orders. The 48 intervals include one second of warmup each. Divide border_hits, model_hits and flat_icons by frames for per-frame counts. An unsupported model can legitimately fall back. The older commands retain their formats.
 
 Batch 13 と同じ準備で `/dustbatch14` を実行する。10ブロック先の4場面で、通常・枠再利用・枠と中身の再利用・平面化・中身だけ・平面の中身だけを往復で比較する。48区間で約144秒。各区間の最初の1秒は除外する。border_hits、model_hits、flat_icons は frames で割ると1フレームあたりの適用枚数になる。未対応モデルは通常描画を使う。過去の測定形式は維持する。
+
+## Batch 15 · Settings and map walls / 表示設定と地図の壁
+
+Use `/dustclient gui` outside a benchmark to adjust frames, sign outlines, occlusion and equipment. Click a value to cycle it. In Equipment, change the target before changing a layer. Apply changes the current connection only. Cancel and Escape discard the draft. For persistent preferences, use [dust-client.yml](switches.md). A hook disabled at startup stays disabled.
+
+計測を止めて `/dustclient gui` を実行する。描画タブで額縁、看板、遮蔽を、装備タブで対象ごとの表示を切り替えられる。ボタンを押すたびに次の値に進む。「適用」は現在の接続中だけ有効。「キャンセル」と Esc は変更を破棄する。永続化には [dust-client.yml](switches.md) を使う。起動時に除外したフックは画面から有効にできない。
+
+Run `/dustbatch15` in singleplayer with the Batch 4 setup. At 10 and 20 blocks, compare storage walls and glowing signs in both orders. To add map walls, open a map first and keep the loaded filled map in the offhand. The wall displays 60 copies of that map. Allow about 96 seconds without a map or 132 seconds with one. The snapshot case reuses a fixed scene for measurement only. The command never changes the active display preferences.
+
+Batch 4 と同じシングルプレイの空中で `/dustbatch15` を実行する。10・20 ブロック先の倉庫と発光看板を往復で比較する。地図を開いて読み込み、オフハンドに持って開始すると同じ地図を60枚並べた条件を追加する。地図なしは32区間で約96秒、ありは44区間で約132秒。SNAPSHOT は固定した場面の描画状態を再利用する試験専用の条件。接続中の表示設定は変更しない。

@@ -58,7 +58,7 @@ public final class BatchTest {
                     && cpu.search(256, false, 16) == Search.GRID && cpu.search(256, false, 1) == Search.SCAN
                     && manual.search(256, true, 16) == Search.SCAN, "index selection");
             for (String key : List.of("hopper.chestAmount=65", "hopper.wake=yes", "mob.push=0", "mob.distant=21",
-                    "decor.frames=-1", "decor.paintings=100", "decor.stands=0", "chunk.revisit=always", "xp.group=1",
+                    "decor.mapEvery=0", "decor.mapEvery=7", "leaves.fast=1", "decor.frames=-1", "decor.paintings=100", "decor.stands=0", "chunk.revisit=always", "xp.group=1",
                     "hopper.sources=1", "hopper.full=always", "hopper.machines=2", "xp.combine=yes",
                     "hopper.linkAmount=65", "hopper.intake=0", "hopper.route=1", "hopper.routeCache=maybe",
                     "hopper.routeLimit=0", "hopper.routeLimit=128", "hopper.crossChunks=maybe",
@@ -71,6 +71,18 @@ public final class BatchTest {
                     require(ServerOptions.get() == defaults, "partial reload");
                 }
             }
+            require(defaults.mapEvery() == 1 && !defaults.fastLeaves(), "map and leaf defaults");
+            for (int stride = 1; stride <= 6; stride++) {
+                for (int id = -6; id <= 6; id++) {
+                    var cadence = new com.oz_coden.dust.server.MapCadence();
+                    require(cadence.due(5, stride, id), "initial map");
+                    int sampled = 0;
+                    for (int i = 0; i < 60; i++) if (cadence.due(5, stride, id)) sampled++;
+                    require(sampled == 60 / stride && cadence.due(6, stride, id), "map replacement");
+                    require(cadence.due(6, 1, id), "map reset");
+                }
+            }
+            decay(level, p.above(40));
             chest(level, p, false);
             chest(level, p, true);
             wake(level, p);
@@ -84,6 +96,27 @@ public final class BatchTest {
         } finally {
             ServerOptions.apply(List.of());
         }
+    }
+
+    private static void decay(ServerLevel level, BlockPos pos) {
+        var leaf = Blocks.OAK_LEAVES.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.LeavesBlock.DISTANCE, 1);
+        var persistent = leaf.setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
+        for (boolean enabled : List.of(false, true)) {
+            ServerOptions.apply(List.of("leaves.fast=" + enabled));
+            for (var state : List.of(leaf, persistent)) {
+                level.setBlock(pos, state, 2);
+                state.tick(level, pos, net.minecraft.util.RandomSource.create(37L));
+                require(level.isEmptyBlock(pos) == (state == leaf && enabled), "leaf decay");
+                level.removeBlock(pos, false);
+            }
+        }
+        level.setBlock(pos.below(), Blocks.OAK_LOG.defaultBlockState(), 2);
+        level.setBlock(pos, leaf, 2);
+        leaf.tick(level, pos, net.minecraft.util.RandomSource.create(37L));
+        require(level.getBlockState(pos) == leaf, "supported leaves");
+        level.removeBlock(pos, false);
+        level.removeBlock(pos.below(), false);
     }
 
     private static void chest(ServerLevel level, BlockPos p, boolean pair) {

@@ -83,15 +83,16 @@ final class BatchRun {
                 .append(number >= 8 ? ",grouped,resting" : "")
                 .append(number == 11 ? ",virtual_hidden" : "").append(number >= 12 ? ",model_hits" : "")
                 .append(number >= 13 ? ",flat_icons,borders,contents" : "")
-                .append(number == 14 ? ",border_hits" : "").append('\n');
+                .append(number >= 14 ? ",border_hits" : "").append('\n');
         this.source = source;
         var held = source.getPlayer().getOffhandItem();
         var id = held.get(DataComponents.MAP_ID);
-        map = number < 8 && held.is(Items.FILLED_MAP) && id != null && source.getLevel().getMapData(id) != null
+        map = (number < 8 || number == 15) && held.is(Items.FILLED_MAP) && id != null && source.getLevel().getMapData(id) != null
                 ? held.copy() : ItemStack.EMPTY;
         plan = switch (number) {
             case 4 -> BatchPlan.scenes(!map.isEmpty());
             case 5 -> BatchPlan.batch5();
+            case 15 -> BatchPlan.batch15(!map.isEmpty());
             case 14 -> BatchPlan.batch14();
             case 13 -> BatchPlan.batch13();
             case 12 -> BatchPlan.batch12();
@@ -195,7 +196,7 @@ final class BatchRun {
             if (number >= 12) csv.append(',').append(sampledHits);
             if (number >= 13) csv.append(',').append(sampledFlat).append(',').append(wall.borders())
                     .append(',').append(wall.contents());
-            if (number == 14) csv.append(',').append(sampledBorders);
+            if (number >= 14) csv.append(',').append(sampledBorders);
             if (number == 11) csv.append(',').append(wall.trial() == null ? 0 : wall.trial().hidden(samples.size()));
             csv.append('\n');
             samples.clear();
@@ -210,7 +211,7 @@ final class BatchRun {
         // Scope the early filter to this wall, never to ordinary world extraction during a run.
         cacheModels = scene.mode() == Mode.MODEL_CACHE || scene.mode() == Mode.BOTH_CACHE;
         cacheBorder = scene.mode() == Mode.BORDER_CACHE || scene.mode() == Mode.BOTH_CACHE;
-        hideBorder = scene.mode() == Mode.FLAT_ICON || (number == 14 && scene.mode() == Mode.ICON);
+        hideBorder = scene.mode() == Mode.FLAT_ICON || (number >= 14 && scene.mode() == Mode.ICON);
         borderHits = 0;
         detail = switch (scene.mode()) {
             case FLAT, FLAT_ICON -> Frame.FLAT;

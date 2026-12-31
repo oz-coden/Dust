@@ -1,6 +1,6 @@
 # Fabric configuration / Fabric 個別設定
 
-Minecraft 26.4.1 · Dust alpha.37
+Minecraft 26.4.1 · Dust alpha.38
 
 Create only the UTF-8 files you need under the instance's `config/` folder. Each uses a **flat YAML subset**. Write one dotted key and plain scalar per line, with a space after the colon. Comments starting with # are allowed. Nested mappings, quotes, lists, duplicate keys and unknown options are rejected. A missing file restores defaults. Explicit values override presets in any order. Reload failures retain the last applied policy.
 
@@ -93,7 +93,7 @@ Restart after editing. A false value excludes the corresponding Mixin family eve
 
 変更後は再起動する。false はプリセットやコマンドにかかわらず該当する Mixin を除外する。true は差し込みを許可し、有効化は通常設定に従う。不正な場合は起動に失敗することがあるため、修正するかファイルを取り除く。関連する計測も止まる場合がある。ベンチマーク時は全フックを許可する。
 
-- Server / 専用サーバー — selection, loads, biomes, noise, palettes, blend, ranges, paths, uniform, pacing, walk, goals, contacts, collisions, items, candidates, slots, xp, drops, revisit, hopper, crop, push, decor, mob
+- Server / 専用サーバー — selection, loads, biomes, noise, palettes, blend, ranges, paths, uniform, pacing, walk, goals, contacts, collisions, items, candidates, slots, xp, drops, revisit, hopper, crop, push, decor, mob, maps, leaves
 - Client / クライアント — occlusion, frames
 
 ## Batch 12 · Optional optimizations / 追加の最適化

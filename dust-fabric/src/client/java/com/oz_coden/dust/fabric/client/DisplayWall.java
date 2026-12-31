@@ -200,7 +200,7 @@ final class DisplayWall {
             }
             if (state instanceof ItemFrameRenderState display) {
                 if (!display.frameModel.isEmpty()) borders++;
-                if (!display.item.isEmpty()) contents++;
+                if (!display.item.isEmpty() || display.mapId != null) contents++;
             }
             if (maps && (!(state instanceof ItemFrameRenderState frame) || frame.mapId == null)) {
                 throw new IllegalStateException("Map data unavailable");
