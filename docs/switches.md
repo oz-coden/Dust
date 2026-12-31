@@ -49,11 +49,11 @@ As of alpha.32, priority also controls defaults for packet retention, sharing an
 | memory | 32 | 2048 | true |
 
 - `drops.adaptive: true` uses drops.range as the search maximum. Count ordinary candidates of the same item type once within that box. Below four neighbours use ×1, from four to eleven use at most ×3, otherwise use the maximum. Owner, component and stack checks still apply at merge time. The wider search still costs CPU. Default false.
-- `xp.rest: true` postpones three of four periodic merge scans for grounded, nearly stationary ordinary orbs without an attraction target, outside water and lava. The first scan and pickup, attraction and age updates remain active. Merges can be delayed by 60 ticks. Default false.
+- `xp.rest: true` postpones three of four periodic merge scans for grounded ordinary orbs moving ≤0.0001 blocks per tick horizontally and ≤0.05 vertically without an attraction target, outside water and lava. The first scan and pickup, attraction and age updates remain active. Merges can be delayed by 60 ticks. Default false.
 - `cache.sample: true` (default) indexes candidates by length and nine small samples when sharing is enabled. Reuse requires full byte equality. Collisions may reduce sharing. False selects the original full-key index.
 
 - `drops.adaptive` は既定オフ。drops.range を上限として一度探索し、同種の通常アイテム候補が4体未満なら等倍、4〜11体なら最大3倍、12体以上なら指定倍率で合流を試す。所有者・付加情報・上限は合流時に従来どおり判定する。広く探すコストは残る。
-- `xp.rest` は既定オフ。地上でほぼ静止し、水・溶岩の外にあり、追跡先がない通常の経験値オーブで、初回以降の定期合流探索を4回中1回にする。吸引・取得・寿命は毎回処理する。合流は最大60 Tick遅れ得る。
+- `xp.rest` は既定オフ。接地中で水平速度が毎Tick 0.0001ブロック以下、鉛直速度の絶対値が0.05以下で、水・溶岩の外にあり、追跡先がない通常の経験値オーブで、初回以降の定期合流探索を4回中1回にする。吸引・取得・寿命は毎回処理する。合流は最大60 Tick遅れ得る。
 - `cache.sample` は既定オン。共有時に長さと9か所の抜き取りで候補を探し、全バイト一致時のみ共有する。衝突時は共有率が下がる場合がある。false で従来の全体を使った索引に戻す。
 
 ## Client / クライアント · dust-client.yml

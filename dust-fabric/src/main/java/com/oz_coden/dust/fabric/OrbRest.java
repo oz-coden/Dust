@@ -14,7 +14,8 @@ public final class OrbRest {
     public static boolean skip(ExperienceOrb orb) {
         if (orb.getClass() != ExperienceOrb.class || orb.tickCount <= 1 || !orb.onGround()
                 || orb.isInWater() || orb.isInLava() || orb.isPassenger() || orb.isVehicle()
-                || orb.getDeltaMovement().horizontalDistanceSqr() != 0
+                // Ground friction can leave a tiny nonzero velocity long after visible motion stops.
+                || orb.getDeltaMovement().horizontalDistanceSqr() > 1.0e-8
                 || Math.abs(orb.getDeltaMovement().y) > 0.05) return false;
         if (((orb.tickCount / 20 + orb.getId()) & 3) == 0) return false;
         skipped++;

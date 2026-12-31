@@ -139,21 +139,19 @@ final class MemoryTest {
 
     private static void orbs(ServerLevel level, BlockPos p) {
         ServerOptions.apply(List.of("xp.rest=true"));
-        var orb = new ExperienceOrb(level, Vec3.atCenterOf(p), Vec3.ZERO, 3);
+        level.setBlock(p.below(), Blocks.STONE.defaultBlockState(), 2);
+        var orb = new ExperienceOrb(level, new Vec3(p.getX() + 0.5, p.getY(), p.getZ() + 0.5), Vec3.ZERO, 3);
         try {
             check(level.addFreshEntity(orb), "orb spawn");
-            for (int i = 0; i <= 4; i++) {
-                orb.tickCount = i * 20;
-                orb.setOnGround(true);
-                orb.setDeltaMovement(Vec3.ZERO);
-                level.tickNonPassenger(orb);
-            }
+            orb.setDeltaMovement(0.03, 0, 0);
+            for (int i = 0; i < 100; i++) level.tickNonPassenger(orb);
+            check(orb.onGround() && orb.tickCount == 100, "grounded orb");
             check(OrbRest.skipped() == 3 && !orb.isRemoved() && orb.getValue() == 3, "orb rest " + OrbRest.skipped());
-            orb.setOnGround(true);
             orb.setDeltaMovement(0.1, 0, 0);
             check(!OrbRest.skip(orb), "moving orb");
         } finally {
             orb.discard();
+            level.setBlock(p.below(), Blocks.AIR.defaultBlockState(), 2);
         }
     }
 
