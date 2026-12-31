@@ -13,7 +13,7 @@ final class TrialGrid implements Occlusion.Grid {
     private final ScreenWall screen;
     private final Mode mode;
     private final WorldOcclusion world = new WorldOcclusion();
-    private long reads, hits, reused;
+    private long reads, hits, reused, grouped, resting;
 
     TrialGrid(Minecraft client, ScreenWall screen, Mode mode) {
         this.client = client;
@@ -24,7 +24,7 @@ final class TrialGrid implements Occlusion.Grid {
     void begin(Vec3 eye) {
         world.begin(client.level, eye, WorldOcclusion.Mode.ON, false);
         boolean cache = mode != Mode.OPEN_SCAN && mode != Mode.HALF_SCAN && mode != Mode.WALL_SCAN;
-        test.begin(eye.x, eye.y, eye.z, cache);
+        test.begin(eye.x, eye.y, eye.z, cache, mode == Mode.OPEN_AUTO || mode == Mode.HALF_AUTO || mode == Mode.WALL_AUTO);
     }
 
     @Override
@@ -40,8 +40,14 @@ final class TrialGrid implements Occlusion.Grid {
 
     void record() {
         reads += test.reads();
+        grouped += test.groupHits();
+        if (test.sleeping()) resting++;
         hits += test.hits();
         reused += test.reused();
+    }
+
+    void appendAuto(StringBuilder csv, int frames) {
+        csv.append(',').append((double) grouped / frames).append(',').append(resting);
     }
 
     void append(StringBuilder csv, int frames) {

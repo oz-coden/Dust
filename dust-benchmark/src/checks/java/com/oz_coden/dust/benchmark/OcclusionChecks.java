@@ -2,6 +2,10 @@ package com.oz_coden.dust.benchmark;
 
 import com.oz_coden.dust.client.BatchPlan;
 import com.oz_coden.dust.client.Occlusion;
+import com.oz_coden.dust.client.GearPolicy;
+import com.oz_coden.dust.client.GearPolicy.Display;
+import com.oz_coden.dust.client.GearPolicy.Part;
+import com.oz_coden.dust.client.GearPolicy.Subject;
 import java.util.Random;
 
 final class OcclusionChecks {
@@ -42,7 +46,54 @@ final class OcclusionChecks {
         c.begin(0, 0, 0, false);
         for (int i = 0; i < 512; i++) check(!c.covered((x, y, z) -> false, 0, 0, 24, 1), "empty");
         check(c.reads() == 4096 && !c.covered(wall, 0, 0, 10, 1), "budget keeps targets");
+        adaptive();
+        equipment();
         randomized();
+    }
+
+    private static void adaptive() {
+        var c = new Occlusion();
+        Occlusion.Grid solid = (x, y, z) -> z == 5;
+        Occlusion.Grid air = (x, y, z) -> false;
+        for (int i = 0; i < 18; i++) {
+            c.begin(0, 0, 0, true, true);
+            check(!c.covered(air, 0, 0, 10, 1), "keep open");
+            check(c.sleeping() == (i >= 3) && (c.reads() == 0) == c.sleeping(), "bounded sampling");
+        }
+        c.begin(0, 0, 0, true, true);
+        check(c.covered(solid, -1.5, 0, 10, 1), "periodic wake");
+        check(c.covered(solid, -0.5, 1, 11, 1) && c.groupHits() == 1, "negative cell");
+        c.begin(0, 0, 0, true, true);
+        check(!c.covered(air, -0.5, 1, 11, 1), "no stale group");
+        for (int i = 0; i < 3; i++) {
+            c.begin(0, 0, 0, true, true);
+            c.covered(air, 0, 0, 10, 1);
+        }
+        check(c.sleeping(), "asleep");
+        c.begin(0.1, 0, 0, true, true);
+        check(!c.sleeping() && c.covered(solid, 0, 0, 10, 1), "moving camera");
+        c.begin(0.1, 0, 0, true);
+        check(!c.sleeping() && c.groupHits() == 0, "manual reset");
+    }
+
+    private static void equipment() {
+        var plan = BatchPlan.batch8();
+        check(plan.size() == 34, "batch 8 length");
+        for (int i = 0; i < 17; i++) {
+            var scene = plan.get(i);
+            check(plan.get(33 - i).equals(new BatchPlan.Scene(2, scene.kind(), 10, scene.mode())), "reverse");
+        }
+        var policy = new GearPolicy();
+        check(!policy.active(), "default gear");
+        policy.set(Subject.OTHERS, Part.GLINT, Display.NEAR);
+        policy.set(Subject.OTHERS, Part.HANDS, Display.HIDE);
+        check(policy.mask(Subject.SELF, 257) == 0 && policy.mask(Subject.STANDS, 257) == 0, "scope");
+        check(policy.mask(Subject.OTHERS, 256) == GearPolicy.bit(Part.HANDS), "near boundary");
+        check(policy.mask(Subject.OTHERS, 257) == (GearPolicy.bit(Part.GLINT) | GearPolicy.bit(Part.HANDS)), "far mask");
+        policy.set(Subject.OTHERS, Part.HANDS, Display.SHOW);
+        check(policy.mask(Subject.OTHERS, 256) == 0 && policy.active(), "restore single layer");
+        policy.reset();
+        check(!policy.active(), "connection reset");
     }
 
     private static void randomized() {
@@ -50,6 +101,7 @@ final class OcclusionChecks {
         var random = new Random(707);
         var cached = new Occlusion();
         var scan = new Occlusion();
+        var grouped = new Occlusion();
         int covered = 0;
         for (int i = 0; i < 6000; i++) {
             int axis = i % 3;
@@ -69,6 +121,8 @@ final class OcclusionChecks {
             scan.begin(eye[0], eye[1], eye[2], false);
             boolean result = cached.covered(grid, target[0], target[1], target[2], radius);
             check(result == scan.covered(grid, target[0], target[1], target[2], radius), "cache parity");
+            grouped.begin(eye[0], eye[1], eye[2], true, true);
+            check(result == grouped.covered(grid, target[0], target[1], target[2], radius), "group parity");
             if (!result) continue;
             covered++;
             for (int corner = 0; corner < 8; corner++) {

@@ -59,6 +59,7 @@ All keys below are opt-in even under `performance`. Existing configurations reta
 | decor.frames | 1 | 1–20 ticks per unobserved empty, non-glowing frame update / 未追跡の空の通常額縁の更新間隔 |
 | decor.paintings | 1 | 1–20 ticks per unobserved painting update / 未追跡の絵画の更新間隔 |
 | decor.stands | 1 | 1–20 ticks per unobserved stationary, gravity-free armor stand update / 未追跡の重力なしで静止中の防具立ての更新間隔 |
+| xp.group | false | Group newly awarded equal-value experience units / 新規の同値経験値を集約 |
 | chunk.revisit | false | Adaptive reuse of serialized sections for repeated sends / 再送時にチャンクのセクションのバイト列を再利用 |
 
 **Hoppers / ホッパー**
@@ -82,3 +83,9 @@ Unobserved means that no player tracks the entity and no player in the dimension
 The server thread keeps up to 64 section payloads of at most 128 KiB each. Two consecutive misses trigger eight ordinary writes. Reloading the configuration clears the cache. Block entities, heightmaps and light data are not cached. This preserves packet frequency and does not keep chunks loaded. Disable when using mods that customize per-player packets or modify retained palette references without section updates.
 
 サーバースレッドで1件128 KiB以下、最大64件のセクションデータを保持する。連続2回再利用できない場合は次の8回を通常処理に戻す。設定の再読み込みで破棄する。ブロックエンティティ・高さマップ・光源データは対象外。送信頻度は変えず、チャンクのロードも維持しない。プレイヤー別に送信内容を加工するModや、保持したパレットをセクション更新を通さず直接書き換えるModと併用する場合は無効にすること。
+
+**Experience awards / 経験値の集約**
+
+On a dedicated Fabric server, `xp.group=true` lets newly awarded experience join nearby ordinary orbs of the same value regardless of ID bucket. The award path stops adding units at 64. Subsequent vanilla merges can exceed this number. The setting leaves per-unit pickup delay, Mending, saved count format and periodic merging unchanged. Fewer orbs can change where experience travels, when it expires and who picks it up. Avoid combining this with other orb merging modifications. Disabling affects future awards and does not split existing orbs.
+
+Fabric 専用サーバーで `xp.group=true` にすると、新しく発生する経験値を、ID のグループにかかわらず近くの同じ値の通常オーブにまとめる。発生時の追加は64回分まで。後から通常の統合でこれを超えることはある。取得間隔、1回ごとの修繕、保存形式、定期的な統合は変更しない。個数が減るため移動経路・消滅時刻・拾うプレイヤーは変わり得る。他の経験値統合 Mod との併用は避ける。無効化しても既存のオーブは分割されない。

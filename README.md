@@ -6,7 +6,7 @@ Dust is a server-side optimization project for small Minecraft: Java Edition ser
 
 **Fabric server preview.** Try the [dedicated server preview for Minecraft 26.4.1](docs/fabric.md) with Fabric API and Java 25. Operators can inspect tick timings with `/dust stats` and chunk activity with `/dust chunks`. Use `/dust timings start` for a short [stage profile](docs/timings.md). Use `/dust trace start` and `/dust trace stop` to inspect individual ticks and queue sizes. Use `/dust entities start` and `/dust entities stop` to [count navigation checks, AI steps and attribute reads](docs/mobs.md). Players need no Dust installation.
 
-**[Fabric client and Batches 4–7](docs/client.md)** use the same optional JAR for render experiments and per-connection detail controls.
+**[Fabric client and Batches 4–8](docs/client.md)** use the same optional JAR for render experiments and per-connection detail controls.
 
 **[Paper and Forge previews](docs/platforms.md)** share the same tick and chunk monitor. These builds provide four operator commands for observation only.
 

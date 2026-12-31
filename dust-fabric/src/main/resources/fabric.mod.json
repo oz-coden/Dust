@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "oz_coden_dust",
   "name": "Dust",
-  "version": "0.1.0-alpha.29",
+  "version": "0.1.0-alpha.30",
   "description": "Optional dedicated server optimizations, client rendering tools and peer detection. Unofficial Minecraft project, not approved by or associated with Mojang or Microsoft.",
   "environment": "*",
   "mixins": ["oz_coden_dust.mixins.json", {"config": "oz_coden_dust.client.mixins.json", "environment": "client"}],

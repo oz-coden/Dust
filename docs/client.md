@@ -2,9 +2,9 @@
 
 Minecraft Java Edition 26.4.1 · Java 25 · Fabric Loader 0.20.1 · Fabric API 0.170.1+26.4.1
 
-Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.29.jar` in `mods/`. The same JAR can run on a dedicated server, on a client, or on both. Client installation does not activate dedicated server hooks in singleplayer.
+Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.30.jar` in `mods/`. The same JAR can run on a dedicated server, on a client, or on both. Client installation does not activate dedicated server hooks in singleplayer.
 
-検証用のゲームディレクトリを用意し、`mods/` に Fabric API と `dust-0.1.0-alpha.29.jar` を各1個入れる。専用サーバーだけ、クライアントだけ、両方のいずれでも使える。シングルプレイで専用サーバー向けの処理は動かない。
+検証用のゲームディレクトリを用意し、`mods/` に Fabric API と `dust-0.1.0-alpha.30.jar` を各1個入れる。専用サーバーだけ、クライアントだけ、両方のいずれでも使える。シングルプレイで専用サーバー向けの処理は動かない。
 
 | Command | Effect / 効果 |
 | --- | --- |
@@ -15,7 +15,10 @@ Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.29
 | `/dustclient signs near` | Keep original outlines within six blocks, using shadows farther away where applicable. 6ブロック以内は通常、より遠い縁取りは影に置換。 |
 | `/dustclient signs vanilla` | Restore sign outlines only. 縁取りだけを通常に戻す。 |
 | `/dustclient full` | Restore full detail (default, also reset on disconnect). 通常表示に戻す。切断時にもリセット。 |
-| `/dustclient occlusion on\|leaves\|off` | Enable opaque walls, include opaque leaves, or disable. 壁・不透明な葉を含む壁・オフを選択。 |
+| `/dustclient occlusion on\|leaves\|auto\|auto_leaves\|off` | Enable opaque walls, include opaque leaves, or disable. 壁・不透明な葉を含む壁・オフを選択。 |
+| `/dustclient gear` | Configure equipment display by subject and layer. 対象・部位別の装備表示設定。 |
+| `/dustbatch8` | Compare automatic occlusion and gear. 自動遮蔽と装備表示の比較。 |
+| `/dustbatch8 stop` | Cancel Batch 8. 測定を中止。 |
 | `/dustbatch7` | Run the automatic occlusion comparison. 遮蔽の自動比較を実行。 |
 | `/dustbatch7 live` | Compare the current view. 現在の景色で比較。 |
 | `/dustbatch7 stop` | Cancel either Batch 7 test. いずれの試験も中止。 |
@@ -33,6 +36,29 @@ The peer flag reflects the current Fabric connection. No Dust application payloa
 Black glowing text retains its special outline. Scoping retains normal outline behavior. Distance reduction is independent and takes precedence beyond 16 blocks. It now skips non-map item models before resolution. All settings are connection-local and disabled by default. These are visual tradeoffs. Check readability against light and dark backgrounds.
 
 黒い発光文字の専用の縁取りと望遠鏡の使用中の縁取りは保持する。遠距離の省略は独立した設定で、16ブロックを超えると優先する。地図以外の額縁の中身はモデルの準備前に省略する。初期状態はすべて通常表示。変更は切断時にリセットする。背景によって文字の読みやすさが変わるため、明暗両方で確認する。
+
+## Batch 8 and equipment / Batch 8 と装備表示
+
+Use the Batch 4 singleplayer setup below with a clear view and keep the window focused. Set Reduce FPS When to Minimized. Run `/dustbatch8` without a map. Stop with `/dustbatch8 stop`. The 17 conditions run in both orders in about 102 seconds. Open `dust-results/Dust-Batch8-*.zip` for the results. No entities or blocks are placed in the world.
+
+下記 Batch 4 と同じシングルプレイの空中で、前方を空けて一人称で水平に東西南北のいずれかを向く。地図は不要。「FPS制限の条件」を「最小化時」にして `/dustbatch8` を実行し、画面を切り替えず約102秒静止する。中断は `/dustbatch8 stop`。17条件を往復して `dust-results/Dust-Batch8-*.zip` に保存する。実際のワールドには設置しない。
+
+- STORAGE compares 120 objects in open, half and full wall scenes. Each uses no test, cached individual tests or automatic grouping. The grouped column counts targets skipped using a previous proof in the same view, averaged per frame. The resting column counts frames without a scan due to backoff.
+- EQUIPPED uses 30 detached armor stands. Compare DECORATED with NO_GLINT, NO_TRIM, NO_ARMOR, NO_HANDS and BARE. Compare WINGS only with NO_WINGS. Both replace the chestplate with an elytra. Counts refer to stands, not individual layers. These are visual tradeoffs. Results include item preparation and any copies made during filtering.
+- STORAGE は壁なし・半面・全面で、120個を判定なし・個別キャッシュ・自動で比較する。grouped は同一画面内でグループ判定を再利用して省略した件数のフレーム平均、resting は探索を休んだフレーム数。
+- EQUIPPED は装飾・輝き付きの防具と剣・盾を持つ防具立て30体を使う。DECORATED を基準に、輝き・装飾・防具・手持ち・防具と手持ちの両方を省いた場合を比較する。胸当てをエリトラに変えた WINGS は NO_WINGS と比較する。件数は防具立ての数。装備の準備や表示用コピーのコストも含む。
+
+### Display controls / 表示設定
+
+`/dustclient gear <self|others|mobs|stands> <armor|glint|trim|hands|wings> <show|near|hide>`
+
+For example, `/dustclient gear self armor hide` hides your armor in third person. `/dustclient gear others glint near` retains equipment glint within 16 blocks. Each setting is independent. Use `/dustclient gear reset` to restore all equipment. The filter acts on humanoid world snapshots. It leaves first-person hands, inventory, armor attributes and other clients unchanged. Custom layers can still draw items. Hiding others' gear can remove important combat cues.
+
+自分・他人・人型の Mob・防具立てごとに、防具・装備の輝き・防具の装飾・手持ち・エリトラを設定できる。show は通常、near はカメラから16ブロック以内のみ表示、hide は非表示。例として `/dustclient gear self armor hide` は三人称の自分の防具を隠す。装備全体の復元は `/dustclient gear reset`。一人称の手元、インベントリ、装備の性能、他人の画面には影響しない。独自描画は残る場合がある。対戦中は相手の装備を隠すと判断材料が減る。
+
+`/dustclient occlusion auto` first tests a padded group of nearby objects in a 2×2×2 cell. Uncertain groups fall back to individual tests. After three unsuccessful views with a stationary camera, the next 15 views draw normally without probing. Camera translation wakes the probe. `auto_leaves` includes opaque leaves. The client never hides a target using a previous frame's visibility result.
+
+`/dustclient occlusion auto` は2×2×2区画を余裕を持って囲んで判定し、隠れていると確定できない場合は個別に判定する。カメラの位置が同じで3回続けて省略できなければ、次の15回は探索を休んで通常描画する。位置が変われば探索を再開する。`auto_leaves` は不透明設定の葉も含む。前フレームの結果だけで対象を隠すことはない。
 
 ## Occlusion and Batch 7 / 遮蔽判定と Batch 7
 

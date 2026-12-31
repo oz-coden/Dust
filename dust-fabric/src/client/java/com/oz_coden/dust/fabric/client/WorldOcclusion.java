@@ -21,7 +21,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Client-thread view, used only while extracting the current world. */
 public final class WorldOcclusion implements Occlusion.Grid {
-    enum Mode { OFF, ON, LEAVES }
+    enum Mode { OFF, ON, LEAVES, AUTO, AUTO_LEAVES }
     private final Occlusion test = new Occlusion();
     private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
     private ClientLevel level;
@@ -31,9 +31,9 @@ public final class WorldOcclusion implements Occlusion.Grid {
     void begin(ClientLevel world, Vec3 eye, Mode mode, boolean cache) {
         level = world;
         var options = Minecraft.getInstance().options;
-        leaves = mode == Mode.LEAVES && !options.cutoutLeaves().get();
+        leaves = (mode == Mode.LEAVES || mode == Mode.AUTO_LEAVES) && !options.cutoutLeaves().get();
         fade = Util.toMillis(options.chunkSectionFadeInTime().get());
-        test.begin(eye.x, eye.y, eye.z, cache);
+        test.begin(eye.x, eye.y, eye.z, cache, mode == Mode.AUTO || mode == Mode.AUTO_LEAVES);
     }
 
     void end() { level = null; }
@@ -42,7 +42,8 @@ public final class WorldOcclusion implements Occlusion.Grid {
 
     String stats() {
         return " | skipped=" + test.hidden() + "/" + test.tested() + " | reads=" + test.reads()
-                + " | hits=" + test.hits() + " | planes=" + test.reused() + " | opaque leaves=" + leaves;
+                + " | hits=" + test.hits() + " | planes=" + test.reused()
+                + " | grouped=" + test.groupHits() + " | resting=" + test.sleeping() + " | opaque leaves=" + leaves;
     }
 
     @Override
