@@ -32,7 +32,7 @@ public final class HookSwitches implements IMixinConfigPlugin {
             Map.entry("items", List.of("RestingItemMixin")),
             Map.entry("candidates", List.of("ItemQueryMixin", "ItemSectionMixin")),
             Map.entry("revisit", List.of("RevisitMixin", "SectionStampMixin")),
-            Map.entry("hopper", List.of("HopperMixin", "BarrelChangeMixin")),
+            Map.entry("hopper", List.of("HopperMixin", "InventoryChangeMixin", "DoubleInventoryMixin")),
             Map.entry("crop", List.of("CropMixin")),
             Map.entry("push", List.of("PushMixin")),
             Map.entry("decor", List.of("DecorationMixin")),

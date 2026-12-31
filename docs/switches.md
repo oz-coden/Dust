@@ -1,6 +1,6 @@
 # Fabric configuration / Fabric 個別設定
 
-Minecraft 26.4.1 · Dust alpha.32
+Minecraft 26.4.1 · Dust alpha.33
 
 Create only the UTF-8 files you need under the instance's `config/` folder. Each uses a **flat YAML subset**. Write one dotted key and plain scalar per line, with a space after the colon. Comments starting with # are allowed. Nested mappings, quotes, lists, duplicate keys and unknown options are rejected. A missing file restores defaults. Explicit values override presets in any order. Reload failures retain the last applied policy.
 
@@ -38,7 +38,7 @@ A wider range can merge drops across walls, change collection order and increase
 
 ### Priority and adaptive options / 処理の優先度と自動調整
 
-As of alpha.32, priority also controls defaults for packet retention, sharing and item filtering. Existing explicit options win. When upgrading an aggressive CPU profile, set `cache.share: true` and `drops.filter: true` explicitly to retain the previous behavior. No priority enables the revisit cache on its own.
+As of alpha.33, priority also controls defaults for packet retention, sharing and item filtering. Existing explicit options win. When upgrading an aggressive CPU profile, set `cache.share: true` and `drops.filter: true` explicitly to retain the previous behavior. No priority enables the revisit cache on its own.
 
 α32 では優先設定によって保持上限と共有・絞り込みの既定値も変わる。明示した値は常に優先される。従来の aggressive と cpu の組み合わせで共有・絞り込みを維持する場合は両方を true と指定する。優先度だけで再送キャッシュは有効にならない。
 

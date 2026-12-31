@@ -7,9 +7,6 @@ import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 
 /** An empty hopper watches only the barrel directly above it, in the same chunk. */
 public final class BarrelSleep {
-    public interface Changes {
-        int dust$changes();
-    }
 
     private BarrelBlockEntity source;
     private ServerPolicy policy;
@@ -20,7 +17,7 @@ public final class BarrelSleep {
     public boolean observe(Level level, BlockPos pos, ServerPolicy options) {
         skip = false;
         if (source != null && !source.isRemoved() && policy == options) {
-            if (remaining > 0 && changes == ((Changes) source).dust$changes()) {
+            if (remaining > 0 && changes == ((InventoryWatch.Changes) source).dust$changes()) {
                 remaining--;
                 skip = true;
                 return true;
@@ -34,7 +31,7 @@ public final class BarrelSleep {
         if (barrel.getLootTable() == null && barrel.isEmpty()) {
             source = barrel;
             policy = options;
-            changes = ((Changes) barrel).dust$changes();
+            changes = ((InventoryWatch.Changes) barrel).dust$changes();
             remaining = 63;
         }
         return true;

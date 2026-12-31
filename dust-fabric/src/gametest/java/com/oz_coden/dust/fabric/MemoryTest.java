@@ -39,6 +39,9 @@ final class MemoryTest {
             check(adaptive.effectiveRange(3) == 1 && adaptive.effectiveRange(4) == 3
                     && adaptive.effectiveRange(11) == 3 && adaptive.effectiveRange(12) == 6
                     && adaptive.dropFilter() && adaptive.sharePackets() && adaptive.packetKiB() == 27, "thresholds");
+            var hopperHooks = HookSwitches.parse(List.of("hopper: false"));
+            check(hopperHooks.equals(java.util.Set.of("HopperMixin", "InventoryChangeMixin", "DoubleInventoryMixin")),
+                    "hopper hooks");
             var hooks = HookSwitches.parse(List.of("revisit: false", "xp: true"));
             check(hooks.size() == 2 && hooks.contains("SectionStampMixin") && hooks.contains("RevisitMixin"), "hooks");
             ServerOptions.apply(FlatSettings.yaml(List.of("preset: aggressive", "xp.group: false # override",
