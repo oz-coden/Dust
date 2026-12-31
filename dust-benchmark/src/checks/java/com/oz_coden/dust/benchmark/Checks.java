@@ -171,13 +171,34 @@ public final class Checks {
         check(ServerPolicy.parse(List.of("network.auto=true", "network.initialMiB=4")).experiments().initialMiB() == 4
                 && ServerPolicy.parse(List.of("network.mib=1")).experiments().initialMiB() == 1, "history start");
         var wake = ServerPolicy.parse(List.of()).experiments();
-        check(wake.mapWake() && !wake.crafter() && !wake.shulker(), "device defaults");
+        check(!wake.mapAuto() && wake.mapWake() && !wake.crafter() && !wake.shulker(), "device defaults");
         var cadence = new com.oz_coden.dust.server.MapCadence();
         var token = new Object();
         var updated = new Object();
         check(cadence.due(12, 4, 3, token) && !cadence.due(12, 4, 3, token)
                 && cadence.due(12, 4, 3, updated) && !cadence.due(12, 4, 3, updated)
                 && cadence.due(12, 4, 3, updated), "Color wake preserves cadence");
+        check(ServerPolicy.parse(List.of("decor.mapAuto=true")).experiments().mapAuto(), "automatic map mode");
+        for (int every = 2; every <= 6; every++) {
+            var adaptive = new com.oz_coden.dust.server.MapCadence();
+            var scheduled = new com.oz_coden.dust.server.MapCadence();
+            Object color = null;
+            int normal = 0;
+            for (int i = 0; i < 40; i++) {
+                boolean changed = i <= 3 || i == 6 || i == 22;
+                if (changed) color = new Object();
+                boolean bypass = adaptive.normal(12, every, 3);
+                if (bypass) normal++;
+                boolean actual = bypass || adaptive.adaptive(12, every, 3, color);
+                boolean expected = scheduled.due(12, every, 3) || changed;
+                check(!expected || actual, "Adaptive color or periodic update lost");
+                check(bypass == (i >= 4 && i < 12), "Bounded normal window");
+                if (i > 12) check(actual == expected, "Adaptive map did not settle");
+            }
+            check(normal == 8, "Normal polling window");
+            for (int i = 0; i < 4; i++) adaptive.adaptive(12, every, 3, new Object());
+            check(!adaptive.normal(13, every, 3) && adaptive.adaptive(13, every, 3, color), "New map");
+        }
         check(ServerPolicy.parse(List.of()).enabled().isEmpty(), "vanilla defaults");
         for (var invalid : List.of(List.of("network.initialMiB=0"),
                 List.of("network.mib=2", "network.initialMiB=3"), List.of("feature.unknown=true"), List.of("hopper.amount=0"),

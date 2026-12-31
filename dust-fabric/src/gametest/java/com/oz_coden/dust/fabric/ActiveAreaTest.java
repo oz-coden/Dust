@@ -76,6 +76,15 @@ final class ActiveAreaTest {
             int paused = 0;
             for (pig.tickCount = 40; pig.tickCount < 48; pig.tickCount++) if (Livestock.pause(pig)) paused++;
             test.assertTrue(paused == 6 && Livestock.repath(pig, 20) == 45, "Activation cadence");
+            while (!Livestock.inactive(pig, 48, 4) && pig.tickCount < 52) pig.tickCount++;
+            test.assertTrue(pig.tickCount < 52, "No inactive phase");
+            pig.setOnGround(false);
+            test.assertTrue(!Livestock.inactive(pig, 48, 4), "Airborne animal paused");
+            pig.setOnGround(true);
+            pig.setDeltaMovement(new Vec3(0.08, 0, 0));
+            test.assertTrue(!Livestock.inactive(pig, 48, 4), "Moving animal paused");
+            pig.setDeltaMovement(Vec3.ZERO);
+            test.assertTrue(Livestock.inactive(pig, 48, 4), "Still animal stayed active");
             pig.hurtTime = 1;
             test.assertTrue(!Livestock.pause(pig) && Livestock.repath(pig, 20) == 20, "Damage immunity");
             machines(test, level, pos);

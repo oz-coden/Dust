@@ -28,19 +28,24 @@ abstract class MapUpdateMixin {
                     + "Lnet/minecraft/world/level/saveddata/maps/MapId;Lnet/minecraft/world/level/Level;)"
                     + "Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;"))
     private MapItemSavedData dust$map(MapId id, Level level, Operation<MapItemSavedData> original) {
-        int every = ServerOptions.get().mapEvery();
+        var policy = ServerOptions.get();
+        int every = policy.mapEvery();
         if (every == 1 || id == null || (entity.getClass() != ItemFrame.class
                 && entity.getClass() != GlowItemFrame.class)) {
             dust$maps = null;
         } else {
             if (dust$maps == null) dust$maps = new MapCadence();
-            if (ServerOptions.get().experiments().mapWake()) {
+            if (policy.experiments().mapWake()) {
+                boolean auto = policy.experiments().mapAuto();
+                if (auto && dust$maps.normal(id.id(), every, entity.getId())) return original.call(id, level);
                 var data = original.call(id, level);
                 if (!(data instanceof MapCadence.Colors colors)) {
                     dust$maps = null;
                     return data;
                 }
-                return dust$maps.due(id.id(), every, entity.getId(), colors.dust$colors()) ? data : null;
+                boolean due = auto ? dust$maps.adaptive(id.id(), every, entity.getId(), colors.dust$colors())
+                        : dust$maps.due(id.id(), every, entity.getId(), colors.dust$colors());
+                return due ? data : null;
             }
             if (!dust$maps.due(id.id(), every, entity.getId())) return null;
         }
