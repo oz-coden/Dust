@@ -49,6 +49,10 @@ final class MemoryTest {
                     && !lean.contains("StrategyAccess") && !lean.contains("MachineHandleMixin")
                     && !lean.contains("SectionStampMixin") && lean.contains("IdleBrewingMixin")
                     && !lean.contains("IdleFurnaceMixin") && !lean.contains("VisibilityMixin"), "Trimmed server hooks");
+            var only = HookSwitches.parse(List.of("server.trim: true", "crafter: true", "maps: true"));
+            check(!only.contains("IdleCrafterMixin") && only.contains("IdleShulkerMixin")
+                    && only.contains("IdleFurnaceMixin") && !only.contains("MachineDispatchMixin")
+                    && !only.contains("MapColorMixin"), "Selective device and map hooks");
             var hopperHooks = HookSwitches.parse(List.of("hopper: false"));
             check(hopperHooks.equals(java.util.Set.of("HopperMixin", "InventoryChangeMixin", "DoubleInventoryMixin")),
                     "hopper hooks");

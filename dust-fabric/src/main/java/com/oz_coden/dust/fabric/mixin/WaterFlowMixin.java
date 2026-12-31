@@ -24,8 +24,8 @@ abstract class WaterFlowMixin {
                     + "Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/phys/Vec3;"))
     private Vec3 dust$flow(FluidState state, BlockGetter world, BlockPos pos, Entity entity, boolean pushed) {
         if (!ServerOptions.flow() || entity.getClass() != ItemEntity.class || world.getClass() != ServerLevel.class
-                || entity.level() != world) return state.getFlow(world, pos);
+                || entity.level() != world || !WaterFlow.eligible((ServerLevel) world, pos, state)) return state.getFlow(world, pos);
         if (dust$current == null) dust$current = new WaterFlow();
-        return dust$current.sample((ServerLevel) world, pos, state);
+        return dust$current.sampleEligible((ServerLevel) world, pos, state);
     }
 }

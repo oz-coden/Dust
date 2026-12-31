@@ -21,7 +21,7 @@ public final class ServerOptions {
 
     public static ServerPolicy get() { return current; }
     static String describe() {
-        return current.describe() + " flowHits=" + WaterFlow.hits() + " sleeping=" + MachineSleep.count() + " parked=" + MachineSleep.parked()
+        return current.describe() + " spaceHits=" + ItemSpace.hits() + " flowHits=" + WaterFlow.hits() + " sleeping=" + MachineSleep.count() + " parked=" + MachineSleep.parked()
                 + " resumed=" + MachineSleep.resumed() + " recipeHits=" + FabricRecipes.hits() + " gridHits=" + FabricRecipes.gridHits() + " cookingHits=" + FabricRecipes.cookingHits() + TerrainSender.report() + RevisitCache.report() + " xpScansSkipped=" + OrbRest.skipped()
                 + " xpGround=" + OrbRest.grounded() + " dropQueries=" + DropIndex.queries()
                 + " filtered=" + (DropIndex.examined() - DropIndex.selected())
@@ -40,6 +40,7 @@ public final class ServerOptions {
         HopperRoute.reset();
         MachineSleep.clear();
         WaterFlow.reset();
+        ItemSpace.reset();
         flow = false;
         minimum = DEFAULT.candidateMinimum();
         current = DEFAULT;
@@ -78,9 +79,10 @@ public final class ServerOptions {
         HopperRoute.reset();
         var options = next.experiments();
         WaterFlow.reset();
+        ItemSpace.reset();
         flow = options.flowCache();
         minimum = next.candidateMinimum();
-        MachineSleep.configure(options.furnace(), options.brewing(), options.eventSleep());
+        MachineSleep.configure(options);
         current = next;
     }
 }
