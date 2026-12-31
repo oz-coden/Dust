@@ -18,6 +18,8 @@ final class InventoryTest {
 
     static void check(ServerLevel level, BlockPos p) {
         ServerOptions.apply(List.of("hopper.sources=true", "hopper.full=true"));
+        var storageOnly = ServerOptions.get();
+        ServerOptions.apply(List.of("hopper.sources=true", "hopper.full=true", "hopper.machines=true"));
         try {
             for (var block : List.of(Blocks.BARREL, Blocks.CHEST, Blocks.TRAPPED_CHEST, Blocks.SHULKER_BOX,
                     Blocks.DISPENSER, Blocks.DROPPER, Blocks.HOPPER, Blocks.FURNACE, Blocks.SMOKER,
@@ -27,6 +29,8 @@ final class InventoryTest {
                 var c = (Container) level.getBlockEntity(p);
                 var w = new InventoryWatch();
                 var options = ServerOptions.get();
+                if (block == Blocks.FURNACE && w.prepare(c, Direction.DOWN, storageOnly))
+                    throw new AssertionError("machine opt-in");
                 if (c == null || !w.prepare(c, Direction.DOWN, options)) throw new AssertionError(block);
                 w.remember(c);
                 if (!w.hit(c, Direction.DOWN, options) || w.hit(c, Direction.UP, options))

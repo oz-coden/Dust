@@ -93,18 +93,19 @@ Fabric 専用サーバーで `xp.group=true` にすると、新しく発生す�
 
 ## Inventory checks and mixed XP / インベントリ監視と経験値の合算
 
-All three options are off in every preset. Set them individually in `config/dust.yml`.
+All four options are off in every preset. Set them individually in `config/dust.yml`.
 全プリセットで既定オフ。専用サーバーの `config/dust.yml` で個別に指定する。
 
 | Key | Meaning / 効果 |
 | --- | --- |
 | hopper.sources | Skip repeated empty-source scans / 空の搬入元の再走査を省く |
 | hopper.full | Remember a full output face / 搬出先の接続面が満杯なら再走査を省く |
+| hopper.machines | Extend sources and full checks to machines and special slots / かまど等の機械・特殊収納にも上記2判定を許可 |
 | xp.combine | Add new XP to a nearby single-unit orb up to 1,024 points, including unlike values / 発生時に異なる値も近くの1回分のオーブへ最大1,024ポイントまで加算 |
 
-The hopper checks use the container resolved by Minecraft, including both halves of a double chest. Changes invalidate the observation. With no notification, recheck on the 16th eligible check for barrels, single or double chests (including trapped), shulker boxes, dispensers and droppers. For hoppers, crafters, brewing stands, all three furnace types, decorated pots, shelves, chiseled bookshelves and jukeboxes, recheck on the fourth. Only ordinary vanilla container classes qualify. Pending loot, custom containers and mobile inventories use the original checks. Hopper access rules, sided slots and the barrel and chest transfer limits still apply. Leave hopper.idle at 1 and hopper.wake off to isolate these options. Silent changes may delay transfer. Avoid timing-sensitive sorters.
+The hopper checks use the container resolved by Minecraft, including both halves of a double chest. Changes invalidate the observation. With no notification, recheck on the 16th eligible check for barrels, single or double chests (including trapped), shulker boxes, dispensers and droppers. Only with hopper.machines enabled, for hoppers, crafters, brewing stands, all three furnace types, decorated pots, shelves, chiseled bookshelves and jukeboxes, recheck on the fourth. Only ordinary vanilla container classes qualify. Pending loot, custom containers and mobile inventories use the original checks. Hopper access rules, sided slots and the barrel and chest transfer limits still apply. Leave hopper.idle at 1 and hopper.wake off to isolate these options. Silent changes may delay transfer. Avoid timing-sensitive sorters.
 
-通常の樽、チェスト・トラップチェスト（大チェストの両側を含む）、シュルカーボックス、ディスペンサー、ドロッパーは最大16回目の確認で再走査する。ホッパー、自動作業台、醸造台、かまど・溶鉱炉・燻製器、飾り壺、棚、模様入りの本棚、ジュークボックスは最大4回目。対象はゲームがホッパーの接続先として返した標準クラスに限る。変更通知で判定を破棄する。未生成の戦利品、独自の収納、移動する収納は通常処理を使う。方向や搬入出の制約、一括輸送の対象は変えない。単独で試すときは hopper.idle を1、hopper.wake をオフにする。通知されない変更で遅れる場合があるため、タイミング依存の装置には注意。
+通常の樽、チェスト・トラップチェスト（大チェストの両側を含む）、シュルカーボックス、ディスペンサー、ドロッパーは最大16回目の確認で再走査する。追加で hopper.machines を有効にした場合のみ、ホッパー、自動作業台、醸造台、かまど・溶鉱炉・燻製器、飾り壺、棚、模様入りの本棚、ジュークボックスは最大4回目。対象はゲームがホッパーの接続先として返した標準クラスに限る。変更通知で判定を破棄する。未生成の戦利品、独自の収納、移動する収納は通常処理を使う。方向や搬入出の制約、一括輸送の対象は変えない。単独で試すときは hopper.idle を1、hopper.wake をオフにする。通知されない変更で遅れる場合があるため、タイミング依存の装置には注意。
 
 Combining XP runs before normal award grouping. Existing multi-unit orbs and orbs following a player cannot receive a sum. The cap applies to each sum, not to all vanilla awards. This changes pickup granularity, Mending distribution, expiry and multiplayer collection. Disabling it leaves existing orbs intact.
 合算は通常の経験値グループ化より先に試す。複数回分を保持するオーブとプレイヤーを追跡中のオーブには加算しない。上限は合算時だけに適用する。取得単位、修繕の配分、消滅時刻、取得者が変わり得る。オフに戻しても合算済みのオーブは分割されない。

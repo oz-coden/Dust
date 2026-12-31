@@ -32,8 +32,8 @@ public final class InventoryWatch {
     private ServerPolicy policy;
     private int remaining;
 
-    private static boolean eligible(Container c) {
-        return (STORAGE.contains(c.getClass()) || MACHINES.contains(c.getClass()))
+    private static boolean eligible(Container c, ServerPolicy options) {
+        return (STORAGE.contains(c.getClass()) || options.watchMachines() && MACHINES.contains(c.getClass()))
                 && !((BlockEntity) c).isRemoved()
                 && (!(c instanceof RandomizableContainer loot) || loot.getLootTable() == null);
     }
@@ -48,8 +48,8 @@ public final class InventoryWatch {
             a = pair.dust$first();
             b = pair.dust$second();
         }
-        if (!eligible(a) || first != ((Changes) a).dust$stamp()
-                || (b == null ? second != null : !eligible(b) || second != ((Changes) b).dust$stamp())) {
+        if (!eligible(a, options) || first != ((Changes) a).dust$stamp()
+                || (b == null ? second != null : !eligible(b, options) || second != ((Changes) b).dust$stamp())) {
             remaining = 0;
             return false;
         }
@@ -65,9 +65,9 @@ public final class InventoryWatch {
             var pair = (Pair) c;
             a = pair.dust$first();
             b = pair.dust$second();
-            if (!eligible(b)) return false;
+            if (!eligible(b, options)) return false;
         }
-        if (!eligible(a)) return false;
+        if (!eligible(a, options)) return false;
         first = ((Changes) a).dust$stamp();
         second = b == null ? null : ((Changes) b).dust$stamp();
         side = face;

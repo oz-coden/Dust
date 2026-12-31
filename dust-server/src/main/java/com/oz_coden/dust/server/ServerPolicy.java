@@ -13,7 +13,7 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                             boolean revisit, boolean xpGroup, boolean dropFilter, int dropRange,
                             boolean sharePackets, int packetEntries, int packetKiB, boolean adaptiveDrops,
                             boolean restOrbs, boolean samplePackets, boolean watchSources,
-                            boolean watchFull, boolean combineXp) {
+                            boolean watchFull, boolean watchMachines, boolean combineXp) {
     public static final Set<String> FEATURES = Set.of(
             "selection", "loads", "biomes", "noise", "palettes", "blend",
             "ranges", "paths", "uniform", "pacing", "goals", "contacts",
@@ -47,7 +47,7 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                 + " stands=" + stands + " revisit=" + revisit + " xpGroup=" + xpGroup
                 + " drops=" + dropRange + "x filter=" + dropFilter + " dedup=" + sharePackets
                 + " adaptiveDrops=" + adaptiveDrops + " xpRest=" + restOrbs + " sample=" + samplePackets
-                + " sources=" + watchSources + " full=" + watchFull + " combineXp=" + combineXp
+                + " sources=" + watchSources + " full=" + watchFull + " machines=" + watchMachines + " combineXp=" + combineXp
                 + " limits=" + packetEntries + "/" + packetKiB + "KiB";
     }
 
@@ -95,7 +95,8 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                 number(settings, "cache.kib", memory ? 2048 : cpu ? 16384 : 8192, 65536),
                 flag(settings, "drops.adaptive", false), flag(settings, "xp.rest", false),
                 flag(settings, "cache.sample", true), flag(settings, "hopper.sources", false),
-                flag(settings, "hopper.full", false), flag(settings, "xp.combine", false));
+                flag(settings, "hopper.full", false), flag(settings, "hopper.machines", false),
+                flag(settings, "xp.combine", false));
         if (!settings.isEmpty()) throw new IllegalArgumentException("Unknown keys " + settings.keySet());
         return result;
     }

@@ -41,10 +41,10 @@ public final class BatchTest {
             require(defaults.chestAmount() == 1 && !defaults.wake() && !defaults.revisit()
                     && defaults.distant() == 1 && defaults.push() == 1 && defaults.frames() == 1
                     && defaults.paintings() == 1 && defaults.stands() == 1 && !defaults.xpGroup()
-                    && !defaults.watchSources() && !defaults.watchFull() && !defaults.combineXp(), "preset changed timing");
+                    && !defaults.watchSources() && !defaults.watchFull() && !defaults.watchMachines() && !defaults.combineXp(), "preset changed timing");
             for (String key : List.of("hopper.chestAmount=17", "hopper.wake=yes", "mob.push=0", "mob.distant=21",
                     "decor.frames=-1", "decor.paintings=100", "decor.stands=0", "chunk.revisit=always", "xp.group=1",
-                    "hopper.sources=1", "hopper.full=always", "xp.combine=yes")) {
+                    "hopper.sources=1", "hopper.full=always", "hopper.machines=2", "xp.combine=yes")) {
                 try {
                     ServerOptions.apply(List.of("preset=vanilla", key));
                     throw new AssertionError(key);
