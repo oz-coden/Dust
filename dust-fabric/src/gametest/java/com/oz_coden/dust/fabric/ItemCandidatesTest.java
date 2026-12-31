@@ -38,6 +38,28 @@ final class ItemCandidatesTest {
             test.assertTrue(report.endsWith("sections=1 entries=2 fallback=0 mismatches=0"), report);
             command.apply("candidates on");
             test.assertTrue(level.noEntityCollision(source, box), "Item-only section");
+            // Use verify mode so the engine visits each item and invokes the real filter.
+            command.apply("candidates verify");
+            var inner = box.inflate(0.1);
+            var stop = new IllegalStateException("test");
+            try {
+                ItemCandidates.query(level, source, box, candidate -> {
+                    test.assertTrue(ItemCandidates.current(box) != null, "outer query missing");
+                    ItemCandidates.query(level, source, inner, nested -> {
+                        test.assertTrue(ItemCandidates.current(inner) != null
+                                && ItemCandidates.current(box) == null, "nested query not isolated");
+                        return false;
+                    });
+                    test.assertTrue(ItemCandidates.current(box) != null, "outer query lost");
+                    throw stop;
+                });
+                throw new AssertionError("missing test filter");
+            } catch (IllegalStateException failure) {
+                if (failure != stop) throw failure;
+            }
+            test.assertTrue(ItemCandidates.current(box) == null && ItemCandidates.current(inner) == null,
+                    "retained collision query");
+            command.apply("candidates on");
             test.assertTrue(level.getEntities(source, box, e -> true).contains(other), "Lost ordinary query");
             test.assertTrue(level.getEntitiesOfClass(ItemEntity.class, box).size() == 2, "Lost typed query");
             boat.setPos(x, y, z);

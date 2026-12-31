@@ -39,6 +39,11 @@ final class MemoryTest {
             check(adaptive.effectiveRange(3) == 1 && adaptive.effectiveRange(4) == 3
                     && adaptive.effectiveRange(11) == 3 && adaptive.effectiveRange(12) == 6
                     && adaptive.dropFilter() && adaptive.sharePackets() && adaptive.packetKiB() == 27, "thresholds");
+            var bare = HookSwitches.parse(List.of("server.mixins: false", "items: true"));
+            check(!HookSwitches.allowed(bare, "com.oz_coden.dust.fabric.mixin.RestingItemMixin")
+                    && !HookSwitches.allowed(bare, "com.oz_coden.dust.fabric.mixin.AttributeReadMixin")
+                    && HookSwitches.allowed(bare, "com.oz_coden.dust.fabric.client.mixin.VisibilityMixin"),
+                    "server hook isolation");
             var hopperHooks = HookSwitches.parse(List.of("hopper: false"));
             check(hopperHooks.equals(java.util.Set.of("HopperMixin", "InventoryChangeMixin", "DoubleInventoryMixin")),
                     "hopper hooks");

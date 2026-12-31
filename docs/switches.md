@@ -1,6 +1,6 @@
 # Fabric configuration / Fabric 個別設定
 
-Minecraft 26.4.1 · Dust alpha.38
+Minecraft 26.4.1 · Dust alpha.39
 
 Create only the UTF-8 files you need under the instance's `config/` folder. Each uses a **flat YAML subset**. Write one dotted key and plain scalar per line, with a space after the colon. Comments starting with # are allowed. Nested mappings, quotes, lists, duplicate keys and unknown options are rejected. A missing file restores defaults. Explicit values override presets in any order. Reload failures retain the last applied policy.
 
@@ -116,3 +116,9 @@ Set `drops.autoIndex: true` to choose a single index or a scan per section. This
 `drops.autoIndex: true` では種類別・位置別・全走査から一つを選ぶ。種類別と位置別は個別に false を指定して除外できる。種類別は CPU 優先で32体、標準で64体、メモリ優先で128体以上が対象。区画全体から分散して選んだ最大64体のうち先頭と異なる種類が8分の1以上なら種類別を優先する。位置別はその倍の個体数と4区画以上の広がりが条件。全走査の選択は出入りや設定の変更まで残り得る。優先度は探索範囲に影響しない。
 
 See [long lines](profiles.md) for the bulk preset and [frame detail](client.md) for `frames.detail` and `frames.hideBorder`. 大量輸送と額縁の各設定はリンク先を参照。
+
+### Dedicated server baseline / 専用サーバーの切り分け
+
+`server.mixins: false` in `dust-hooks.yml` excludes **all Dust dedicated server mixins**, including profiling and accessors, at the next launch. It takes precedence over individual opt-ins. Client mixins, Fabric events, commands and the standard tick monitor remain registered. To measure the switch itself, use a fresh instance with no `dust.yml` or legacy settings. A runtime command can still report the requested mode even when the corresponding injection is absent. Remove the switch and restart to restore normal operation.
+
+`dust-hooks.yml` に `server.mixins: false` を指定すると、次回起動時に計測用・アクセサーを含むDustの専用サーバー向けMixinをすべて除外する。各機能の許可より優先する。クライアント側、Fabricイベント、コマンド、基本のTick計測は残る。切り分けには `dust.yml` と旧形式の設定を置かない新規環境を使用する。コマンドの表示は要求したモードを示し、差し込みが有効であることまでは保証しない。指定を削除して再起動すると通常に戻る。
