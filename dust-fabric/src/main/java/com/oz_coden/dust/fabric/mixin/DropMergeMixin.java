@@ -48,13 +48,13 @@ abstract class DropMergeMixin implements DropIndex.Member, DropPile.Member {
     @Inject(method = "tick", at = @At("HEAD"))
     private void dust$dry(CallbackInfo ci) {
         if (dust$remaining != 0 && (!((ItemEntity) (Object) this).isInWater()
-                || ServerOptions.get().experiments().wetMerge() == 1)) dust$remaining = 0;
+                || ServerOptions.get().drops().wetMerge() == 1)) dust$remaining = 0;
     }
 
     @WrapOperation(method = "tick", allow = 1, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/item/ItemEntity;mergeWithNeighbours()V"))
     private void dust$wet(ItemEntity item, Operation<Void> original) {
-        int every = ServerOptions.get().experiments().wetMerge();
+        int every = ServerOptions.get().drops().wetMerge();
         if (every > 1 && item.getClass() == ItemEntity.class && item.isInWater() && target == null) {
             if (dust$remaining > 0 && dust$remaining < every) {
                 dust$remaining--;

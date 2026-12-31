@@ -22,7 +22,7 @@ public final class Livestock {
             return options.passenger() > 1 && !due(mob, options.passenger())
                     && mob.getVehicle() instanceof Boat && eligible(mob);
         }
-        var policy = options.experiments();
+        var policy = options.mobs();
         if (policy.inactive() > 1 && inactive(mob, policy.range(), policy.inactive())) return true;
         if (options.distant() == 1 && options.confined() == 1) return false;
         if (!eligible(mob) || !(mob.level() instanceof ServerLevel level)) return false;
@@ -43,32 +43,37 @@ public final class Livestock {
     }
 
     static boolean inactive(Mob mob, int range, int every) {
-        if (every <= 1 || due(mob, every) || !supported(mob) || !mob.onGround()
-                || !(mob.getDeltaMovement().horizontalDistanceSqr() <= 1.0E-6)) return false;
-        return quietAnimal(mob, range) && mob.getNavigation().isDone();
+        if (every <= 1 || mob.hurtTime > 0 || !mob.onGround() || due(mob, every)
+                || !(mob.getDeltaMovement().horizontalDistanceSqr() <= 1.0E-6)
+                || !(mob.level() instanceof ServerLevel level) || nearby(level, mob, range)) return false;
+        return supported(mob) && quietAnimal(mob) && mob.getNavigation().isDone();
     }
 
     public static long repath(Mob mob, long original) {
-        var policy = ServerOptions.get().experiments();
+        var policy = ServerOptions.get().mobs();
         return policy.repath() > original && quiet(mob, policy.range()) ? policy.repath() : original;
     }
 
     private static boolean quiet(Mob mob, int range) {
-        return supported(mob) && quietAnimal(mob, range);
+        return supported(mob) && mob.level() instanceof ServerLevel level
+                && !nearby(level, mob, range) && quietAnimal(mob);
     }
 
     private static boolean supported(Mob mob) {
         return ordinary(mob) || mob.getClass() == Chicken.class || mob.getClass() == Turtle.class;
     }
 
-    private static boolean quietAnimal(Mob mob, int range) {
-        if (mob.tickCount < 40 || mob.hurtTime > 0 || mob.isPassenger()
-                || !(mob.level() instanceof ServerLevel level)) return false;
-        // Nearby livestock never qualify. Avoid the full safety checks in populated pens.
+    private static boolean nearby(ServerLevel level, Mob mob, int range) {
+        var players = level.players();
         double limit = (double) range * range;
-        for (var player : level.players()) {
-            if (player.distanceToSqr(mob) <= limit) return false;
+        for (int i = 0, size = players.size(); i < size; i++) {
+            if (players.get(i).distanceToSqr(mob) <= limit) return true;
         }
+        return false;
+    }
+
+    private static boolean quietAnimal(Mob mob) {
+        if (mob.tickCount < 40 || mob.hurtTime > 0 || mob.isPassenger()) return false;
         var animal = (Animal) mob;
         if (!safe(animal) || mob.isInPowderSnow || mob.isFreezing()
                 || !mob.getActiveEffects().isEmpty() || mob.hasCustomName()

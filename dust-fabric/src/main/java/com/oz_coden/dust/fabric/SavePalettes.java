@@ -108,7 +108,7 @@ public final class SavePalettes {
     }
 
     static String modeName() {
-        return current.effective().name().toLowerCase(Locale.ROOT);
+        return current.failed ? "failed" : current.effective().name().toLowerCase(Locale.ROOT);
     }
 
     static LiteralArgumentBuilder<CommandSourceStack> command() {

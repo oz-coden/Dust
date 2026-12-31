@@ -26,7 +26,7 @@ abstract class IdleFurnaceMixin implements MachineSleep.Device {
     }
 
     @Override public boolean dust$idle() {
-        if (!ServerOptions.get().experiments().furnace()) return false;
+        if (!ServerOptions.get().machines().furnace()) return false;
         Class<?> type = getClass();
         if (type != FurnaceBlockEntity.class && type != BlastFurnaceBlockEntity.class && type != SmokerBlockEntity.class) return false;
         return litTimeRemaining == 0 && cookingTimer == 0

@@ -1,5 +1,8 @@
 # Fabric α45 — server dispatch and map cadence / サーバーの更新処理と地図の確認間隔
 
+> Since α46, ticker removal requires both `sleep.events` and `sleep.detach`. See [migration notes](batch24.md).
+> α46 以降、更新リストからの取り外しには `sleep.detach` の明示指定も必要です。
+
 Minecraft Java 26.4.1. [Setup and profiles](profiles.md) · [Device wake conditions](batch21.md)
 
 ## Server configuration

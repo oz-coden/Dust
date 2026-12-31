@@ -14,7 +14,7 @@ abstract class IdleCrafterMixin implements MachineSleep.Device {
     @Shadow private int craftingTicksRemaining;
 
     @Override public boolean dust$idle() {
-        return ServerOptions.get().experiments().crafter() && (Object) this instanceof CrafterBlockEntity device
+        return ServerOptions.get().machines().crafter() && (Object) this instanceof CrafterBlockEntity device
                 && device.getClass() == CrafterBlockEntity.class && craftingTicksRemaining == 0;
     }
 

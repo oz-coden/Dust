@@ -57,7 +57,11 @@ final class MemoryTest {
             check(hopperHooks.equals(java.util.Set.of("HopperMixin", "InventoryChangeMixin", "DoubleInventoryMixin")),
                     "hopper hooks");
             var hooks = HookSwitches.parse(List.of("revisit: false", "xp: true"));
-            check(hooks.size() == 2 && hooks.contains("SectionStampMixin") && hooks.contains("RevisitMixin"), "hooks");
+            check(hooks.size() == 1 && hooks.contains("RevisitMixin"), "shared stamp removed");
+            check(!HookSwitches.available(bare, "items") && HookSwitches.available(lean, "items")
+                    && !HookSwitches.available(lean, "paths") && !HookSwitches.available(only, "items"),
+                    "availability diverged from trim");
+            for (String name : DustServer.featureNames()) check(HookSwitches.available(java.util.Set.of(), name), name);
             ServerOptions.apply(FlatSettings.yaml(List.of("preset: aggressive", "xp.group: false # override",
                     "feature.goals: false", "cache.entries: 2")));
             var cfg = ServerOptions.get();

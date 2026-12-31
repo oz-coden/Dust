@@ -62,7 +62,8 @@ public final class DustServer implements DedicatedServerModInitializer {
     private static String status() {
         var message = new StringBuilder(MONITOR.status());
         for (var feature : FEATURES) {
-            message.append(" | ").append(feature.name).append('=').append(feature.mode.get());
+            message.append(" | ").append(feature.name).append('=').append(HookSwitches.available(feature.name)
+                    ? feature.mode.get() : "unavailable");
         }
         return message.toString();
     }
@@ -118,9 +119,24 @@ public final class DustServer implements DedicatedServerModInitializer {
                     .then(ChunkProfile.command())
                     .then(TraceProfile.command())
                     .then(EntityProfile.command());
-            for (var feature : FEATURES) root.then(feature.command.get());
+            for (var feature : FEATURES) {
+                var command = feature.command.get();
+                if (HookSwitches.available(feature.name)) root.then(command);
+                else {
+                    var unavailable = Commands.literal(feature.name).executes(ctx -> unavailable(ctx.getSource(), feature.name));
+                    for (var mode : command.getArguments()) {
+                        unavailable.then(Commands.literal(mode.getName()).executes(ctx -> unavailable(ctx.getSource(), feature.name)));
+                    }
+                    root.then(unavailable);
+                }
+            }
             dispatcher.register(root);
         });
+    }
+
+    private static int unavailable(CommandSourceStack source, String feature) {
+        source.sendFailure(Component.literal("Dust | " + feature + " unavailable | check dust-hooks.yml and restart"));
+        return 0;
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> report(String name, Supplier<String> action) {
@@ -142,7 +158,7 @@ public final class DustServer implements DedicatedServerModInitializer {
 
     static void configure(ServerPolicy options) {
         for (var feature : FEATURES) {
-            if (options.enabled().contains(feature.name)) feature.enable.run();
+            if (options.enabled().contains(feature.name) && HookSwitches.available(feature.name)) feature.enable.run();
             else feature.stop.run();
         }
     }

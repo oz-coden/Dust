@@ -23,7 +23,7 @@ abstract class IdleBrewingMixin implements MachineSleep.Device {
     }
 
     @Override public boolean dust$idle() {
-        if (!ServerOptions.get().experiments().brewing() || ((Object) this).getClass() != BrewingStandBlockEntity.class) return false;
+        if (!ServerOptions.get().machines().brewing() || ((Object) this).getClass() != BrewingStandBlockEntity.class) return false;
         if (brewTime != 0 || lastPotionCount == null || lastPotionCount.length != 3) return false;
         if (items.get(3) != ItemStack.EMPTY || items.get(4) != ItemStack.EMPTY) return false;
         for (int i = 0; i < 3; i++) {

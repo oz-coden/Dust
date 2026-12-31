@@ -1,5 +1,8 @@
 # Fabric α44 — item, device and map updates / ドロップ・設備・地図の更新
 
+> Since α46, ticker removal requires both `sleep.events` and `sleep.detach`. See [migration notes](batch24.md).
+> α46 以降、更新リストからの取り外しには `sleep.detach` の明示指定も必要です。
+
 Dedicated Fabric server, Minecraft 26.4.1. Start with [the startup and runtime policy guide](batch20.md).
 All device and item optimizations remain opt-in. The normal map period is 1.
 

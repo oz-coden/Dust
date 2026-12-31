@@ -24,17 +24,17 @@ public final class ItemSpace {
     private int x0, y0, z0, x1, y1, z1;
     private boolean wet;
 
-    private static boolean eligible(ItemEntity item, boolean water, ServerPolicy.Experiments policy) {
+    private static boolean eligible(ItemEntity item, boolean water, ServerPolicy.Items policy) {
         return water ? policy.water() : policy.cellCache() && item.onGround()
                 && item.getDeltaMovement().horizontalDistanceSqr() == 0;
     }
 
-    public boolean clear(ServerLevel level, ItemEntity item, AABB box, ServerPolicy.Experiments policy) {
+    public boolean clear(ServerLevel level, ItemEntity item, AABB box, ServerPolicy.Items policy) {
         boolean water = item.isInWater();
         return eligible(item, water, policy) && level.getServer().isSameThread() && prove(level, item, box, water);
     }
 
-    static boolean cached(Member member, ServerLevel level, ItemEntity item, AABB box, ServerPolicy.Experiments policy) {
+    static boolean cached(Member member, ServerLevel level, ItemEntity item, AABB box, ServerPolicy.Items policy) {
         boolean water = item.isInWater();
         // Allocate only on the first eligible query. A moving or flying drop usually cannot reuse a dry proof.
         return eligible(item, water, policy) && level.getServer().isSameThread()

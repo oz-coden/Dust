@@ -1,5 +1,7 @@
 # Fabric server profiles / Fabric サーバー設定
 
+[Fabric α46 — ordered machine sleep, hook availability and leaf updates / 設備の復帰順・フックと葉の更新](batch24.md)
+
 [Fabric α45 — livestock, device checks and adaptive map polling / 家畜・設備と地図の自動制御](batch23.md)
 
 [Fabric α44 — dropped items, machine and map wake-ups / ドロップ・設備と地図の復帰](batch21.md)

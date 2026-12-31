@@ -16,7 +16,7 @@ abstract class IdleShulkerMixin implements MachineSleep.Device {
     @Shadow private float progressOld;
 
     @Override public boolean dust$idle() {
-        return ServerOptions.get().experiments().shulker() && (Object) this instanceof ShulkerBoxBlockEntity device
+        return ServerOptions.get().machines().shulker() && (Object) this instanceof ShulkerBoxBlockEntity device
                 && device.getClass() == ShulkerBoxBlockEntity.class && openCount == 0
                 && progress == 0 && progressOld == 0
                 && device.getAnimationStatus() == ShulkerBoxBlockEntity.AnimationStatus.CLOSED;

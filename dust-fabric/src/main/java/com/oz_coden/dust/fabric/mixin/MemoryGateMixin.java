@@ -23,7 +23,7 @@ abstract class MemoryGateMixin {
 
     @Inject(method = "hasRequiredMemories", at = @At("HEAD"), cancellable = true)
     private void dust$gate(LivingEntity entity, CallbackInfoReturnable<Boolean> cir) {
-        if (!ServerOptions.get().experiments().memories() || entryCondition.size() < 2) return;
+        if (!ServerOptions.get().mobs().memories() || entryCondition.size() < 2) return;
         var brain = entity.getBrain();
         if (brain.getClass() != Brain.class) return;
         var required = dust$failed == null ? null : entryCondition.get(dust$failed);

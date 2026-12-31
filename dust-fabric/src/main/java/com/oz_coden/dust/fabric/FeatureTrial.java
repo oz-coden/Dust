@@ -71,7 +71,7 @@ public final class FeatureTrial {
     void enable() { start(Mode.ON); }
 
     void stop() { start(Mode.OFF); }
-    String modeName() { return current.effective().name().toLowerCase(Locale.ROOT); }
+    String modeName() { return current.failed ? "failed" : current.effective().name().toLowerCase(Locale.ROOT); }
 
     LiteralArgumentBuilder<CommandSourceStack> command() {
         var root = Commands.literal(command).executes(ctx -> show(ctx.getSource()));
