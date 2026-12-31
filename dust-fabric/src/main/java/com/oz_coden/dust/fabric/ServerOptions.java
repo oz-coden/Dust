@@ -17,7 +17,7 @@ public final class ServerOptions {
 
     public static ServerPolicy get() { return current; }
     static String describe() {
-        return current.describe() + RevisitCache.report() + " xpScansSkipped=" + OrbRest.skipped()
+        return current.describe() + " recipeHits=" + SingleRecipes.hits() + TerrainSender.report() + RevisitCache.report() + " xpScansSkipped=" + OrbRest.skipped()
                 + " xpGround=" + OrbRest.grounded() + " dropQueries=" + DropIndex.queries()
                 + " filtered=" + (DropIndex.examined() - DropIndex.selected())
                 + " pileMerges=" + DropPile.merged() + " virtualTransfers=" + HopperRoute.reused();
@@ -26,6 +26,9 @@ public final class ServerOptions {
 
     static void reset() {
         RevisitCache.clear();
+        LeafBudget.clear();
+        SingleRecipes.reset();
+        TerrainSender.clear();
         OrbRest.reset();
         DropIndex.reset();
         DropPile.reset();
@@ -57,6 +60,9 @@ public final class ServerOptions {
         var next = parse(lines);
         DustServer.configure(next);
         RevisitCache.clear();
+        LeafBudget.clear();
+        SingleRecipes.reset();
+        TerrainSender.clear();
         OrbRest.reset();
         DropIndex.reset();
         DropPile.reset();

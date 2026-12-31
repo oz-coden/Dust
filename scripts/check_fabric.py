@@ -45,7 +45,7 @@ with ZipFile(archive) as jar:
     if mixins.get("mixins") or mixins.get("client"):
         raise SystemExit("Server hooks must be dedicated-only")
     for name in ("server/ServerPolicy", "server/ServerCadence", "client/DetailPolicy", "core/Percentiles",
-                 "network/ReuseWindow", "client/BatchPlan", "client/FrameSamples", "client/WallProjection",
+                 "network/ChunkHistory", "fabric/TerrainChannel", "fabric/client/TerrainReceiver", "network/ReuseWindow", "client/BatchPlan", "client/FrameSamples", "client/WallProjection",
                  "fabric/client/ScreenWall", "fabric/client/WorldOcclusion", "client/Occlusion",
                  "client/GearPolicy", "fabric/client/GearDisplay",
                  "fabric/PeerChannel", "fabric/client/DustClient", "fabric/client/mixin/RenderMixin"):
@@ -55,7 +55,7 @@ with ZipFile(archive) as jar:
              "HolderTimingMixin", "SubmitTimingMixin", "RangeMixin", "PathMixin", "WalkMixin",
              "NavigationScanMixin", "MobAiMixin", "AttributeReadMixin", "AttributeValueMixin",
              "PlayerSaveMixin", "ServerSaveMixin", "SavePacingMixin", "StrategyAccess", "UniformMixin", "GoalLocksMixin", "BlockContactsMixin", "CollisionBoxesMixin", "RestingItemMixin", "ItemQueryMixin", "ItemSectionMixin", "EmptySlotMixin", "HopperMixin", "CropMixin",
-             "InventoryChangeMixin", "DoubleInventoryMixin", "PushMixin", "DecorationMixin", "MapUpdateMixin", "LeafDecayMixin", "SectionStampMixin", "RevisitMixin", "ExperienceMixin", "DropMergeMixin", "DropBoundsMixin", "DropSectionMixin",
+             "InventoryChangeMixin", "DoubleInventoryMixin", "PushMixin", "DecorationMixin", "MapUpdateMixin", "LeafDecayMixin", "RecipeCandidatesMixin", "ShapelessAccess", "TerrainSenderMixin", "SectionStampMixin", "RevisitMixin", "ExperienceMixin", "DropMergeMixin", "DropBoundsMixin", "DropSectionMixin",
              "ServerLevelTraceMixin", "EntityTickListTraceMixin", "ServerChunkCacheTraceMixin",
              "ChunkMapTraceMixin", "PlayerChunkSenderTraceMixin", "MinecraftServerTraceMixin"}
     if (mixins["package"] != "com.oz_coden.dust.fabric.mixin"

@@ -57,6 +57,10 @@ abstract class ItemSectionMixin<T extends EntityAccess> {
     private Iterator<T> dust$candidates(ClassInstanceMultiMap<T> storage, AABB box, AbortableIterationConsumer<T> sink) {
         var trial = ItemCandidates.current(box);
         if (trial == null) return storage.iterator();
+        if (storage.size() < ServerOptions.get().candidateMinimum()) {
+            if (trial.verifying()) trial.fallback();
+            return storage.iterator();
+        }
         int limit = storage.size() < 16 ? 0 : Math.min(ServerOptions.get().mixedLimit(), storage.size() / 4);
         if (dust$limit != limit) {
             dust$retained = dust$select(storage, limit);

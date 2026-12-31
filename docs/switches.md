@@ -1,6 +1,6 @@
 # Fabric configuration / Fabric 個別設定
 
-Minecraft 26.4.1 · Dust alpha.39
+Minecraft 26.4.1 · Dust alpha.40
 
 Create only the UTF-8 files you need under the instance's `config/` folder. Each uses a **flat YAML subset**. Write one dotted key and plain scalar per line, with a space after the colon. Comments starting with # are allowed. Nested mappings, quotes, lists, duplicate keys and unknown options are rejected. A missing file restores defaults. Explicit values override presets in any order. Reload failures retain the last applied policy.
 
@@ -93,7 +93,7 @@ Restart after editing. A false value excludes the corresponding Mixin family eve
 
 変更後は再起動する。false はプリセットやコマンドにかかわらず該当する Mixin を除外する。true は差し込みを許可し、有効化は通常設定に従う。不正な場合は起動に失敗することがあるため、修正するかファイルを取り除く。関連する計測も止まる場合がある。ベンチマーク時は全フックを許可する。
 
-- Server / 専用サーバー — selection, loads, biomes, noise, palettes, blend, ranges, paths, uniform, pacing, walk, goals, contacts, collisions, items, candidates, slots, xp, drops, revisit, hopper, crop, push, decor, mob, maps, leaves
+- Server / 専用サーバー — selection, loads, biomes, noise, palettes, blend, ranges, paths, uniform, pacing, walk, goals, contacts, collisions, items, candidates, slots, xp, drops, revisit, hopper, crop, push, decor, mob, maps, leaves, recipes, network
 - Client / クライアント — occlusion, frames
 
 ## Batch 12 · Optional optimizations / 追加の最適化
@@ -122,3 +122,5 @@ See [long lines](profiles.md) for the bulk preset and [frame detail](client.md) 
 `server.mixins: false` in `dust-hooks.yml` excludes **all Dust dedicated server mixins**, including profiling and accessors, at the next launch. It takes precedence over individual opt-ins. Client mixins, Fabric events, commands and the standard tick monitor remain registered. To measure the switch itself, use a fresh instance with no `dust.yml` or legacy settings. A runtime command can still report the requested mode even when the corresponding injection is absent. Remove the switch and restart to restore normal operation.
 
 `dust-hooks.yml` に `server.mixins: false` を指定すると、次回起動時に計測用・アクセサーを含むDustの専用サーバー向けMixinをすべて除外する。各機能の許可より優先する。クライアント側、Fabricイベント、コマンド、基本のTick計測は残る。切り分けには `dust.yml` と旧形式の設定を置かない新規環境を使用する。コマンドの表示は要求したモードを示し、差し込みが有効であることまでは保証しない。指定を削除して再起動すると通常に戻る。
+
+[Single-slot recipes and optional terrain replay / 1枠レシピと地形の再送省略](batch17.md)

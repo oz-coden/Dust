@@ -30,16 +30,16 @@ public final class TuningTest {
         var level = test.getLevel();
         try {
             ServerOptions.apply(List.of("preset=performance", "feature.slots=false", "priority=cpu"));
-            require(FeatureTrial.SLOTS.active() == null && FeatureTrial.CANDIDATES.active() != null
+            require(FeatureTrial.SLOTS.active() == null && FeatureTrial.CANDIDATES.active() == null
                     && ServerOptions.get().mixedLimit() == 8 && ServerOptions.get().amount() == 1, "profile");
             var previous = ServerOptions.get();
-            for (String invalid : List.of("preset=x", "priority=", "mob.confined=21", "hopper.interval=0",
+            for (String invalid : List.of("leaves.perTick=0", "network.mib=17", "candidates.minimum=0", "recipes.single=2", "preset=x", "priority=", "mob.confined=21", "hopper.interval=0",
                     "hopper.idle=99", "hopper.amount=-1", "feature.noise=yes", "x=z", "bad", "crop.speed=?")) {
                 try {
                     ServerOptions.apply(List.of("feature.candidates=false", invalid));
                     throw new AssertionError(invalid);
                 } catch (IllegalArgumentException expected) {
-                    require(previous == ServerOptions.get() && FeatureTrial.CANDIDATES.active() != null, "partial reload");
+                    require(previous == ServerOptions.get() && FeatureTrial.CANDIDATES.active() == null, "partial reload");
                 }
             }
             try {

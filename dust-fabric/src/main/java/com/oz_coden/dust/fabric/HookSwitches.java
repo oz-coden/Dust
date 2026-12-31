@@ -39,6 +39,8 @@ public final class HookSwitches implements IMixinConfigPlugin {
             Map.entry("decor", List.of("DecorationMixin")),
             Map.entry("maps", List.of("MapUpdateMixin")),
             Map.entry("leaves", List.of("LeafDecayMixin")),
+            Map.entry("recipes", List.of("RecipeCandidatesMixin", "ShapelessAccess")),
+            Map.entry("network", List.of("TerrainSenderMixin")),
             Map.entry("goals", List.of("GoalLocksMixin")),
             Map.entry("contacts", List.of("BlockContactsMixin")),
             Map.entry("collisions", List.of("CollisionBoxesMixin")),

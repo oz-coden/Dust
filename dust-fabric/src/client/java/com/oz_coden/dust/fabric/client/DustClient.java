@@ -77,6 +77,7 @@ public final class DustClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         PeerChannel.registerType();
+        TerrainReceiver.register();
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
                 loadSettings(message -> System.getLogger("Dust").log(System.Logger.Level.ERROR, message.getString())));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
