@@ -21,7 +21,7 @@ public final class MachineSleep {
     }
 
     public interface Handle {
-        TickingBlockEntity dust$bound();
+        Binding dust$candidate();
     }
 
     private static final IdentityHashMap<BlockEntity, TickingBlockEntity> PARKED = new IdentityHashMap<>();
@@ -67,7 +67,9 @@ public final class MachineSleep {
     }
 
     public static boolean tick(Level level, TickingBlockEntity ticker, Iterator<TickingBlockEntity> cursor) {
-        if (!enabled || !(ticker instanceof Handle handle) || !(handle.dust$bound() instanceof Binding bound)) return true;
+        if (!enabled || !(ticker instanceof Handle handle)) return true;
+        Binding bound = handle.dust$candidate();
+        if (bound == null) return true;
         BlockEntity block = bound.dust$machine();
         if (!(block instanceof Device device) || block.getLevel() != level || !device.dust$idle()
                 || !(level instanceof ServerLevel world) || !world.getServer().isSameThread()) return true;

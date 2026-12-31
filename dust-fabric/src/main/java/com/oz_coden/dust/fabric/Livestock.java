@@ -43,8 +43,9 @@ public final class Livestock {
     }
 
     static boolean inactive(Mob mob, int range, int every) {
-        return every > 1 && !due(mob, every) && quiet(mob, range) && mob.onGround()
-                && mob.getDeltaMovement().horizontalDistanceSqr() <= 1.0E-6 && mob.getNavigation().isDone();
+        if (every <= 1 || due(mob, every) || !supported(mob) || !mob.onGround()
+                || !(mob.getDeltaMovement().horizontalDistanceSqr() <= 1.0E-6)) return false;
+        return quietAnimal(mob, range) && mob.getNavigation().isDone();
     }
 
     public static long repath(Mob mob, long original) {
@@ -53,17 +54,25 @@ public final class Livestock {
     }
 
     private static boolean quiet(Mob mob, int range) {
-        if (mob.isPassenger() || mob.tickCount < 40
+        return supported(mob) && quietAnimal(mob, range);
+    }
+
+    private static boolean supported(Mob mob) {
+        return ordinary(mob) || mob.getClass() == Chicken.class || mob.getClass() == Turtle.class;
+    }
+
+    private static boolean quietAnimal(Mob mob, int range) {
+        if (mob.tickCount < 40 || mob.hurtTime > 0 || mob.isPassenger()
                 || !(mob.level() instanceof ServerLevel level)) return false;
-        boolean extra = mob.getClass() == Chicken.class || mob.getClass() == Turtle.class;
-        if (!extra && !ordinary(mob)) return false;
+        // Nearby livestock never qualify. Avoid the full safety checks in populated pens.
+        double limit = (double) range * range;
+        for (var player : level.players()) {
+            if (player.distanceToSqr(mob) <= limit) return false;
+        }
         var animal = (Animal) mob;
         if (!safe(animal) || mob.isInPowderSnow || mob.isFreezing()
                 || !mob.getActiveEffects().isEmpty() || mob.hasCustomName()
                 || mob instanceof Turtle turtle && turtle.hasEgg()) return false;
-        for (var player : level.players()) {
-            if (player.distanceToSqr(mob) <= (double) range * range) return false;
-        }
         return true;
     }
 

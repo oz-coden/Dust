@@ -9,6 +9,33 @@ public final class MapCadence {
     private int previous;
     private int period;
     private int remaining;
+    private int streak;
+    private int normal;
+
+    /** For busy maps return to vanilla checks for a bounded window, without reading revisions. */
+    public boolean normal(int map, int every, int frameId) {
+        if (period != every || previous != map) {
+            normal = streak = 0;
+            colors = null;
+        }
+        if (normal == 0) return false;
+        normal--;
+        due(map, every, frameId);
+        return true;
+    }
+
+    public boolean adaptive(int map, int every, int frameId, Object revision) {
+        boolean changed = colors != revision;
+        if (changed && colors != null && previous == map && period == every) {
+            if (++streak == 3) {
+                normal = 8;
+                streak = 0;
+            }
+        } else {
+            streak = 0;
+        }
+        return due(map, every, frameId, revision);
+    }
 
     public boolean due(int map, int every, int frameId, Object revision) {
         boolean changed = colors != revision;
