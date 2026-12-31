@@ -114,7 +114,7 @@ public final class DustClient implements ClientModInitializer {
                 c.getSource().sendFeedback(Component.literal("Dust | full detail"));
                 return 1;
             })));
-            for (int number : new int[]{4, 5, 6, 7, 8, 9}) {
+            for (int number : new int[]{4, 5, 6, 7, 8, 9, 10}) {
                 String command = "dustbatch" + number;
                 var batch = ClientCommands.literal(command);
                 if (number == 7) batch.then(ClientCommands.literal("live").executes(c -> {

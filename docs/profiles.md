@@ -18,15 +18,15 @@ feature.slots=false
 | compatible | candidates, slots, goals |
 | balanced | compatible + selection, ranges, loads, uniform, paths |
 | performance | balanced + noise, blend, biomes, palettes, walk |
-| aggressive | performance + xp.group, drops.filter, drops.range=3, chunk.revisit, cache.share |
+| aggressive | performance + xp.group, drops.range=3, chunk.revisit, drops.filter and cache.share (except priority=cpu) |
 
 Override any switch listed in `/dust status` with `feature.<name>=true` or `false`. This selects on or off. Use commands for verification, observation and adaptive pacing. Profile names describe the selection, with no guarantee of compatibility with other mods.
 
 `/dust status` の各スイッチは `feature.<名前>=true` または `false` で上書きできる。照合・観測・負荷連動の保存制御はコマンドから選ぶ。プリセット名は選択内容の目安で、他Modとの互換性は個別に確認する。
 
-`priority` controls candidate retention only. When candidates is active, mixed sections with at least 16 entries may retain non-item entries up to a quarter of the section size, capped at 4 (balanced, default), 8 (cpu) or 0 (memory). Membership changes invalidate the list. New limits take effect on the next eligible query. Item-only sections remain eligible in every profile with candidates enabled.
+`priority` controls candidate retention and [packet and filter defaults](switches.md). When candidates is active, mixed sections with at least 16 entries may retain non-item entries up to a quarter of the section size, capped at 4 (balanced, default), 8 (cpu) or 0 (memory). Membership changes invalidate the list. New limits take effect on the next eligible query. Item-only sections remain eligible in every profile with candidates enabled.
 
-`priority` は衝突候補の保持上限だけを変える。candidates が有効で16体以上の混在区画では通常のドロップ以外を最大で全体の4分の1まで保持する。上限は balanced（既定）で4体、cpu で8体、memory で0体。出入りで破棄し、設定変更は次の対象検索で反映する。ドロップだけの区画はどの優先設定でも省略対象になる。
+`priority` は衝突候補の保持上限と[キャッシュ・絞り込みの初期値](switches.md)を変える。candidates が有効で16体以上の混在区画では通常のドロップ以外を最大で全体の4分の1まで保持する。上限は balanced（既定）で4体、cpu で8体、memory で0体。出入りで破棄し、設定変更は次の対象検索で反映する。ドロップだけの区画はどの優先設定でも省略対象になる。
 
 ## Independent experiments / 個別試験
 

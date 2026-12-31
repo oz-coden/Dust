@@ -15,6 +15,7 @@ public final class BatchPlan {
         WALL, WALL_LATE, WALL_EARLY, HALF, HALF_EARLY,
         OPEN_SCAN, OPEN_CACHE, HALF_SCAN, HALF_CACHE, WALL_SCAN, WALL_CACHE, LEAF_CLEAR, LEAF_OPAQUE,
         OPEN_AUTO, HALF_AUTO, WALL_AUTO, OPEN_REST, HALF_REST, WALL_REST, OPEN_GROUP, HALF_GROUP, WALL_GROUP,
+        OPEN_PLANE, HALF_PLANE, WALL_PLANE, OPEN_SMART, HALF_SMART, WALL_SMART,
         DECORATED, NO_GLINT, NO_TRIM, NO_ARMOR, NO_HANDS,
         WINGS, NO_WINGS, BARE }
 
@@ -103,6 +104,16 @@ public final class BatchPlan {
         for (Mode mode : List.of(Mode.OPEN_CACHE, Mode.OPEN_REST, Mode.OPEN_GROUP, Mode.OPEN_AUTO,
                 Mode.HALF_CACHE, Mode.HALF_REST, Mode.HALF_GROUP, Mode.HALF_AUTO,
                 Mode.WALL_CACHE, Mode.WALL_REST, Mode.WALL_GROUP, Mode.WALL_AUTO)) {
+            plan.add(new Scene(1, Kind.STORAGE, 10, mode));
+        }
+        return mirror(plan);
+    }
+
+    public static List<Scene> batch10() {
+        var plan = new ArrayList<Scene>();
+        for (Mode mode : List.of(Mode.OPEN_CACHE, Mode.OPEN_GROUP, Mode.OPEN_PLANE, Mode.OPEN_REST, Mode.OPEN_SMART,
+                Mode.HALF_CACHE, Mode.HALF_GROUP, Mode.HALF_PLANE, Mode.HALF_REST, Mode.HALF_SMART,
+                Mode.WALL_CACHE, Mode.WALL_GROUP, Mode.WALL_PLANE, Mode.WALL_REST, Mode.WALL_SMART)) {
             plan.add(new Scene(1, Kind.STORAGE, 10, mode));
         }
         return mirror(plan);

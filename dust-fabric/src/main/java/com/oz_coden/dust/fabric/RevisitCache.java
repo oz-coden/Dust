@@ -3,6 +3,7 @@ package com.oz_coden.dust.fabric;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.oz_coden.dust.network.ReuseWindow;
 import java.nio.ByteBuffer;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import net.minecraft.network.FriendlyByteBuf;
@@ -24,9 +25,11 @@ public final class RevisitCache {
     private static final class Payload {
         final byte[] bytes;
         final ByteBuffer key;
+        final Long sample;
         int refs = 1;
 
-        Payload(FriendlyByteBuf out, boolean shared) {
+        Payload(FriendlyByteBuf out, boolean shared, Long sample) {
+            this.sample = sample;
             bytes = new byte[out.writerIndex()];
             out.getBytes(0, bytes);
             key = shared ? ByteBuffer.wrap(bytes).asReadOnlyBuffer() : null;
@@ -35,6 +38,7 @@ public final class RevisitCache {
 
     private static final LinkedHashMap<Key, RevisitCache> CACHE = new LinkedHashMap<>(64, 0.75f, true);
     private static final HashMap<ByteBuffer, Payload> SHARED = new HashMap<>();
+    private static final HashMap<Long, Payload> SAMPLES = new HashMap<>();
     private static int retained;
     private static long shares, hits, evictions;
     private Object[] stamps;
@@ -46,6 +50,7 @@ public final class RevisitCache {
     static void clear() {
         CACHE.clear();
         SHARED.clear();
+        SAMPLES.clear();
         retained = 0;
         hits = shares = evictions = 0;
     }
@@ -61,7 +66,7 @@ public final class RevisitCache {
     static int size() { return CACHE.size(); }
     static int bytes() { return retained; }
     static long shared() { return shares; }
-    static int pooled() { return SHARED.size(); }
+    static int pooled() { return SHARED.size() + SAMPLES.size(); }
 
     static String report() {
         return " | packets=" + size() + " bytes=" + retained + " hits=" + hits
@@ -72,6 +77,7 @@ public final class RevisitCache {
         if (data != null && --data.refs == 0) {
             retained -= data.bytes.length;
             if (data.key != null) SHARED.remove(data.key);
+            if (data.sample != null) SAMPLES.remove(data.sample, data);
         }
         data = null;
         stamps = null;
@@ -80,6 +86,24 @@ public final class RevisitCache {
     private static void evict() {
         CACHE.pollFirstEntry().getValue().release();
         evictions++;
+    }
+
+    // Sample only to narrow candidates. A collision never authorizes reuse.
+    private static long sample(FriendlyByteBuf out, int length) {
+        long code = length;
+        if (length >= 8) {
+            for (int i = 0; i <= 8; i++) {
+                code = Long.rotateLeft(code, 7) * 31 + out.getLong((length - 8) * i / 8);
+            }
+        }
+        return code;
+    }
+
+    private static boolean equal(FriendlyByteBuf out, int length, byte[] bytes) {
+        if (length != bytes.length) return false;
+        if (!out.hasArray()) return out.nioBuffer(0, length).equals(ByteBuffer.wrap(bytes));
+        int start = out.arrayOffset();
+        return Arrays.equals(out.array(), start, start + length, bytes, 0, length);
     }
 
     public static void write(FriendlyByteBuf out, LevelChunk chunk, Operation<Void> original) {
@@ -118,12 +142,25 @@ public final class RevisitCache {
                 || CACHE.get(key) != entry || entry.data != null) return;
         // Compare the whole payload before sharing. Only a private heap copy can enter SHARED.
         boolean share = options.sharePackets() && out.nioBufferCount() == 1;
-        var payload = share ? SHARED.get(out.nioBuffer(0, length)) : null;
+        Long sample = share && options.samplePackets() ? sample(out, length) : null;
+        boolean fullKey = share && sample == null;
+        Payload payload = null;
+        if (sample != null) {
+            payload = SAMPLES.get(sample);
+            if (payload != null && !equal(out, length, payload.bytes)) {
+                // Store this distinct payload privately and leave the existing index intact.
+                sample = null;
+                payload = null;
+            }
+        } else if (fullKey) {
+            payload = SHARED.get(out.nioBuffer(0, length));
+        }
         if (payload == null) {
             while (retained + length > options.packetKiB() * 1024) evict();
-            payload = new Payload(out, share);
+            payload = new Payload(out, fullKey, sample);
             retained += length;
-            if (share) SHARED.put(payload.key, payload);
+            if (fullKey) SHARED.put(payload.key, payload);
+            if (sample != null) SAMPLES.put(sample, payload);
         } else {
             payload.refs++;
             shares++;

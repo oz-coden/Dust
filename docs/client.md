@@ -2,9 +2,9 @@
 
 Minecraft Java Edition 26.4.1 · Java 25 · Fabric Loader 0.20.1 · Fabric API 0.170.1+26.4.1
 
-Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.31.jar` in `mods/`. The same JAR can run on a dedicated server, on a client, or on both. Client installation does not activate dedicated server hooks in singleplayer.
+Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.32.jar` in `mods/`. The same JAR can run on a dedicated server, on a client, or on both. Client installation does not activate dedicated server hooks in singleplayer.
 
-検証用のゲームディレクトリを用意し、`mods/` に Fabric API と `dust-0.1.0-alpha.31.jar` を各1個入れる。専用サーバーだけ、クライアントだけ、両方のいずれでも使える。シングルプレイで専用サーバー向けの処理は動かない。
+検証用のゲームディレクトリを用意し、`mods/` に Fabric API と `dust-0.1.0-alpha.32.jar` を各1個入れる。専用サーバーだけ、クライアントだけ、両方のいずれでも使える。シングルプレイで専用サーバー向けの処理は動かない。
 
 | Command | Effect / 効果 |
 | --- | --- |
@@ -18,6 +18,8 @@ Use a separate installation with Fabric API and one copy of `dust-0.1.0-alpha.31
 | `/dustclient occlusion on\|leaves\|auto\|auto_leaves\|off` | Enable opaque walls, include opaque leaves, or disable. 壁・不透明な葉を含む壁・オフを選択。 |
 | `/dustclient gear` | Configure equipment display by subject and layer. 対象・部位別の装備表示設定。 |
 | `/dustclient reload` | Reload [client defaults](switches.md) for this connection. 接続中に設定ファイルを再読込。 |
+| `/dustbatch10` | Compare cached, padded and rectangle tests with idle sampling controls. 個別・旧一括・矩形再利用と休止を比較。 |
+| `/dustbatch10 stop` | Cancel Batch 10. 測定を中止。 |
 | `/dustbatch9` | Test rest and group checks separately. 休止と一括判定を個別に測定。 |
 | `/dustbatch9 stop` | Cancel Batch 9. 測定を中止。 |
 | `/dustbatch8` | Compare automatic occlusion and gear. 自動遮蔽と装備表示の比較。 |
@@ -39,6 +41,12 @@ The peer flag reflects the current Fabric connection. No Dust application payloa
 Black glowing text retains its special outline. Scoping retains normal outline behavior. Distance reduction is independent and takes precedence beyond 16 blocks. It now skips non-map item models before resolution. All settings are connection-local and disabled by default. These are visual tradeoffs. Check readability against light and dark backgrounds.
 
 黒い発光文字の専用の縁取りと望遠鏡の使用中の縁取りは保持する。遠距離の省略は独立した設定で、16ブロックを超えると優先する。地図以外の額縁の中身はモデルの準備前に省略する。初期状態はすべて通常表示。変更は切断時にリセットする。背景によって文字の読みやすさが変わるため、明暗両方で確認する。
+
+## Batch 10
+
+Follow the Batch 9 setup and run `/dustbatch10`. Allow 90 seconds for 15 cases in mirrored order. For each layout, compare CACHE (individual), GROUP (legacy 2×2×2), PLANE (reuse proven rectangles), REST (individual with rest) and SMART (rectangles with rest). The grouped column counts reused positive proofs per frame. Compare submitted counts before comparing timings. Older batch commands retain their original algorithms.
+
+Batch 9 と同じ準備で `/dustbatch10` を実行する。15条件を往復して約90秒。各配置で個別キャッシュ、従来の一括判定、矩形再利用、個別＋休止、矩形＋休止の順に比較する。grouped は1フレーム中に遮蔽の判定結果を再利用した回数。描画数の一致を先に確認する。以前の測定コマンドでは従来の方式を維持する。
 
 ## Batch 9
 
@@ -65,9 +73,9 @@ For example, `/dustclient gear self armor hide` hides your armor in third person
 
 自分・他人・人型の Mob・防具立てごとに、防具・装備の輝き・防具の装飾・手持ち・エリトラを設定できる。show は通常、near はカメラから16ブロック以内のみ表示、hide は非表示。例として `/dustclient gear self armor hide` は三人称の自分の防具を隠す。装備全体の復元は `/dustclient gear reset`。一人称の手元、インベントリ、装備の性能、他人の画面には影響しない。独自描画は残る場合がある。対戦中は相手の装備を隠すと判断材料が減る。
 
-`/dustclient occlusion auto` first tests a padded group of nearby objects in a 2×2×2 cell. Uncertain groups fall back to individual tests. After three unsuccessful views with a stationary camera, the next 15 views draw normally without probing. Camera translation wakes the probe. `auto_leaves` includes opaque leaves. The client never hides a target using a previous frame's visibility result.
+`/dustclient occlusion auto` reuses an opaque rectangle only on the same axis and slice in the current view, when it contains the entire projected target. Other targets use individual tests. After three unsuccessful views with a stationary camera, the next 15 views draw normally without probing. Camera translation wakes the probe. `auto_leaves` includes opaque leaves. The client never hides a target using a previous frame's visibility result.
 
-`/dustclient occlusion auto` は2×2×2区画を余裕を持って囲んで判定し、隠れていると確定できない場合は個別に判定する。カメラの位置が同じで3回続けて省略できなければ、次の15回は探索を休んで通常描画する。位置が変われば探索を再開する。`auto_leaves` は不透明設定の葉も含む。前フレームの結果だけで対象を隠すことはない。
+`/dustclient occlusion auto` は同一画面内で同じ軸・断面の確認済みの不透明な矩形に投影範囲が完全に収まる場合のみ結果を再利用し、ほかは個別に判定する。カメラの位置が同じで3回続けて省略できなければ、次の15回は探索を休んで通常描画する。位置が変われば探索を再開する。`auto_leaves` は不透明設定の葉も含む。前フレームの結果だけで対象を隠すことはない。
 
 ## Occlusion and Batch 7 / 遮蔽判定と Batch 7
 

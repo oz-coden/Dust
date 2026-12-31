@@ -25,8 +25,9 @@ final class TrialGrid implements Occlusion.Grid {
         world.begin(client.level, eye, WorldOcclusion.Mode.ON, false);
         boolean cache = mode != Mode.OPEN_SCAN && mode != Mode.HALF_SCAN && mode != Mode.WALL_SCAN;
         boolean auto = mode.name().endsWith("_AUTO");
-        test.begin(eye.x, eye.y, eye.z, cache, auto || mode.name().endsWith("_REST"),
-                auto || mode.name().endsWith("_GROUP"));
+        boolean smart = mode.name().endsWith("_SMART");
+        test.begin(eye.x, eye.y, eye.z, cache, auto || smart || mode.name().endsWith("_REST"),
+                auto || mode.name().endsWith("_GROUP"), smart || mode.name().endsWith("_PLANE"));
     }
 
     @Override

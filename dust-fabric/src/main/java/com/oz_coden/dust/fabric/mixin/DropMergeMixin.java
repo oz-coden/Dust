@@ -1,7 +1,10 @@
 package com.oz_coden.dust.fabric.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.oz_coden.dust.fabric.DropDensity;
 import com.oz_coden.dust.fabric.ServerOptions;
+import java.util.List;
 import net.minecraft.world.entity.item.ItemEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -14,6 +17,15 @@ abstract class DropMergeMixin {
     @ModifyConstant(method = "mergeWithNeighbours", constant = @Constant(doubleValue = 0.5), require = 2, allow = 2)
     private double dust$radius(double radius) {
         return ((Object) this).getClass() == ItemEntity.class ? radius * ServerOptions.get().dropRange() : radius;
+    }
+
+    @ModifyExpressionValue(method = "mergeWithNeighbours", allow = 1, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/level/Level;getEntitiesOfClass(Ljava/lang/Class;"
+                    + "Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;"))
+    private List<ItemEntity> dust$adapt(List<ItemEntity> found) {
+        var policy = ServerOptions.get();
+        if (!policy.adaptiveDrops() || policy.dropRange() == 1 || found.isEmpty()) return found;
+        return DropDensity.limit((ItemEntity) (Object) this, found, policy);
     }
 
     // Do not put different item types in the temporary result list. Vanilla still checks

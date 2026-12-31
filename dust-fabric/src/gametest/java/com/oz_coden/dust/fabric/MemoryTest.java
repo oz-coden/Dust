@@ -10,7 +10,9 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -26,6 +28,17 @@ final class MemoryTest {
     static void check(GameTestHelper test, BlockPos p) {
         var level = test.getLevel();
         try {
+            var cpu = ServerOptions.parse(List.of("preset=aggressive", "priority=cpu"));
+            var memory = ServerOptions.parse(List.of("preset=aggressive", "priority=memory"));
+            check(!cpu.dropFilter() && !cpu.sharePackets() && cpu.packetEntries() == 128
+                    && cpu.packetKiB() == 16384, "CPU profile");
+            check(memory.dropFilter() && memory.sharePackets() && memory.packetEntries() == 32
+                    && memory.packetKiB() == 2048, "memory profile");
+            var adaptive = ServerOptions.parse(List.of("drops.range=6", "drops.adaptive=true",
+                    "priority=cpu", "drops.filter=true", "cache.share=true", "cache.kib=27"));
+            check(adaptive.effectiveRange(3) == 1 && adaptive.effectiveRange(4) == 3
+                    && adaptive.effectiveRange(11) == 3 && adaptive.effectiveRange(12) == 6
+                    && adaptive.dropFilter() && adaptive.sharePackets() && adaptive.packetKiB() == 27, "thresholds");
             var hooks = HookSwitches.parse(List.of("revisit: false", "xp: true"));
             check(hooks.size() == 2 && hooks.contains("SectionStampMixin") && hooks.contains("RevisitMixin"), "hooks");
             ServerOptions.apply(FlatSettings.yaml(List.of("preset: aggressive", "xp.group: false # override",
@@ -33,7 +46,8 @@ final class MemoryTest {
             var cfg = ServerOptions.get();
             check(!cfg.xpGroup() && cfg.dropFilter() && cfg.dropRange() == 3 && !cfg.enabled().contains("goals")
                     && cfg.sharePackets() && cfg.revisit(), "overrides");
-            for (var bad : List.of("cache.kib=0", "cache.entries=513", "drops.range=7", "drops.filter=no")) {
+            for (var bad : List.of("cache.kib=0", "cache.entries=513", "drops.range=7", "drops.filter=no",
+                    "xp.rest=2", "cache.sample=fast", "drops.adaptive=auto")) {
                 try {
                     ServerOptions.apply(List.of(bad));
                     throw new AssertionError(bad);
@@ -54,6 +68,15 @@ final class MemoryTest {
             level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
             RevisitCache.unload(level);
             check(RevisitCache.size() == 0 && RevisitCache.pooled() == 0 && RevisitCache.bytes() == 0, "unload");
+            for (boolean sampled : new boolean[]{true, false}) {
+                ServerOptions.apply(List.of("chunk.revisit=true", "cache.share=true", "cache.sample=" + sampled));
+                // Identical length and sampled bytes. Only an unsampled byte differs.
+                for (int repeat = 0; repeat < 2; repeat++) {
+                    writeAt(a, 1);
+                    writeAt(b, 2);
+                }
+                check(RevisitCache.bytes() == 1400 && RevisitCache.shared() == 0, "sample collision");
+            }
             ServerOptions.apply(List.of("chunk.revisit=true", "cache.kib=1"));
             write(a, 700, 1);
             write(b, 700, 1);
@@ -66,10 +89,71 @@ final class MemoryTest {
             ServerOptions.apply(List.of());
             check(RevisitCache.bytes() == 0 && RevisitCache.pooled() == 0, "reload");
             pair(level, p, "default");
+            ServerOptions.apply(List.of("drops.range=6", "drops.adaptive=true"));
+            pair(level, p, "sparse");
+            density(level, p);
+            orbs(level, p);
             ServerOptions.apply(List.of("drops.range=3", "drops.filter=true"));
             for (var kind : List.of("match", "owner", "component", "limit", "item")) pair(level, p, kind);
         } finally {
             ServerOptions.apply(List.of());
+        }
+    }
+
+    private static void writeAt(LevelChunk chunk, int value) {
+        var out = new FriendlyByteBuf(Unpooled.buffer(700, 700));
+        try {
+            RevisitCache.write(out, chunk, args -> {
+                out.writeZero(700).setByte(11, value);
+                return null;
+            });
+            check(out.getByte(11) == value, "wrong payload");
+        } finally {
+            out.release();
+        }
+    }
+
+    private static void density(ServerLevel level, BlockPos p) {
+        var items = new ItemEntity[6];
+        try {
+            for (int i = 0; i < items.length; i++) {
+                var e = new ItemEntity(level, p.getX() + (i == 0 ? 0 : i == 5 ? 2.6 : 1.2),
+                        p.getY(), p.getZ(), new ItemStack(Items.STONE), 0, 0, 0);
+                items[i] = e;
+                check(level.addFreshEntity(e), "density spawn");
+                e.setNoGravity(true);
+            }
+            items[0].tickCount = 39;
+            level.tickNonPassenger(items[0]);
+            int count = 0, alive = 0;
+            for (var item : items) if (!item.isRemoved()) {
+                count += item.getItem().getCount();
+                alive++;
+            }
+            check(count == 6 && alive < 6 && !items[5].isRemoved() && items[5].getItem().getCount() == 1,
+                    "adaptive range");
+        } finally {
+            for (var item : items) if (item != null) item.discard();
+        }
+    }
+
+    private static void orbs(ServerLevel level, BlockPos p) {
+        ServerOptions.apply(List.of("xp.rest=true"));
+        var orb = new ExperienceOrb(level, Vec3.atCenterOf(p), Vec3.ZERO, 3);
+        try {
+            check(level.addFreshEntity(orb), "orb spawn");
+            for (int i = 0; i <= 4; i++) {
+                orb.tickCount = i * 20;
+                orb.setOnGround(true);
+                orb.setDeltaMovement(Vec3.ZERO);
+                level.tickNonPassenger(orb);
+            }
+            check(OrbRest.skipped() == 3 && !orb.isRemoved() && orb.getValue() == 3, "orb rest " + OrbRest.skipped());
+            orb.setOnGround(true);
+            orb.setDeltaMovement(0.1, 0, 0);
+            check(!OrbRest.skip(orb), "moving orb");
+        } finally {
+            orb.discard();
         }
     }
 

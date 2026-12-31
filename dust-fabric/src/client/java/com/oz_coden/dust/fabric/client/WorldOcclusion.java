@@ -55,7 +55,7 @@ public final class WorldOcclusion implements Occlusion.Grid {
         var options = Minecraft.getInstance().options;
         leaves = mode.leaves && !options.cutoutLeaves().get();
         fade = Util.toMillis(options.chunkSectionFadeInTime().get());
-        test.begin(eye.x, eye.y, eye.z, cache, mode.rest, mode.groups);
+        test.begin(eye.x, eye.y, eye.z, cache, mode.rest, false, mode.groups);
     }
 
     void end() { level = null; }

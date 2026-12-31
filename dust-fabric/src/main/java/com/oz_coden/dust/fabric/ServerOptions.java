@@ -16,11 +16,12 @@ public final class ServerOptions {
     private ServerOptions() {}
 
     public static ServerPolicy get() { return current; }
-    static String describe() { return current.describe() + RevisitCache.report(); }
+    static String describe() { return current.describe() + RevisitCache.report() + " xpScansSkipped=" + OrbRest.skipped(); }
     static ServerPolicy parse(List<String> lines) { return ServerPolicy.parse(lines); }
 
     static void reset() {
         RevisitCache.clear();
+        OrbRest.reset();
         current = DEFAULT;
     }
 
@@ -48,6 +49,7 @@ public final class ServerOptions {
         var next = parse(lines);
         DustServer.configure(next);
         RevisitCache.clear();
+        OrbRest.reset();
         current = next;
     }
 }

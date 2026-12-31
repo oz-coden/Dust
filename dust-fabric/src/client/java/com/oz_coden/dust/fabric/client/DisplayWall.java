@@ -54,12 +54,14 @@ final class DisplayWall {
         screen = switch (scene.mode()) {
             case HALF, HALF_EARLY, WALL, WALL_LATE, WALL_EARLY, HALF_SCAN, HALF_CACHE,
                     HALF_AUTO, WALL_AUTO, HALF_REST, HALF_GROUP, WALL_REST, WALL_GROUP,
+                    HALF_PLANE, HALF_SMART, WALL_PLANE, WALL_SMART,
                     WALL_SCAN, WALL_CACHE, LEAF_CLEAR, LEAF_OPAQUE -> new ScreenWall(mc, origin, look, scene.mode());
             default -> null;
         };
         trial = switch (scene.mode()) {
-            case OPEN_REST, OPEN_GROUP, OPEN_SCAN, OPEN_CACHE, HALF_SCAN, HALF_CACHE,
+            case OPEN_PLANE, OPEN_SMART, OPEN_REST, OPEN_GROUP, OPEN_SCAN, OPEN_CACHE, HALF_SCAN, HALF_CACHE,
                     OPEN_AUTO, HALF_AUTO, WALL_AUTO, HALF_REST, HALF_GROUP, WALL_REST, WALL_GROUP,
+                    HALF_PLANE, HALF_SMART, WALL_PLANE, WALL_SMART,
                     WALL_SCAN, WALL_CACHE, LEAF_CLEAR, LEAF_OPAQUE ->
                     new TrialGrid(mc, screen, scene.mode());
             default -> null;

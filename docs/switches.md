@@ -1,6 +1,6 @@
 # Fabric configuration / Fabric 個別設定
 
-Minecraft 26.4.1 · Dust alpha.31
+Minecraft 26.4.1 · Dust alpha.32
 
 Create only the UTF-8 files you need under the instance's `config/` folder. Each uses a **flat YAML subset**. Write one dotted key and plain scalar per line, with a space after the colon. Comments starting with # are allowed. Nested mappings, quotes, lists, duplicate keys and unknown options are rejected. A missing file restores defaults. Explicit values override presets in any order. Reload failures retain the last applied policy.
 
@@ -35,6 +35,26 @@ Use `/dust config reload`. Keep only one of `dust.yml` and `dust.properties`. Al
 A wider range can merge drops across walls, change collection order and increase search cost. XP grouping can change pickup timing. Use a test world first. Sharing trades comparison work for space and only applies with chunk.revisit. Limits exclude metadata, temporary buffers and the rest of the heap. Reload clears the cache. Level unload releases that dimension. Inspect bytes, hits, shared reuses and evictions with `/dust config`.
 
 範囲拡大は壁越しの合流や回収順の変化、探索負荷の増加を招くことがある。経験値の取得タイミングも変わり得るため、テスト用ワールドで試す。共有は chunk.revisit 使用時のみ有効で、比較処理が増える。容量上限に管理情報や一時領域、ほかのヒープ使用量は含まない。再読込で全件、ディメンション終了時に該当分を解放。`/dust config` で保持量・ヒット・共有・追い出し回数を確認できる。
+
+### Priority and adaptive options / 処理の優先度と自動調整
+
+As of alpha.32, priority also controls defaults for packet retention, sharing and item filtering. Existing explicit options win. When upgrading an aggressive CPU profile, set `cache.share: true` and `drops.filter: true` explicitly to retain the previous behavior. No priority enables the revisit cache on its own.
+
+α32 では優先設定によって保持上限と共有・絞り込みの既定値も変わる。明示した値は常に優先される。従来の aggressive と cpu の組み合わせで共有・絞り込みを維持する場合は両方を true と指定する。優先度だけで再送キャッシュは有効にならない。
+
+| priority | cache.entries | cache.kib | aggressive defaults for drops.filter and cache.share / 両設定の既定値 |
+| --- | ---: | ---: | --- |
+| balanced | 64 | 8192 | true |
+| cpu | 128 | 16384 | false |
+| memory | 32 | 2048 | true |
+
+- `drops.adaptive: true` uses drops.range as the search maximum. Count ordinary candidates of the same item type once within that box. Below four neighbours use ×1, from four to eleven use at most ×3, otherwise use the maximum. Owner, component and stack checks still apply at merge time. The wider search still costs CPU. Default false.
+- `xp.rest: true` postpones three of four periodic merge scans for grounded, nearly stationary ordinary orbs without an attraction target, outside water and lava. The first scan and pickup, attraction and age updates remain active. Merges can be delayed by 60 ticks. Default false.
+- `cache.sample: true` (default) indexes candidates by length and nine small samples when sharing is enabled. Reuse requires full byte equality. Collisions may reduce sharing. False selects the original full-key index.
+
+- `drops.adaptive` は既定オフ。drops.range を上限として一度探索し、同種の通常アイテム候補が4体未満なら等倍、4〜11体なら最大3倍、12体以上なら指定倍率で合流を試す。所有者・付加情報・上限は合流時に従来どおり判定する。広く探すコストは残る。
+- `xp.rest` は既定オフ。地上でほぼ静止し、水・溶岩の外にあり、追跡先がない通常の経験値オーブで、初回以降の定期合流探索を4回中1回にする。吸引・取得・寿命は毎回処理する。合流は最大60 Tick遅れ得る。
+- `cache.sample` は既定オン。共有時に長さと9か所の抜き取りで候補を探し、全バイト一致時のみ共有する。衝突時は共有率が下がる場合がある。false で従来の全体を使った索引に戻す。
 
 ## Client / クライアント · dust-client.yml
 
