@@ -1,5 +1,6 @@
 package com.oz_coden.dust.fabric;
 
+import com.oz_coden.dust.server.ServerFeature;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.io.UncheckedIOException;
@@ -39,8 +40,11 @@ public final class ObserverTest {
     @GameTest(maxTicks = 200)
     public void observe(GameTestHelper test) {
         var admin = PermissionSet.ALL_PERMISSIONS;
-        test.assertTrue(run(test, "status", admin).matches(
-                "Dust .+samples=.+selection=off .+loads=off .+biomes=off .+noise=off .+palettes=off .+blend=off .+ranges=off .+paths=off .+uniform=off .+pacing=off .+goals=off .+contacts=off .+collisions=off .+items=off .+candidates=off .+slots=off .+walk=off"), "Missing Dust status");
+        String initial = run(test, "status", admin);
+        test.assertTrue(initial.startsWith("Dust ") && initial.contains("samples="), "Missing Dust status");
+        for (var feature : ServerFeature.values()) {
+            test.assertTrue(initial.contains(" | " + feature.id() + "=off"), initial);
+        }
         HookChecks.check(cmd -> run(test, cmd, admin));
         test.assertTrue(!run(test, "hooks", PermissionSet.NO_PERMISSIONS).startsWith("Dust |"), "Hooks access");
         test.assertTrue(run(test, "config reload", admin).contains("preset=vanilla"), "Default profile");
@@ -108,6 +112,7 @@ public final class ObserverTest {
         BlendTest.check(test, cmd -> run(test, cmd, admin));
         PaletteTest.check(test, cmd -> run(test, cmd, admin));
         UniformTest.check(test, cmd -> run(test, cmd, admin));
+        PackingTest.check(test, cmd -> run(test, cmd, admin));
         RangeTest.check(test, cmd -> run(test, cmd, admin));
         checkChunks(test, admin);
     }

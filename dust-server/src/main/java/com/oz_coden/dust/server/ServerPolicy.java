@@ -22,7 +22,7 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
             boolean gridDrops, boolean autoIndex, boolean pileDrops, boolean fitDrops, int wetMerge) {}
     public record Items(int candidateMinimum, boolean cellCache, boolean water, boolean flowCache, int minimum) {}
     public record Machines(boolean furnace, boolean brewing, boolean crafter, boolean shulker,
-            boolean eventSleep, boolean detach) {}
+            boolean eventSleep, boolean detach, boolean local) {}
     public record Terrain(boolean revisit, boolean crops, boolean fastLeaves, int leafBudget, boolean distance,
             boolean spread, int batchSize) {}
     public record Packets(boolean sharePackets, int packetEntries, int packetKiB, boolean samplePackets,

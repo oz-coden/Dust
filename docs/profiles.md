@@ -1,5 +1,7 @@
 # Fabric server profiles / Fabric サーバー設定
 
+[Fabric α48 — section buffers, navigation and local machine state / 保存用配列・経路通知と設備の休眠](batch25.md)
+
 [Fabric α46 — ordered machine sleep, hook availability and leaf updates / 設備の復帰順・フックと葉の更新](batch24.md)
 
 [Fabric α45 — livestock, device checks and adaptive map polling / 家畜・設備と地図の自動制御](batch23.md)

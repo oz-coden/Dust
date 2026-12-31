@@ -49,6 +49,8 @@ record HookPlan(Set<String> disabled, Set<String> excluded) {
             group(ServerFeature.PALETTES.id(), "SaveDataMixin"),
             group(ServerFeature.BLEND.id(), "BlendMixin"),
             group(ServerFeature.RANGES.id(), "RangeMixin"),
+            group(ServerFeature.NAVIGATION.id(), "EmptyNavigationMixin"),
+            group(ServerFeature.PACKING.id(), "PackingMixin"),
             group(ServerFeature.PATHS.id(), "PathMixin"),
             group(ServerFeature.UNIFORM.id(), "UniformMixin", "StrategyAccess"),
             group(ServerFeature.PACING.id(), "SavePacingMixin"),

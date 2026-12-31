@@ -13,6 +13,7 @@ Dust is a server-side optimization project for small Minecraft: Java Edition ser
 Fabric experiments default to off. [Server profiles](docs/profiles.md) select startup switches and optional hopper, livestock, decoration, crop and chunk packet settings.
 
 - [Uniform section packing](docs/uniform.md) avoids a temporary index array for a zero-bit section. Use `/dust uniform verify` to check the original output.
+- [Memory experiments](docs/batch25.md) cover mixed section saves, empty navigation sets and local machine state.
 - [Save pacing](docs/saves.md) can spread small bursts of eager chunk saves across passes. Preview tick-based limits with `/dust pacing observe` before trying `/dust pacing adaptive` on a copy. Use `/dust timings autosave` to profile the next automatic save independently.
 - [Entity block contacts](docs/fabric.md#contacts) visit nearby blocks without a duplicate set for eligible short movements. Use `/dust contacts verify` to compare traversal order.
 - [Collision boxes](docs/fabric.md#collisions) reuse unshifted boxes and check single targets during movement. Compare with Minecraft using `/dust collisions verify`.

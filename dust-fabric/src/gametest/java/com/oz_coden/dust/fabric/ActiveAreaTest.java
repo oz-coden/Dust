@@ -87,7 +87,8 @@ final class ActiveAreaTest {
             test.assertTrue(Livestock.inactive(pig, 48, 4), "Still animal stayed active");
             pig.hurtTime = 1;
             test.assertTrue(!Livestock.pause(pig) && Livestock.repath(pig, 20) == 20, "Damage immunity");
-            machines(test, level, pos);
+            machines(test, level, pos, false);
+            machines(test, level, pos, true);
             level.setBlock(pos.below(), Blocks.STONE.defaultBlockState(), 2);
             level.setBlock(pos, Blocks.WATER.defaultBlockState(), 2);
             flow(test, level, pos);
@@ -138,7 +139,9 @@ final class ActiveAreaTest {
         }
     }
 
-    private static void machines(GameTestHelper test, ServerLevel level, BlockPos p) {
+    private static void machines(GameTestHelper test, ServerLevel level, BlockPos p, boolean local) {
+        ServerOptions.apply(List.of("sleep.furnace=true", "sleep.brewing=true", "sleep.events=true",
+                "sleep.local=" + local));
         level.setBlock(p, Blocks.FURNACE.defaultBlockState(), 2);
         var furnace = (AbstractFurnaceBlockEntity) level.getBlockEntity(p);
         furnace.setItem(0, new ItemStack(Items.RAW_IRON));
@@ -179,7 +182,8 @@ final class ActiveAreaTest {
         level.tickBlockEntities();
         test.assertTrue(blast.getItem(1).isEmpty(), "Reload lost binding");
         blast.clearContent();
-        ServerOptions.apply(List.of("sleep.crafter=true", "sleep.shulker=true", "sleep.events=true"));
+        ServerOptions.apply(List.of("sleep.crafter=true", "sleep.shulker=true", "sleep.events=true",
+                "sleep.local=" + local));
         level.setBlock(p, Blocks.CRAFTER.defaultBlockState().setValue(CrafterBlock.CRAFTING, true), 2);
         var crafter = (CrafterBlockEntity) level.getBlockEntity(p);
         level.tickBlockEntities();
@@ -202,6 +206,13 @@ final class ActiveAreaTest {
         box.triggerEvent(1, 0);
         for (int i = 0; i < 14; i++) level.tickBlockEntities();
         test.assertTrue(MachineSleep.sleeping(box) && box.getProgress(1) == 0, "Closed lid still active");
+        if (local) {
+            MachineSleep.unload(level);
+            test.assertTrue(!MachineSleep.sleeping(box) && MachineSleep.count() == 0, "Unloaded level retained");
+            level.tickBlockEntities();
+            test.assertTrue(MachineSleep.sleeping(box), "Stale local generation");
+        }
+        level.removeBlock(p, false);
         ServerOptions.apply(List.of("feature.items=true", "items.water=true", "items.flow=true", "items.cells=true"));
     }
 }
