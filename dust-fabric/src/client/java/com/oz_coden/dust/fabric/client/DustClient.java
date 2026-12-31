@@ -43,20 +43,30 @@ public final class DustClient implements ClientModInitializer {
         VIEW.end();
     }
 
+    private static ClientPolicy currentPolicy() {
+        return new ClientPolicy(framesReduced, cacheFrames, hideBorder, cacheBorder, detail, reduced, outline,
+                occlusion != WorldOcclusion.Mode.OFF, occlusion.leaves, occlusion.rest, occlusion.groups,
+                GearDisplay.POLICY.copy());
+    }
+
+    private static void apply(ClientPolicy policy) {
+        occlusion = WorldOcclusion.Mode.of(policy);
+        framesReduced = policy.frames();
+        cacheFrames = policy.cacheFrames();
+        hideBorder = policy.hideBorder();
+        cacheBorder = policy.cacheBorder();
+        detail = policy.frameDetail();
+        reduced = policy.signs();
+        outline = policy.outline();
+        GearDisplay.POLICY = policy.gear();
+    }
+
     private static boolean loadSettings(java.util.function.Consumer<Component> feedback) {
         var path = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("dust-client.yml");
         try {
             var policy = ClientPolicy.parse(java.nio.file.Files.notExists(path)
                     ? java.util.List.of() : java.nio.file.Files.readAllLines(path));
-            occlusion = WorldOcclusion.Mode.of(policy);
-            framesReduced = policy.frames();
-            cacheFrames = policy.cacheFrames();
-            hideBorder = policy.hideBorder();
-            cacheBorder = policy.cacheBorder();
-            detail = policy.frameDetail();
-            reduced = policy.signs();
-            outline = policy.outline();
-            GearDisplay.POLICY = policy.gear();
+            apply(policy);
             return true;
         } catch (java.io.IOException | IllegalArgumentException error) {
             feedback.accept(Component.literal("Dust | dust-client.yml: " + error.getMessage()));
@@ -133,7 +143,20 @@ public final class DustClient implements ClientModInitializer {
                         + " | signs reduced=" + reduced + " | sign outlines=" + outline
                         + " | occlusion=" + occlusion + (occlusion == WorldOcclusion.Mode.OFF ? "" : VIEW.stats())));
                 return 1;
-            }).then(ClientCommands.literal("reload").executes(c -> {
+            }).then(ClientCommands.literal("gui").executes(c -> {
+                if (run != null || live != null) {
+                    c.getSource().sendError(Component.literal("Dust | stop the active benchmark first"));
+                    return 0;
+                }
+                var client = c.getSource().getClient();
+                var connection = client.getConnection();
+                client.schedule(() -> {
+                    if (client.getConnection() == connection && client.level != null && run == null && live == null) {
+                        client.gui.setScreen(new DustOptionsScreen(currentPolicy(), DustClient::apply));
+                    }
+                });
+                return 1;
+            })).then(ClientCommands.literal("reload").executes(c -> {
                 if (!loadSettings(c.getSource()::sendError)) return 0;
                 c.getSource().sendFeedback(Component.literal("Dust | client settings reloaded"));
                 return 1;
@@ -153,7 +176,7 @@ public final class DustClient implements ClientModInitializer {
                 c.getSource().sendFeedback(Component.literal("Dust | full detail"));
                 return 1;
             })));
-            for (int number : new int[]{4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14}) {
+            for (int number : new int[]{4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}) {
                 String command = "dustbatch" + number;
                 var batch = ClientCommands.literal(command);
                 if (number == 7) batch.then(ClientCommands.literal("live").executes(c -> {

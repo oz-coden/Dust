@@ -18,6 +18,19 @@ public final class GearPolicy {
         distant[i] = (distant[i] & ~bit) | (display == Display.NEAR ? bit : 0);
     }
 
+    public Display display(Subject subject, Part part) {
+        int i = subject.ordinal(), bit = bit(part);
+        if ((hidden[i] & bit) != 0) return Display.HIDE;
+        return (distant[i] & bit) == 0 ? Display.SHOW : Display.NEAR;
+    }
+
+    public GearPolicy copy() {
+        var result = new GearPolicy();
+        System.arraycopy(hidden, 0, result.hidden, 0, hidden.length);
+        System.arraycopy(distant, 0, result.distant, 0, distant.length);
+        return result;
+    }
+
     public int mask(Subject subject, double distanceSquared) {
         int i = subject.ordinal();
         return hidden[i] | (distanceSquared > 256 ? distant[i] : 0);

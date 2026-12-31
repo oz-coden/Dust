@@ -119,6 +119,25 @@ public final class BatchPlan {
         return mirror(plan);
     }
 
+    /** Compare frames, optionally the held map, and sign outlines at two ranges. */
+    public static List<Scene> batch15(boolean map) {
+        var plan = new ArrayList<Scene>();
+        for (int distance : List.of(10, 20)) {
+            for (Mode mode : List.of(Mode.STANDARD, Mode.BOTH_CACHE, Mode.ICON, Mode.FLAT_ICON)) {
+                plan.add(new Scene(1, Kind.STORAGE, distance, mode));
+            }
+            if (map) {
+                for (Mode mode : List.of(Mode.STANDARD, Mode.BORDER_CACHE, Mode.ICON)) {
+                    plan.add(new Scene(1, Kind.MAP, distance, mode));
+                }
+            }
+            for (Mode mode : List.of(Mode.STANDARD, Mode.AUTO_TEXT, Mode.PLAIN, Mode.SNAPSHOT)) {
+                plan.add(new Scene(1, Kind.GLOW_TEXT, distance, mode));
+            }
+        }
+        return mirror(plan);
+    }
+
     public static List<Scene> batch14() {
         var plan = new ArrayList<Scene>();
         for (Kind kind : List.of(Kind.BLOCK, Kind.ITEM, Kind.GLOW_ITEM, Kind.STORAGE)) {

@@ -17,7 +17,7 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                             int linkAmount, int intake, boolean route, boolean routeCache, boolean autoWatch,
                             boolean indexDrops, boolean gridDrops, boolean sectionSharing, boolean groundXp,
                             int routeLimit, boolean crossChunks, int relayIdle, boolean storageSleep, boolean autoIndex,
-                            boolean pileDrops, boolean fitDrops, boolean virtualRoute) {
+                            boolean pileDrops, boolean fitDrops, boolean virtualRoute, int mapEvery, boolean fastLeaves) {
     public static final Set<String> FEATURES = Set.of(
             "selection", "loads", "biomes", "noise", "palettes", "blend",
             "ranges", "paths", "uniform", "pacing", "goals", "contacts",
@@ -75,6 +75,7 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                 + " routeLimit=" + routeLimit + " crossChunks=" + crossChunks + " relayIdle=" + relayIdle
                 + " storageSleep=" + storageSleep + " autoIndex=" + autoIndex
                 + " pile=" + pileDrops + " fit=" + fitDrops + " virtual=" + virtualRoute
+                + " mapEvery=" + mapEvery + " fastLeaves=" + fastLeaves
                 + " limits=" + packetEntries + "/" + packetKiB + "KiB";
     }
 
@@ -135,7 +136,8 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
                 flag(settings, "xp.ground", false), number(settings, "hopper.routeLimit", bulk ? 127 : 15, 127),
                 flag(settings, "hopper.crossChunks", false), number(settings, "hopper.relayIdle", bulk ? 8 : 1, 64),
                 flag(settings, "hopper.storageSleep", bulk), autoIndex,
-                flag(settings, "drops.pile", false), flag(settings, "drops.fit", false), virtual);
+                flag(settings, "drops.pile", false), flag(settings, "drops.fit", false), virtual,
+                number(settings, "decor.mapEvery", 1, 6), flag(settings, "leaves.fast", false));
         if (!settings.isEmpty()) throw new IllegalArgumentException("Unknown keys " + settings.keySet());
         return result;
     }

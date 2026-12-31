@@ -173,3 +173,20 @@ All three switches default to false, including in bulk. Test on a disposable wor
 - `hopper.virtual: true` を指定すると `hopper.route: false` を明示しない限り直送を有効にする。同一チャンク内で直送に成功した発送元が中継機と出口座標を覚える。毎回すべての中継機の状態、撤去、未開封の戦利品、在庫を調べ、出口は現物を確認する。経路変更時は再探索か通常の隣接搬送に戻る。途中でチャンクを越える経路は記憶しない。外部に在庫は持たない。信号や搬送タイミングが変わるので、仕分けのない専用線向け。
 - `drops.pile: true` では同じ位置・種類・個数で、取得者指定や追加データがなくスタック上限64以下の通常ドロップ16〜1,024体を、1回の検索で順にまとめる。個々の合流は Minecraft の処理を使う。合流が早まり、残る個体や回収タイミングが変わることがある。
 - `drops.fit: true` は種類や現在の個数から1スタックに収まらない組を候補から除く。近隣数が必要な可変範囲の使用中は従来の判定を優先する。種類・位置の索引とは独立して指定できる。自動索引は区画全体から最大64体を分散して調べる。
+
+## Batch 15 · Maps and leaves / 額縁の地図と葉
+
+Both changes require explicit configuration on the dedicated server. All presets use these defaults. To exclude either hook at startup, set `maps: false` or `leaves: false` in [dust-hooks.yml](switches.md).
+
+Fabric 専用サーバーの `config/dust.yml` で個別に設定する。全プリセットの既定値は次の通り。起動時にフックごと除外する場合は [dust-hooks.yml](switches.md) に `maps: false` または `leaves: false` を指定する。
+
+```yaml
+decor.mapEvery: 1
+leaves.fast: false
+```
+
+- `decor.mapEvery` (1–6) samples the player loop for maps in vanilla item frames once per N regular 10-tick checks. The tracker processes the first map and each observed change of map ID immediately at the next regular check. Later checks use a phase based on the frame ID. Setting 4 can add up to 30 ticks of latency for a new viewer or color update. Rapid changes may coalesce. Decoration updates can take longer. Frame metadata still synchronizes normally.
+- `leaves.fast` runs the normal random tick immediately when a scheduled distance update changes a nonpersistent Minecraft leaf from supported to unsupported. Replacing the log afterwards may be too late. This changes drop timing and can concentrate updates. Persistent leaves and worlds with zero random tick speed are excluded.
+
+- `decor.mapEvery`（1〜6）は通常・輝く額縁の地図に対するプレイヤーごとの処理を、通常の10 Tickごとの検査のうち指定回数に1回実行する。最初と地図IDの変更時にはその検査で処理し、以後は額縁のIDで処理回を分散する。4に設定すると新しい閲覧者や色の更新が最大30 Tick余分に待つことがある。途中の変化がまとまることがあり、装飾の反映にはさらに時間がかかり得る。額縁本体の同期は継続する。
+- `leaves.fast` は、予約された距離更新で支えを失った通常の葉に対して、その場でランダム Tick の処理を呼ぶ。原木をすぐに戻しても間に合わない場合がある。ドロップ時刻が変わり、処理が集中することもある。永続化された葉やランダム Tick 速度が0のワールドは対象外。

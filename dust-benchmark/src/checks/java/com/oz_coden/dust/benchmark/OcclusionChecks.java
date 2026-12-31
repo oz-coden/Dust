@@ -38,6 +38,18 @@ final class OcclusionChecks {
 
     private static void sweep() {
         frameDisplay();
+        for (boolean map : List.of(false, true)) {
+            var cases = BatchPlan.batch15(map);
+            int n = map ? 44 : 32;
+            check(cases.size() == n && cases.stream().filter(x -> x.kind() == BatchPlan.Kind.MAP).count()
+                    == (map ? 12 : 0), "batch15 optional maps");
+            for (int i = 0; i < n / 2; i++) {
+                var a = cases.get(i);
+                var b = cases.get(n - i - 1);
+                check(a.kind() == b.kind() && a.mode() == b.mode() && a.distance() == b.distance()
+                        && a.pass() == 1 && b.pass() == 2, "batch15 reverse order");
+            }
+        }
         var combined = BatchPlan.batch14();
         check(combined.size() == 48 && !ClientPolicy.parse(List.of()).cacheBorder(), "border defaults");
         check(ClientPolicy.parse(List.of("frames.cacheBorder: true")).cacheBorder(), "border cache override");
@@ -241,6 +253,11 @@ final class OcclusionChecks {
         check(policy.mask(Subject.SELF, 257) == 0 && policy.mask(Subject.STANDS, 257) == 0, "scope");
         check(policy.mask(Subject.OTHERS, 256) == GearPolicy.bit(Part.HANDS), "near boundary");
         check(policy.mask(Subject.OTHERS, 257) == (GearPolicy.bit(Part.GLINT) | GearPolicy.bit(Part.HANDS)), "far mask");
+        var draft = policy.copy();
+        check(draft.display(Subject.OTHERS, Part.GLINT) == Display.NEAR
+                && draft.display(Subject.OTHERS, Part.HANDS) == Display.HIDE, "gear draft");
+        draft.reset();
+        check(policy.active() && !draft.active(), "discard draft");
         policy.set(Subject.OTHERS, Part.HANDS, Display.SHOW);
         check(policy.mask(Subject.OTHERS, 256) == 0 && policy.active(), "restore single layer");
         policy.reset();
