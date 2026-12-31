@@ -83,7 +83,8 @@ public final class FlatIcon {
             for (int i = 0; i < 4; i++) {
                 var v = face.position(i);
                 if ((v.x() != 0 && v.x() != 1) || (v.y() != 0 && v.y() != 1)
-                        || v.z() != 7.5f / 16 || corners[corner(face, i)] != null) return null;
+                        || !(v.z() > 0.46f && v.z() < 0.48f) || v.z() != face.position0().z()
+                        || corners[corner(face, i)] != null) return null;
                 corners[corner(face, i)] = v;
             }
             positions = corners;
