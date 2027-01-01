@@ -214,6 +214,7 @@ public final class ObserverTest {
                     ReplayChecks.check(test);
                     ActiveAreaTest.check(test);
                     FluidSpreadTest.check(test);
+                    ItemSleepTest.check(test);
                     BatchTest.check(test);
                     EmptySlotTest.check(test, cmd -> run(test, cmd, admin));
                     SaveTest.check(test, cmd -> run(test, cmd, admin));
