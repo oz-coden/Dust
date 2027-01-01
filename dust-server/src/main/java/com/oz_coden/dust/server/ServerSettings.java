@@ -12,6 +12,7 @@ final class ServerSettings {
     private final String preset;
     private final String priority;
     private final boolean full;
+    private final boolean optimized;
     private final boolean bulk;
     private final boolean aggressive;
     private final boolean memory;
@@ -28,8 +29,9 @@ final class ServerSettings {
                 throw new IllegalArgumentException("Repeated key " + key);
             }
         }
-        preset = choice("preset", "vanilla", "compatible", "balanced", "performance", "aggressive", "bulk", "full");
+        preset = choice("preset", "vanilla", "compatible", "balanced", "performance", "aggressive", "bulk", "full", "optimized");
         full = preset.equals("full");
+        optimized = full || preset.equals("optimized");
         priority = choice("priority", "balanced", "memory", "cpu");
         bulk = preset.equals("bulk");
         aggressive = preset.equals("aggressive");
@@ -93,7 +95,7 @@ final class ServerSettings {
                 number("mob.range", 48, 256),
                 number("mob.inactive", 1, 20),
                 number("mob.repath", 20, 20, 100),
-                flag("mob.memories", full));
+                flag("mob.memories", optimized));
     }
 
     private ServerPolicy.Decor decor() {
@@ -131,9 +133,9 @@ final class ServerSettings {
     private ServerPolicy.Items items() {
         return new ServerPolicy.Items(
                 number("candidates.minimum", 64, 4096),
-                flag("items.cells", full),
-                flag("items.water", full),
-                flag("items.flow", full),
+                flag("items.cells", optimized),
+                flag("items.water", optimized),
+                flag("items.flow", optimized),
                 number("items.minimum", 1, 4096),
                 flag("items.sleep", full));
     }
@@ -159,13 +161,13 @@ final class ServerSettings {
     private ServerPolicy.Terrain terrain() {
         return new ServerPolicy.Terrain(
                 flag("chunk.revisit", aggressive || full),
-                flag("crop.speed", full),
+                flag("crop.speed", optimized),
                 flag("leaves.fast", false),
                 number("leaves.perTick", 8, 1024),
-                flag("leaves.distance", full),
+                flag("leaves.distance", optimized),
                 flag("leaves.spread", false),
                 number("leaves.batch", 384, 4096),
-                flag("fluids.positions", full));
+                flag("fluids.positions", optimized));
     }
 
     private ServerPolicy.Packets packets() {

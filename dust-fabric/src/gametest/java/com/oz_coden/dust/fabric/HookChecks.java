@@ -6,6 +6,7 @@ import com.oz_coden.dust.server.ServerFeature;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -61,6 +62,7 @@ final class HookChecks {
         check(HookPlan.parse(List.of("hopper: false")).excluded().equals(
                 Set.of("HopperMixin", "InventoryChangeMixin", "DoubleInventoryMixin")), "Hopper hooks");
         check(HookPlan.parse(List.of("revisit: false")).excluded().equals(Set.of("RevisitMixin")), "Shared stamp");
+        checkSettingsFiles();
         checkDevices();
         checkCaches();
         for (var bad : List.of(List.of("server.trim: on"), List.of("unknown: true"),
@@ -94,6 +96,30 @@ final class HookChecks {
         run.apply("reset");
         check(FeatureTrial.ITEMS.active() == null && run.apply("items").startsWith("Dust | items off |"),
                 "Reset rearmed a failed feature");
+    }
+
+    private static void checkSettingsFiles() {
+        try {
+            var dir = Files.createTempDirectory("dust-settings");
+            var yaml = dir.resolve("dust.yml");
+            var legacy = dir.resolve("dust.properties");
+            try {
+                check(ServerOptions.read(dir).equals(List.of("preset=optimized")), "No settings file");
+                Files.writeString(yaml, "");
+                check(ServerOptions.parse(ServerOptions.read(dir)).enabled().isEmpty(), "Empty YAML");
+                Files.writeString(yaml, "feature.items: false\nfeature.paths: true\n");
+                check(ServerOptions.parse(ServerOptions.read(dir)).enabled().equals(Set.of("paths")), "Partial YAML");
+                Files.delete(yaml);
+                Files.writeString(legacy, "feature.goals=true\n");
+                check(ServerOptions.parse(ServerOptions.read(dir)).enabled().equals(Set.of("goals")), "Partial properties");
+            } finally {
+                Files.deleteIfExists(yaml);
+                Files.deleteIfExists(legacy);
+                Files.delete(dir);
+            }
+        } catch (IOException error) {
+            throw new AssertionError(error);
+        }
     }
 
     private static void checkDevices() {

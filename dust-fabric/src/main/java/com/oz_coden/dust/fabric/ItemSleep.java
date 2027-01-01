@@ -75,11 +75,11 @@ public final class ItemSleep {
     }
 
     private boolean check(LevelChunkSection section, SectionStamp token, int px, int py, int pz) {
-        Object stamp = token.dust$stamp();
+        Object stamp = token.dust$restStamp(px & 15, py & 15, pz & 15);
         if (generation == epoch && revision == stamp && x == px && y == py && z == pz) return true;
         if (generation == epoch && revision != null) invalidated++;
         revision = null;
-        if (!plain(section, px & 15, py & 15, pz & 15) || token.dust$stamp() != stamp) return false;
+        if (!plain(section, px & 15, py & 15, pz & 15) || token.dust$restStamp(px & 15, py & 15, pz & 15) != stamp) return false;
         generation = epoch;
         revision = stamp;
         x = px;

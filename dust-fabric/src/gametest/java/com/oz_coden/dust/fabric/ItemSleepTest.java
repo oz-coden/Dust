@@ -17,6 +17,32 @@ final class ItemSleepTest {
         var level = test.getLevel();
         var origin = test.absolutePos(BlockPos.ZERO);
         var pos = new BlockPos((origin.getX() & ~15) + 8, (origin.getY() & ~15) + 72, (origin.getZ() & ~15) + 8);
+        var chunk = level.getChunkAt(pos);
+        var section = chunk.getSection(chunk.getSectionIndex(pos.getY()));
+        var stamps = (com.oz_coden.dust.minecraft.SectionStamp) section;
+        var stone = Blocks.STONE.defaultBlockState();
+        var original = section.getBlockState(8, 8, 3);
+        var whole = stamps.dust$stamp();
+        var inner = stamps.dust$restStamp(8, 8, 8);
+        try {
+            section.setBlockState(8, 8, 3, stone);
+            test.assertTrue(stamps.dust$stamp() != whole && stamps.dust$restStamp(8, 8, 8) == inner,
+                    "Unrelated write must affect only the global proof");
+        } finally {
+            section.setBlockState(8, 8, 3, original);
+        }
+        for (int x = 7; x <= 9; x++) for (int y = 6; y <= 9; y++) for (int z = 7; z <= 9; z++) {
+            var token = stamps.dust$restStamp(8, 8, 8);
+            var state = section.setBlockState(x, y, z, stone);
+            try {
+                test.assertTrue(stamps.dust$restStamp(8, 8, 8) != token, "Missed neighboring write");
+            } finally {
+                section.setBlockState(x, y, z, state);
+            }
+        }
+        var beforePalette = stamps.dust$restStamp(8, 8, 8);
+        section.getStates();
+        test.assertTrue(stamps.dust$restStamp(8, 8, 8) != beforePalette, "Palette exposure");
         var old = level.getBlockState(pos);
         var floor = level.getBlockState(pos.below());
         var item = new ItemEntity(level, pos.getX() + .5, pos.getY(), pos.getZ() + .5,

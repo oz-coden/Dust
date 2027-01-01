@@ -1,11 +1,11 @@
 # Fabric 26.4.1 · Allocation experiments / メモリ割り当ての試験
 
-These switches are off except in [full](item-sleep.md). Add only the desired lines to
+Packing and navigation are enabled in `optimized` and [full](item-sleep.md). Only full also enables local machine sleep. Add only the desired lines to
 `config/dust.yml`, then run `/dust config reload`. Check `/dust status` for the
 effective modes. When using `server.trim`, enable the corresponding groups
 in `config/dust-hooks.yml` before starting the server.
 
-次の新規設定は[full](item-sleep.md) 以外では無効です。必要な項目を `config/dust.yml` に追加し、
+`optimized` と [full](item-sleep.md) は packing と navigation を、full はさらに sleep.local を有効にします。必要な項目を `config/dust.yml` に追加し、
 `/dust config reload` で反映します。`server.trim` を使う場合は、対応するフックを
 `config/dust-hooks.yml` で有効にして再起動してください。
 

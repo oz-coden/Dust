@@ -42,12 +42,18 @@ public final class ObserverTest {
         var admin = PermissionSet.ALL_PERMISSIONS;
         String initial = run(test, "status", admin);
         test.assertTrue(initial.startsWith("Dust ") && initial.contains("samples="), "Missing Dust status");
+        var automatic = ServerOptions.parse(java.util.List.of("preset=optimized"));
+        test.assertTrue(ServerOptions.get().equals(automatic), "Missing-file profile");
         for (var feature : ServerFeature.values()) {
-            test.assertTrue(initial.contains(" | " + feature.id() + "=off"), initial);
+            String state = automatic.enabled().contains(feature.id()) ? "on" : "off";
+            test.assertTrue(initial.contains(" | " + feature.id() + "=" + state), initial);
         }
+        ServerOptions.apply(java.util.List.of());
         HookChecks.check(cmd -> run(test, cmd, admin));
         test.assertTrue(!run(test, "hooks", PermissionSet.NO_PERMISSIONS).startsWith("Dust |"), "Hooks access");
-        test.assertTrue(run(test, "config reload", admin).contains("preset=vanilla"), "Default profile");
+        test.assertTrue(run(test, "config reload", admin).contains("preset=optimized")
+                && ServerOptions.get().equals(automatic), "Default profile");
+        ServerOptions.apply(java.util.List.of());
         test.assertTrue(!run(test, "config reload", PermissionSet.NO_PERMISSIONS).startsWith("Dust |"), "Config access");
         test.assertTrue(run(test, "reset", admin).contains("samples cleared"), "Reset failed");
         test.assertTrue(run(test, "stats", admin).contains("no completed ticks"), "Reset left samples");

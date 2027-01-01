@@ -1,10 +1,10 @@
 # Fabric 26.4.1 · Ore target scans / 鉱石配置の候補走査
 
-The experimental `ores` feature is off except in [full](item-sleep.md). Set `feature.ores: true` in
+The experimental `ores` feature is enabled in `optimized` and [full](item-sleep.md). Set `feature.ores: true` in
 `config/dust.yml` and run `/dust config reload` to enable it. With `server.trim`,
 also enable `ores: true` in `config/dust-hooks.yml` before starting the server.
 
-[full](item-sleep.md) 以外では無効です。`config/dust.yml` に `feature.ores: true` を設定し、
+`optimized` と [full](item-sleep.md) では有効です。`config/dust.yml` に `feature.ores: true` を設定し、
 `/dust config reload` で有効にします。`server.trim` を使う場合は起動前に
 `config/dust-hooks.yml` でも `ores: true` を指定してください。
 
