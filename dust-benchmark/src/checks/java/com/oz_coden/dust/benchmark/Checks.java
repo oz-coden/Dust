@@ -174,6 +174,9 @@ public final class Checks {
                 "network.terrain=true", "network.mib=8")).terrainMiB() == 8, "explicit transport");
         check(ServerPolicy.parse(List.of("network.auto=true", "network.initialMiB=4")).network().initialMiB() == 4
                 && ServerPolicy.parse(List.of("network.mib=1")).network().initialMiB() == 1, "history start");
+        check(ServerPolicy.parse(List.of("preset=full")).network().sendLimit() == 0
+                && ServerPolicy.parse(List.of("network.sendLimit=64")).network().sendLimit() == 64,
+                "optional chunk send limit");
         var optimized = ServerPolicy.parse(List.of("preset=optimized"));
         var profileFeatures = new java.util.HashSet<>(ServerPolicy.FEATURES);
         profileFeatures.removeAll(List.of("selection", "loads", "pacing"));
@@ -236,6 +239,7 @@ public final class Checks {
         for (var invalid : List.of(List.of("sleep.local=true"),
                 List.of("sleep.events=true", "sleep.local=true", "sleep.detach=true"),
                 List.of("network.initialMiB=0"),
+                List.of("network.sendLimit=-1"), List.of("network.sendLimit=65"),
                 List.of("network.mib=2", "network.initialMiB=3"), List.of("feature.unknown=true"), List.of("hopper.amount=0"),
                 List.of("priority=cpu", "priority=memory"))) {
             try {

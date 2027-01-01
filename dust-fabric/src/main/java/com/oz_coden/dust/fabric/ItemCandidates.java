@@ -57,7 +57,10 @@ public final class ItemCandidates {
     }
 
     public static FeatureTrial.Session current(AABB box) {
-        var trial = FeatureTrial.CANDIDATES.active();
+        return current(box, FeatureTrial.CANDIDATES.active());
+    }
+
+    public static FeatureTrial.Session current(AABB box, FeatureTrial.Session trial) {
         return trial != null && box != null && ACTIVE.get().box == box ? trial : null;
     }
 }

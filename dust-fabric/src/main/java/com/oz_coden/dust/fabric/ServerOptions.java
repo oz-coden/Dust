@@ -14,6 +14,8 @@ public final class ServerOptions {
     private static ServerPolicy current = DEFAULT;
     private static boolean flow;
     private static boolean itemCells;
+    private static int mixedLimit = DEFAULT.mixedLimit();
+    public static int mixedLimit() { return mixedLimit; }
     private static int minimum = DEFAULT.candidateMinimum();
     static boolean itemCells() { return itemCells; }
     public static boolean flow() { return flow; }
@@ -25,6 +27,8 @@ public final class ServerOptions {
 
     static String describe() {
         return current.describe() + " spaceHits=" + ItemSpace.hits() + " flowHits=" + WaterFlow.hits()
+                + " spaceRequests=" + ItemSpace.requests() + " flowRequests=" + WaterFlow.requests()
+                + " limitedBatches=" + ChunkSelection.limitedBatches()
                 + " localSpaceHits=" + ItemSpace.localHits() + " smallBatches=" + ChunkSelection.smallBatches()
                 + " wetSpaceHits=" + ItemSpace.wetHits() + " positionHits=" + WaterFlow.positions()
                 + " spreadPositionHits=" + FluidPositions.hits()
@@ -61,6 +65,7 @@ public final class ServerOptions {
         FluidPositions.configure(false);
         ItemSleep.configure(false);
         itemCells = false;
+        mixedLimit = DEFAULT.mixedLimit();
         minimum = DEFAULT.candidateMinimum();
         current = DEFAULT;
     }
@@ -95,6 +100,7 @@ public final class ServerOptions {
         FluidPositions.configure(next.terrain().fluidPositions() && hooks.available("fluids"));
         ItemSleep.configure(next.items().sleep() && hooks.available("itemSleep"));
         itemCells = (next.items().cellCache() || next.items().water()) && hooks.available("sectionStamp");
+        mixedLimit = next.mixedLimit();
         minimum = next.candidateMinimum();
         MachineSleep.configure(next.machines());
         current = next;

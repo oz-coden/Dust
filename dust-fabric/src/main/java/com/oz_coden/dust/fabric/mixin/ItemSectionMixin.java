@@ -75,14 +75,13 @@ abstract class ItemSectionMixin<T extends EntityAccess> {
         var mode = FeatureTrial.CANDIDATES.active();
         if (mode == null) return storage.iterator();
         int count = storage.size();
-        var policy = ServerOptions.get();
-        if (count < policy.candidateMinimum()) {
-            if (mode.verifying() && ItemCandidates.current(box) != null) mode.fallback();
+        if (count < ServerOptions.candidateMinimum()) {
+            if (mode.verifying() && ItemCandidates.current(box, mode) != null) mode.fallback();
             return storage.iterator();
         }
-        var trial = ItemCandidates.current(box);
+        var trial = ItemCandidates.current(box, mode);
         if (trial == null) return storage.iterator();
-        int limit = count < 16 ? 0 : Math.min(policy.mixedLimit(), count / 4);
+        int limit = count < 16 ? 0 : Math.min(ServerOptions.mixedLimit(), count / 4);
         if (dust$limit != limit) {
             dust$retained = dust$select(storage, limit);
             dust$limit = limit;

@@ -76,3 +76,21 @@ Omit `--args=measure` for correctness checks alone. The comparison uses five inp
 The 32-slot case used more CPU in all three layouts. Even inside the trial range, timings varied. For 288 keys in a line and nine slots, three separate Linux x64 JVMs (Temurin 25.0.5.1, `-XX:ActiveProcessorCount=2 -Xmx384m`) measured 16,999 → 15,083, 4,671 → 13,029 and 5,971 → 11,207 ns. The CI run measured 3,440 → 3,083 ns. Treat the cutoffs as experimental. The frequency of qualifying batches and the benefit in real play on Raspberry Pi remain unknown.
 
 枠 32 の場合は 3 配置とも CPU 時間が増えた。試験対象内でも結果はばらつく。直線配置の 288 件・枠 9 では、Linux x64 で JVM を 3 回起動して測ると、16,999 → 15,083、4,671 → 13,029、5,971 → 11,207 ns だった。上記 CI では 3,440 → 3,083 ns。境界値は暫定で、Raspberry Pi での実プレイ中に対象条件を満たす頻度と効果は未確認。
+
+## Remote batch limit / リモート接続の送信上限
+
+Alpha 54 adds an opt-in limit for each remote player's chunk selection call. For a test world, start with this `config/dust.yml` and compare against the same file with a zero limit.
+
+```yaml
+preset: optimized
+feature.selection: true
+network.sendLimit: 2
+```
+
+The range is 0–64. Zero is the default for every preset, including full. The cap only applies in selection ON mode. It can lower the number of keys considered for a batch but cannot increase the vanilla quota. Minecraft still handles distance ordering, unavailable keys, acknowledgements and remaining credit. A nearby unavailable chunk may delay other chunks. This does not throttle generation or impose a server-wide bandwidth budget. In-memory connections, OFF and VERIFY keep their original quota.
+
+`/dust config` shows `limitedBatches`, the number of times a pending queue and its available quota both exceeded the limit. The counter includes selections that produced no ready chunks. Use `/dust reset` to clear the selection counters. Check delivery times alongside tick times before enabling the limit. Disabling the selection hook in `dust-hooks.yml` prevents the limit from taking effect.
+
+α54 では、リモート接続のプレイヤーごとに1回の送信候補数を制限できる。上記の例を検証用ワールドで試し、上限を0にした場合と比較する。範囲は0〜64。full を含む全プリセットで既定値は0（無制限）。selection が on のときだけ、ゲーム側の送信枠を超えない範囲で候補を減らす。距離順の選択、未準備の候補、受信確認、残りの送信枠は引き続きゲーム側が扱う。近くに未準備のチャンクがあると周辺の配信が遅れることがある。生成速度やサーバー全体の帯域は制限しない。ゲーム内のメモリ接続と off・verify は対象外。
+
+`/dust config` の `limitedBatches` は、送信待ち件数と送信枠がともに上限を超えて選択数を制限した回数。送信可能な候補が0件でも数える。`/dust reset` で選択統計を初期化する。導入の判断には処理時間と地形の受信時間を併用する。起動時に selection フックを外すと制限も無効になる。

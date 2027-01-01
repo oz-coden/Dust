@@ -57,7 +57,26 @@ public final class ChunkSelection {
         return result;
     }
 
+    private static long limitedBatches;
     private static long smallBatches;
+
+    static long limitedBatches() { return limitedBatches; }
+
+    // Bound only the selection count. The sender still owns its fractional credit,
+    // acknowledgements, nearest-first ordering and removal of successfully selected keys.
+    public static boolean exceedsLimit(boolean memory, int pending) {
+        if (mode != Mode.ON || memory) return false;
+        int limit = ServerOptions.get().network().sendLimit();
+        return limit > 0 && pending > limit;
+    }
+
+    public static int quota(int requested, boolean memory, int pending) {
+        if (!exceedsLimit(memory, pending)) return requested;
+        int limit = ServerOptions.get().network().sendLimit();
+        if (requested <= limit) return requested;
+        limitedBatches++;
+        return limit;
+    }
 
     static long smallBatches() { return smallBatches; }
 
@@ -85,7 +104,7 @@ public final class ChunkSelection {
     }
 
     static void clear() {
-        smallBatches = 0;
+        limitedBatches = smallBatches = 0;
         failed = false;
         checked = mismatches = applied = 0;
     }

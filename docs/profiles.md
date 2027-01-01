@@ -1,5 +1,7 @@
 # Fabric server profiles / Fabric サーバー設定
 
+[Fabric α54 — remote chunk selection limit / チャンク送信候補の上限](selection.md#remote-batch-limit--リモート接続の送信上限)
+
 [Fabric α50 — water and spread searches / 水中と流体](water.md) · [最適化一覧](optimization-status.ja.md)
 
 [Fabric α49 — ore target scans / 鉱石配置の候補走査](ore-targets.md)
@@ -242,3 +244,19 @@ leaves.perTick: 8
 
 - `decor.mapEvery`（1〜6）は通常・輝く額縁の地図に対するプレイヤーごとの処理を、通常の10 Tickごとの検査のうち指定回数に1回実行する。最初と地図IDの変更時にはその検査で処理し、以後は額縁のIDで処理回を分散する。4に設定すると新しい閲覧者や色の更新が最大30 Tick余分に待つことがある。途中の変化がまとまることがあり、装飾の反映にはさらに時間がかかり得る。額縁本体の同期は継続する。
 - `leaves.fast` は、予約された距離更新で支えを失った通常の葉に対して、早期の落葉を試す。原木をすぐに戻しても間に合わない場合がある。全ワールド合計で1 Tickに `leaves.perTick`（1～1024）件まで試し、残りは4096件まで保留して状態と支えを再検査する。あふれた分は自然落葉に任せる。通常のランダム Tick は制限しない。永続化された葉やランダム Tick 速度が0のワールドは対象外。
+
+## Cache accounting / キャッシュの計測
+
+For two snapshots of `/dust config` in the same configuration, divide the change in hits by the change in requests. Treat a zero denominator as no observations. Settings reload, lifecycle cleanup and resets can invalidate comparisons.
+
+同じ設定中に `/dust config` を2回取得し、ヒット数の差を照会数の差で割る。照会がなければ未測定。設定再読込やサーバー停止、統計リセットをまたいで比較しない。
+
+| Cache / 対象 | Hits / 再利用 | Requests / 対象照会 |
+| --- | --- | --- |
+| Item block space / アイテム周囲の空間 | spaceHits | spaceRequests |
+| Water currents / 水流 | flowHits | flowRequests |
+| Revisit payload / チャンク再送 | hits | packetRequests |
+
+Request counters begin after eligibility checks. Revisit requests include attempts that skip reuse under the cache policy. `bytes` counts retained payload bytes, with shared buffers counted once. It excludes JVM object overhead and item cache memory. `packets` counts indexed entries and may include entries without a payload.
+
+各照会数は適用条件を満たした時点から数える。再送では再利用を見送った照会も含む。`bytes` は共有分を一度だけ数えた保持中のペイロードのバイト数。オブジェクトの管理領域やアイテム用キャッシュは含まない。`packets` は索引の件数で、ペイロードのない項目も含む。
