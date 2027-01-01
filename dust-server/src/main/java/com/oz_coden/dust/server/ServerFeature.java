@@ -29,6 +29,7 @@ public enum ServerFeature {
     }
 
     boolean enabledByDefault(String preset) {
+        if (preset.equals("full")) return true;
         return switch (this) {
             case GOALS, SLOTS -> !preset.equals("vanilla") && !preset.equals("bulk");
             case SELECTION, RANGES, LOADS, UNIFORM, PATHS ->

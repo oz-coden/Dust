@@ -11,6 +11,7 @@ final class ServerSettings {
     private final Map<String, String> settings = new HashMap<>();
     private final String preset;
     private final String priority;
+    private final boolean full;
     private final boolean bulk;
     private final boolean aggressive;
     private final boolean memory;
@@ -27,7 +28,8 @@ final class ServerSettings {
                 throw new IllegalArgumentException("Repeated key " + key);
             }
         }
-        preset = choice("preset", "vanilla", "compatible", "balanced", "performance", "aggressive", "bulk");
+        preset = choice("preset", "vanilla", "compatible", "balanced", "performance", "aggressive", "bulk", "full");
+        full = preset.equals("full");
         priority = choice("priority", "balanced", "memory", "cpu");
         bulk = preset.equals("bulk");
         aggressive = preset.equals("aggressive");
@@ -91,7 +93,7 @@ final class ServerSettings {
                 number("mob.range", 48, 256),
                 number("mob.inactive", 1, 20),
                 number("mob.repath", 20, 20, 100),
-                flag("mob.memories", false));
+                flag("mob.memories", full));
     }
 
     private ServerPolicy.Decor decor() {
@@ -129,21 +131,22 @@ final class ServerSettings {
     private ServerPolicy.Items items() {
         return new ServerPolicy.Items(
                 number("candidates.minimum", 64, 4096),
-                flag("items.cells", false),
-                flag("items.water", false),
-                flag("items.flow", false),
-                number("items.minimum", 1, 4096));
+                flag("items.cells", full),
+                flag("items.water", full),
+                flag("items.flow", full),
+                number("items.minimum", 1, 4096),
+                flag("items.sleep", full));
     }
 
     private ServerPolicy.Machines machines() {
+        boolean events = flag("sleep.events", full);
+        boolean detach = flag("sleep.detach", false);
         var machines = new ServerPolicy.Machines(
-                flag("sleep.furnace", false),
-                flag("sleep.brewing", false),
-                flag("sleep.crafter", false),
-                flag("sleep.shulker", false),
-                flag("sleep.events", false),
-                flag("sleep.detach", false),
-                flag("sleep.local", false));
+                flag("sleep.furnace", full),
+                flag("sleep.brewing", full),
+                flag("sleep.crafter", full),
+                flag("sleep.shulker", full),
+                events, detach, flag("sleep.local", full && events && !detach));
         if (machines.detach() && !machines.eventSleep()) {
             throw new IllegalArgumentException("sleep.detach requires sleep.events");
         }
@@ -155,19 +158,19 @@ final class ServerSettings {
 
     private ServerPolicy.Terrain terrain() {
         return new ServerPolicy.Terrain(
-                flag("chunk.revisit", aggressive),
-                flag("crop.speed", false),
+                flag("chunk.revisit", aggressive || full),
+                flag("crop.speed", full),
                 flag("leaves.fast", false),
                 number("leaves.perTick", 8, 1024),
-                flag("leaves.distance", false),
+                flag("leaves.distance", full),
                 flag("leaves.spread", false),
                 number("leaves.batch", 384, 4096),
-                flag("fluids.positions", false));
+                flag("fluids.positions", full));
     }
 
     private ServerPolicy.Packets packets() {
         return new ServerPolicy.Packets(
-                flag("cache.share", aggressive && !cpu),
+                flag("cache.share", full || aggressive && !cpu),
                 number("cache.entries", memory ? 32 : cpu ? 128 : 64, 512),
                 number("cache.kib", memory ? 2048 : cpu ? 16384 : 8192, 65536),
                 flag("cache.sample", true),
@@ -185,9 +188,9 @@ final class ServerSettings {
 
     private ServerPolicy.Recipes recipes() {
         return new ServerPolicy.Recipes(
-                flag("recipes.single", false),
-                flag("recipes.grid", false),
-                flag("recipes.cooking", false));
+                flag("recipes.single", full),
+                flag("recipes.grid", full),
+                flag("recipes.cooking", full));
     }
 
     private boolean flag(String key, boolean fallback) {

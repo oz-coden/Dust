@@ -20,7 +20,7 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
     public record Experience(boolean xpGroup, boolean restOrbs, boolean combineXp, boolean groundXp) {}
     public record Drops(boolean dropFilter, int dropRange, boolean adaptiveDrops, boolean indexDrops,
             boolean gridDrops, boolean autoIndex, boolean pileDrops, boolean fitDrops, int wetMerge) {}
-    public record Items(int candidateMinimum, boolean cellCache, boolean water, boolean flowCache, int minimum) {}
+    public record Items(int candidateMinimum, boolean cellCache, boolean water, boolean flowCache, int minimum, boolean sleep) {}
     public record Machines(boolean furnace, boolean brewing, boolean crafter, boolean shulker,
             boolean eventSleep, boolean detach, boolean local) {}
     public record Terrain(boolean revisit, boolean crops, boolean fastLeaves, int leafBudget, boolean distance,

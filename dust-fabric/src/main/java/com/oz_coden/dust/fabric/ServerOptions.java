@@ -27,6 +27,8 @@ public final class ServerOptions {
         return current.describe() + " spaceHits=" + ItemSpace.hits() + " flowHits=" + WaterFlow.hits()
                 + " wetSpaceHits=" + ItemSpace.wetHits() + " positionHits=" + WaterFlow.positions()
                 + " spreadPositionHits=" + FluidPositions.hits()
+                + " drySkips=" + ItemSleep.dryHits() + " floorSkips=" + ItemSleep.floorHits()
+                + " itemInvalidations=" + ItemSleep.wakes()
                 + " sleeping=" + MachineSleep.count() + " parked=" + MachineSleep.parked()
                 + " resumed=" + MachineSleep.resumed() + " recipeHits=" + FabricRecipes.hits()
                 + " gridHits=" + FabricRecipes.gridHits() + " cookingHits=" + FabricRecipes.cookingHits()
@@ -56,6 +58,7 @@ public final class ServerOptions {
         MachineSleep.clear();
         flow = false;
         FluidPositions.configure(false);
+        ItemSleep.configure(false);
         itemCells = false;
         minimum = DEFAULT.candidateMinimum();
         current = DEFAULT;
@@ -88,6 +91,7 @@ public final class ServerOptions {
         var hooks = HookSwitches.plan();
         flow = next.items().flowCache() && hooks.available("flow");
         FluidPositions.configure(next.terrain().fluidPositions() && hooks.available("fluids"));
+        ItemSleep.configure(next.items().sleep() && hooks.available("itemSleep"));
         itemCells = (next.items().cellCache() || next.items().water()) && hooks.available("sectionStamp");
         minimum = next.candidateMinimum();
         MachineSleep.configure(next.machines());

@@ -34,6 +34,7 @@ feature.slots=false
 | compatible | slots, goals |
 | balanced | compatible + selection, ranges, loads, uniform, paths |
 | performance | balanced + noise, blend, biomes, palettes, walk |
+| [full](item-sleep.md) | All 20 server controls plus selected individual options / サーバー20機能と追加設定（α51） |
 | bulk | Large hopper transfers only / 大量輸送専用 (Batch 13) |
 | aggressive | performance + candidates, xp.group, drops.range=3, chunk.revisit, drops.filter and cache.share (except priority=cpu) |
 
@@ -41,9 +42,9 @@ Override any switch listed in `/dust status` with `feature.<name>=true` or `fals
 
 `/dust status` の各スイッチは `feature.<名前>=true` または `false` で上書きできる。照合・観測・負荷連動の保存制御はコマンドから選ぶ。プリセット名は選択内容の目安で、他Modとの互換性は個別に確認する。
 
-Since α40, only aggressive enables candidates by default. `candidates.minimum` (1–4096, default 64) gates all sections by total entity count. Smaller sections keep the ordinary scan.
+In α51 aggressive and full enable candidates by default. `candidates.minimum` (1–4096, default 64) gates all sections by total entity count. Smaller sections keep the ordinary scan.
 
-α40では衝突候補の省略を標準で有効にするのは aggressive のみ。区画内の総エンティティ数が `candidates.minimum`（1～4096、既定64）未満なら通常どおり探索する。
+α51 では aggressive と full で衝突候補の省略を標準で有効にする。区画内の総エンティティ数が `candidates.minimum`（1～4096、既定64）未満なら通常どおり探索する。
 
 `priority` controls candidate retention and [packet and filter defaults](switches.md). When candidates is active, mixed sections with at least 16 entries may retain non-item entries up to a quarter of the section size, capped at 4 (balanced, default), 8 (cpu) or 0 (memory). Membership changes invalidate the list. New limits take effect on the next eligible query. Item-only sections remain eligible in every profile with candidates enabled.
 
