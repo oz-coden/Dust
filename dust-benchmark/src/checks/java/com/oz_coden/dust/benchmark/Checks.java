@@ -9,6 +9,7 @@ import com.oz_coden.dust.client.WallProjection;
 import com.oz_coden.dust.network.ReuseWindow;
 import com.oz_coden.dust.network.ChunkHistory;
 import com.oz_coden.dust.server.FeatureTrial;
+import com.oz_coden.dust.server.MapCadence;
 import com.oz_coden.dust.server.ServerFeature;
 import com.oz_coden.dust.server.ServerPolicy;
 import java.util.List;
@@ -182,21 +183,21 @@ public final class Checks {
         }
         check(burst.delay(99, 1) == 0 && burst.delay(99, 1) == 1, "leaf window reset");
         check(!defaults.decor().mapAuto() && defaults.decor().mapWake() && !defaults.machines().crafter() && !defaults.machines().shulker(), "device defaults");
-        var cadence = new com.oz_coden.dust.server.MapCadence();
-        var token = new Object();
-        var updated = new Object();
+        var cadence = new MapCadence();
+        var token = new MapCadence.Revision();
+        var updated = new MapCadence.Revision();
         check(cadence.due(12, 4, 3, token) && !cadence.due(12, 4, 3, token)
                 && cadence.due(12, 4, 3, updated) && !cadence.due(12, 4, 3, updated)
                 && cadence.due(12, 4, 3, updated), "Color wake preserves cadence");
         check(ServerPolicy.parse(List.of("decor.mapAuto=true")).decor().mapAuto(), "automatic map mode");
         for (int every = 2; every <= 6; every++) {
-            var adaptive = new com.oz_coden.dust.server.MapCadence();
-            var scheduled = new com.oz_coden.dust.server.MapCadence();
-            Object color = null;
+            var adaptive = new MapCadence();
+            var scheduled = new MapCadence();
+            MapCadence.Revision color = null;
             int normal = 0;
             for (int i = 0; i < 40; i++) {
                 boolean changed = i <= 3 || i == 6 || i == 22;
-                if (changed) color = new Object();
+                if (changed) color = new MapCadence.Revision();
                 boolean bypass = adaptive.normal(12, every, 3);
                 if (bypass) normal++;
                 boolean actual = bypass || adaptive.adaptive(12, every, 3, color);
@@ -206,11 +207,23 @@ public final class Checks {
                 if (i > 12) check(actual == expected, "Adaptive map did not settle");
             }
             check(normal == 8, "Normal polling window");
-            for (int i = 0; i < 4; i++) adaptive.adaptive(12, every, 3, new Object());
+            for (int i = 0; i < 4; i++) adaptive.adaptive(12, every, 3, new MapCadence.Revision());
             check(!adaptive.normal(13, every, 3) && adaptive.adaptive(13, every, 3, color), "New map");
         }
+        var shared = new MapCadence.Revision();
+        var first = new MapCadence();
+        var second = new MapCadence();
+        check(first.due(17, 6, 5, shared) && second.due(17, 6, 5, shared), "new trackers");
+        check(!first.due(17, 6, 5, shared), "unchanged map");
+        shared.changed();
+        shared.changed();
+        check(first.due(17, 6, 5, shared) && !first.due(17, 6, 5, shared)
+                && second.due(17, 6, 5, shared), "independent dirty revisions");
+        check(first.due(17, 6, 5, new MapCadence.Revision()), "same ID replacement");
         check(ServerPolicy.parse(List.of()).enabled().isEmpty(), "vanilla defaults");
-        for (var invalid : List.of(List.of("network.initialMiB=0"),
+        for (var invalid : List.of(List.of("sleep.local=true"),
+                List.of("sleep.events=true", "sleep.local=true", "sleep.detach=true"),
+                List.of("network.initialMiB=0"),
                 List.of("network.mib=2", "network.initialMiB=3"), List.of("feature.unknown=true"), List.of("hopper.amount=0"),
                 List.of("priority=cpu", "priority=memory"))) {
             try {

@@ -5,12 +5,17 @@ import com.oz_coden.dust.fabric.ServerOptions;
 import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(ShulkerBoxBlockEntity.class)
 abstract class IdleShulkerMixin implements MachineSleep.Device {
+    @Unique private MachineSleep.Group dust$group;
+    @Override public MachineSleep.Group dust$group() { return dust$group; }
+    @Override public void dust$group(MachineSleep.Group group) { dust$group = group; }
+
     @Shadow private int openCount;
     @Shadow private float progress;
     @Shadow private float progressOld;

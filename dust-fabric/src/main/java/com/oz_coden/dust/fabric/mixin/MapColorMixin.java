@@ -10,15 +10,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(MapItemSavedData.class)
 abstract class MapColorMixin implements MapCadence.Colors {
-    @Unique private Object dust$revision;
+    @Unique private MapCadence.Revision dust$revision;
 
-    @Override public Object dust$colors() {
-        if (dust$revision == null) dust$revision = new Object();
+    @Override public MapCadence.Revision dust$colors() {
+        if (dust$revision == null) dust$revision = new MapCadence.Revision();
         return dust$revision;
     }
 
     @Inject(method = "setColorsDirty", at = @At("HEAD"))
     private void dust$changed(CallbackInfo ci) {
-        dust$revision = null;
+        if (dust$revision != null) dust$revision.changed();
     }
 }

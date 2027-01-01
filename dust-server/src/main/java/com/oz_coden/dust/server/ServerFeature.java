@@ -6,7 +6,7 @@ import java.util.Locale;
 /** Command-controlled server features. Names and preset membership are independent of the loader. */
 public enum ServerFeature {
     SELECTION, LOADS, BIOMES, NOISE, PALETTES, BLEND, RANGES, PATHS, UNIFORM, PACING,
-    GOALS, CONTACTS, COLLISIONS, ITEMS, CANDIDATES, SLOTS, WALK;
+    GOALS, CONTACTS, COLLISIONS, ITEMS, CANDIDATES, SLOTS, WALK, PACKING, NAVIGATION;
 
     public enum Mode {
         OFF, VERIFY, ON, OBSERVE, ADAPTIVE;
@@ -35,7 +35,7 @@ public enum ServerFeature {
                     preset.equals("balanced") || preset.equals("performance") || preset.equals("aggressive");
             case NOISE, BLEND, BIOMES, PALETTES, WALK -> preset.equals("performance") || preset.equals("aggressive");
             case CANDIDATES -> preset.equals("aggressive");
-            case PACING, CONTACTS, COLLISIONS, ITEMS -> false;
+            case NAVIGATION, PACKING, PACING, CONTACTS, COLLISIONS, ITEMS -> false;
         };
     }
 }

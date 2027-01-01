@@ -14,6 +14,21 @@ import net.minecraft.world.level.block.entity.TickingBlockEntity;
 public final class MachineSleep {
     public interface Device {
         boolean dust$idle();
+        Group dust$group();
+        void dust$group(Group group);
+    }
+
+    public interface Site {
+        Group dust$sleepers();
+        void dust$sleepers(Group group);
+    }
+
+    /** One counter per level and policy generation. Never references a device, ticker or level. */
+    public static final class Group {
+        private Object generation = epoch;
+        private int count;
+
+        private Group() {}
     }
 
     public interface Binding {
@@ -24,7 +39,10 @@ public final class MachineSleep {
         Binding dust$candidate();
     }
 
-    private static final IdentityHashMap<BlockEntity, TickingBlockEntity> PARKED = new IdentityHashMap<>();
+    private static IdentityHashMap<BlockEntity, TickingBlockEntity> parkedTickers = new IdentityHashMap<>();
+    private static Object epoch = new Object();
+    private static int localCount;
+    private static boolean local;
     private static boolean enabled;
     private static boolean events;
     private static boolean detach;
@@ -35,15 +53,22 @@ public final class MachineSleep {
     private MachineSleep() {}
 
     public static boolean enabled() { return enabled; }
-    public static int count() { return PARKED.size(); }
-    static boolean sleeping(BlockEntity block) { return PARKED.containsKey(block); }
+    public static int count() { return local ? localCount : parkedTickers.size(); }
+    static boolean sleeping(BlockEntity block) {
+        if (!local) return parkedTickers.containsKey(block);
+        return block instanceof Device device && current(device.dust$group());
+    }
+
+    private static boolean current(Group group) {
+        return group != null && group.generation == epoch;
+    }
     public static long parked() { return parked; }
     public static long resumed() { return resumed; }
 
     static void configure(ServerPolicy.Machines policy) {
         // Config reload can also disable sleep while machines are detached.
         if (detach) {
-            for (var entry : PARKED.entrySet()) {
+            for (var entry : parkedTickers.entrySet()) {
                 var level = entry.getKey().getLevel();
                 if (level != null) level.addBlockEntityTicker(entry.getValue());
             }
@@ -52,6 +77,7 @@ public final class MachineSleep {
         enabled = policy.furnace() || policy.brewing() || policy.crafter() || policy.shulker();
         events = enabled && policy.eventSleep();
         detach = events && policy.detach();
+        local = events && policy.local();
         begin();
     }
 
@@ -61,13 +87,25 @@ public final class MachineSleep {
     }
 
     static void clear() {
-        PARKED.clear();
+        // Let a large table go on reload. Clear local markers together without walking the devices.
+        if (parked != 0 && !local) parkedTickers = new IdentityHashMap<>();
+        if (local) epoch = new Object();
+        localCount = 0;
+        local = false;
         parked = resumed = 0;
         enabled = events = detach = false;
     }
 
     static void unload(ServerLevel level) {
-        PARKED.keySet().removeIf(machine -> machine.getLevel() == level);
+        if (level instanceof Site site) {
+            var group = site.dust$sleepers();
+            if (current(group)) {
+                localCount -= group.count;
+                group.generation = null;
+            }
+            site.dust$sleepers(null);
+        }
+        if (!parkedTickers.isEmpty()) parkedTickers.keySet().removeIf(machine -> machine.getLevel() == level);
     }
 
     public static boolean tick(Level level, TickingBlockEntity ticker, Iterator<TickingBlockEntity> cursor) {
@@ -79,11 +117,27 @@ public final class MachineSleep {
                 || !(level instanceof ServerLevel world) || !world.getServer().isSameThread()) return true;
         // Retain the original list slot. A hopper earlier in this pass can wake the device
         // before its turn, while a later hopper cannot cause a second update.
-        if (events && !detach && PARKED.get(block) == ticker) return false;
+        if (local) {
+            if (!(level instanceof Site site)) return true;
+            if (current(device.dust$group())) return false;
+            if (!device.dust$idle()) return true;
+            // No list removal or bulk register, so the detach budget is unnecessary.
+            var group = site.dust$sleepers();
+            if (!current(group)) {
+                group = new Group();
+                site.dust$sleepers(group);
+            }
+            device.dust$group(group);
+            group.count++;
+            localCount++;
+            parked++;
+            return false;
+        }
+        if (events && !detach && parkedTickers.get(block) == ticker) return false;
         if (!device.dust$idle()) return true;
-        if (events && remaining > 0 && !PARKED.containsKey(block)) {
+        if (events && remaining > 0 && !parkedTickers.containsKey(block)) {
             if (detach) cursor.remove();
-            PARKED.put(block, ticker);
+            parkedTickers.put(block, ticker);
             remaining--;
             parked++;
         }
@@ -91,9 +145,19 @@ public final class MachineSleep {
     }
 
     public static void wake(BlockEntity block) {
-        if (!events || !(block instanceof Device) || !(block.getLevel() instanceof ServerLevel world)
+        if (!events || !(block instanceof Device device) || !(block.getLevel() instanceof ServerLevel world)
                 || !world.getServer().isSameThread()) return;
-        var ticker = PARKED.remove(block);
+        if (local) {
+            var group = device.dust$group();
+            if (current(group)) {
+                device.dust$group(null);
+                group.count--;
+                localCount--;
+                resumed++;
+            }
+            return;
+        }
+        var ticker = parkedTickers.remove(block);
         if (ticker != null) {
             // Vanilla queues additions while iterating. Repeated writes cannot enqueue twice.
             if (detach) world.addBlockEntityTicker(ticker);

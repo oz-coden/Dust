@@ -36,7 +36,7 @@ cannot reconstruct a previously detached list's original order.
 
 ## Configuration and hooks / 設定とフック
 
-`/dust config` describes the requested policy. For the 17 command-controlled
+`/dust config` describes the requested policy. For the command-controlled
 features, `/dust status` reports `off`, `on`, `verify`, `failed` (verification
 stopped after a mismatch), or `unavailable` (excluded by startup hooks).
 Existing specialized modes retain their own names. Unavailable feature commands

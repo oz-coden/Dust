@@ -142,9 +142,13 @@ final class ServerSettings {
                 flag("sleep.crafter", false),
                 flag("sleep.shulker", false),
                 flag("sleep.events", false),
-                flag("sleep.detach", false));
+                flag("sleep.detach", false),
+                flag("sleep.local", false));
         if (machines.detach() && !machines.eventSleep()) {
             throw new IllegalArgumentException("sleep.detach requires sleep.events");
+        }
+        if (machines.local() && (!machines.eventSleep() || machines.detach())) {
+            throw new IllegalArgumentException("sleep.local requires sleep.events and is incompatible with sleep.detach");
         }
         return machines;
     }

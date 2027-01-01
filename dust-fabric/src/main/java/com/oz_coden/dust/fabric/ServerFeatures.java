@@ -41,6 +41,8 @@ final class ServerFeatures {
                     UniformPacking::modeName, UniformPacking::counters);
             case PACING -> new Control(SavePacing::start, SavePacing::clear,
                     SavePacing::modeName, SavePacing::counters);
+            case NAVIGATION -> new Control(FeatureTrial.NAVIGATION);
+            case PACKING -> new Control(FeatureTrial.PACKING);
             case PATHS -> new Control(FeatureTrial.PATHS);
             case WALK -> new Control(FeatureTrial.WALK);
             case GOALS -> new Control(FeatureTrial.GOALS);

@@ -46,6 +46,11 @@ def run(mode, structures, reopen):
     with tempfile.TemporaryDirectory(prefix="dust-writer-") as w:
         writer = Path(w)
         row = launch(runtime, writer, mode, 300, structures=structures, audit=True)
+        if mode in ("all", "verify"):
+            state = "on" if mode == "all" else "verify"
+            require(re.fullmatch(rf"Dust [|] packing {state} [|] sections=[1-9][0-9]* reused=[0-9]+ "
+                                 r"fallback=0 mismatches=0", row["packing"]), row["packing"])
+            print(row["packing"], flush=True)
         print(json.dumps(row["audit"]), flush=True)
         check_audit(row, structures)
         if reopen:

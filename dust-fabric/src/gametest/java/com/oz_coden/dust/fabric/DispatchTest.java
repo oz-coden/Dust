@@ -25,11 +25,13 @@ final class DispatchTest {
             distance(test, level, p);
             for (var side : List.of(Direction.WEST, Direction.SOUTH, Direction.UP)) {
                 for (boolean first : List.of(true, false)) {
-                    int reference = transfer(test, level, p, side, first, false, false);
-                    int ordered = transfer(test, level, p, side, first, true, false);
+                    int reference = transfer(test, level, p, side, first, false, false, false);
+                    int ordered = transfer(test, level, p, side, first, true, false, false);
                     test.assertTrue(ordered == reference && reference == (first ? 1 : 0),
                             "Hopper order " + side + " first=" + first + " ref=" + reference + " ordered=" + ordered);
-                    int detached = transfer(test, level, p, side, first, true, true);
+                    int local = transfer(test, level, p, side, first, true, false, true);
+                    test.assertTrue(local == reference, "Local wake order " + side + " first=" + first);
+                    int detached = transfer(test, level, p, side, first, true, true, false);
                     test.assertTrue(detached == 0, "Detached mode did not defer until next pass");
                 }
             }
@@ -45,8 +47,9 @@ final class DispatchTest {
     }
 
     private static int transfer(GameTestHelper test, ServerLevel level, BlockPos p, Direction side,
-                                boolean first, boolean sleep, boolean detach) {
-        ServerOptions.apply(List.of("sleep.furnace=" + sleep, "sleep.events=" + sleep, "sleep.detach=" + detach));
+                                boolean first, boolean sleep, boolean detach, boolean local) {
+        ServerOptions.apply(List.of("sleep.furnace=" + sleep, "sleep.events=" + sleep, "sleep.detach=" + detach,
+                "sleep.local=" + local));
         var pos = p.relative(side);
         var hopper = Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, side.getOpposite());
         if (first) level.setBlock(pos, hopper, 2);

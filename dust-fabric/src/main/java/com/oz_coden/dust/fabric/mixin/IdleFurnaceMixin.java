@@ -10,12 +10,17 @@ import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
 import net.minecraft.world.level.block.entity.SmokerBlockEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(AbstractFurnaceBlockEntity.class)
 abstract class IdleFurnaceMixin implements MachineSleep.Device {
+    @Unique private MachineSleep.Group dust$group;
+    @Override public MachineSleep.Group dust$group() { return dust$group; }
+    @Override public void dust$group(MachineSleep.Group group) { dust$group = group; }
+
     @Shadow private int litTimeRemaining;
     @Shadow private int cookingTimer;
     @Shadow protected NonNullList<ItemStack> items;
