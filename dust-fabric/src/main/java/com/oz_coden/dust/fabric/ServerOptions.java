@@ -25,6 +25,8 @@ public final class ServerOptions {
 
     static String describe() {
         return current.describe() + " spaceHits=" + ItemSpace.hits() + " flowHits=" + WaterFlow.hits()
+                + " wetSpaceHits=" + ItemSpace.wetHits() + " positionHits=" + WaterFlow.positions()
+                + " spreadPositionHits=" + FluidPositions.hits()
                 + " sleeping=" + MachineSleep.count() + " parked=" + MachineSleep.parked()
                 + " resumed=" + MachineSleep.resumed() + " recipeHits=" + FabricRecipes.hits()
                 + " gridHits=" + FabricRecipes.gridHits() + " cookingHits=" + FabricRecipes.cookingHits()
@@ -53,6 +55,7 @@ public final class ServerOptions {
         clearCaches();
         MachineSleep.clear();
         flow = false;
+        FluidPositions.configure(false);
         itemCells = false;
         minimum = DEFAULT.candidateMinimum();
         current = DEFAULT;
@@ -84,6 +87,7 @@ public final class ServerOptions {
         clearCaches();
         var hooks = HookSwitches.plan();
         flow = next.items().flowCache() && hooks.available("flow");
+        FluidPositions.configure(next.terrain().fluidPositions() && hooks.available("fluids"));
         itemCells = (next.items().cellCache() || next.items().water()) && hooks.available("sectionStamp");
         minimum = next.candidateMinimum();
         MachineSleep.configure(next.machines());

@@ -92,6 +92,7 @@ final class ActiveAreaTest {
             level.setBlock(pos.below(), Blocks.STONE.defaultBlockState(), 2);
             level.setBlock(pos, Blocks.WATER.defaultBlockState(), 2);
             flow(test, level, pos);
+            WaterBoundaryTest.check(test, level, pos);
             for (int i = 0; i < 3; i++) level.tickNonPassenger(item);
             var box = item.getBoundingBox().deflate(1.0E-7);
             var cache = ((ItemSpace.Member) item).dust$space();

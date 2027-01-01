@@ -20,7 +20,9 @@ The two new device settings support [event sleep](batch20.md). The parked handle
 
 A map color revision is shared by all trackers. A color write invalidates the revision without allocating a token per pixel. Trackers observe the new token independently. Periodic checks still run for decoration-only changes. The setting cannot force immediate network delivery. Direct writes to a raw color array must use the vanilla dirty notification.
 
-The water cache keeps two cell results on one section revision, including the exact fluid state and position. It drops both on a revision or generation change. Border cells, falling water and other fluids follow vanilla. `/dust config` reports `spaceHits` and `flowHits` since the last reset. These count reused results, not time saved.
+For the current cross-section behavior see [Water and spread searches / 現行の水流・境界判定](water.md).
+
+In α44 the water cache keeps two cell results on one section revision, including the exact fluid state and position. It drops both on a revision or generation change. Border cells, falling water and other fluids follow vanilla. `/dust config` reports `spaceHits` and `flowHits` since the last reset. These count reused results, not time saved.
 
 ## 日本語
 
@@ -30,4 +32,4 @@ The water cache keeps two cell results on one section revision, including the ex
 
 `decor.mapEvery` が2以上のとき、地図の色が変われば次の通常確認で更新する。装飾だけの変更は従来の周期で確認する。`decor.mapWake: false` で従来の間引きに戻る。通常の確認間隔は1のまま。
 
-水流は同じセクションの直近2マス分を保持し、ブロック更新や再読み込みで両方を無効化する。位置・流体状態が異なる場合は再計算する。回数は `/dust config` の `flowHits`、空間判定は `spaceHits` で確認できる。
+[α50 の水中判定と流体探索](water.md) では上下の境界にも対応する。α44 の水流は同じセクションの直近2マス分を保持し、ブロック更新や再読み込みで両方を無効化する。位置・流体状態が異なる場合は再計算する。回数は `/dust config` の `flowHits`、空間判定は `spaceHits` で確認できる。

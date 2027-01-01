@@ -5,6 +5,7 @@ import java.util.concurrent.atomic.LongAdder;
 
 /** Independent operator sessions. Only counters survive the call that records them. */
 public final class FeatureTrial {
+    public static final FeatureTrial ORES = new FeatureTrial("scans", "reused");
     public static final FeatureTrial NAVIGATION = new FeatureTrial("changes", "empty");
     public static final FeatureTrial PACKING = new FeatureTrial("sections", "reused");
     public static final FeatureTrial PATHS = new FeatureTrial("paths", "nodes");

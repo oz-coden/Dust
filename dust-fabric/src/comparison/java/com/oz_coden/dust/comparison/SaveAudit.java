@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.LongTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -23,7 +24,7 @@ final class SaveAudit {
     private SaveAudit() {}
 
     record Report(Map<String, Integer> stages, int earlyShapes, int largestGroup,
-                  int starts, int earlyStarts, int references, String contents, String sections) {}
+                  int starts, int earlyStarts, int references, String contents, String stableContents, String sections) {}
 
     private static final class Digest {
         private final MessageDigest hash;
@@ -39,13 +40,23 @@ final class SaveAudit {
         }
 
         // Preserve all names, types and list order. Compound iteration order is unspecified.
-        void add(Tag value) throws IOException {
+        void add(Tag value) throws IOException { add(value, false); }
+
+        // Separate writer processes can save at different game ticks. Ignore only the
+        // value of a root LongTag, retaining its presence, type and every nested tag.
+        void add(Tag value, boolean normalizeSaveTick) throws IOException {
             out.writeByte(value.getId());
             if (value instanceof CompoundTag compound) {
                 out.writeInt(compound.size());
                 for (String key : compound.keySet().stream().sorted().toList()) {
                     out.writeUTF(key);
-                    add(compound.get(key));
+                    var child = compound.get(key);
+                    if (normalizeSaveTick && key.equals("LastUpdate") && child instanceof LongTag) {
+                        out.writeByte(child.getId());
+                        out.writeLong(0L);
+                    } else {
+                        add(child);
+                    }
                 }
             } else if (value instanceof ListTag list) {
                 out.writeInt(list.size());
@@ -62,6 +73,7 @@ final class SaveAudit {
 
     static Report scan(ServerLevel level, List<ChunkPos> centers) throws IOException {
         var contents = new Digest();
+        var stableContents = new Digest();
         var sections = new Digest();
         var stages = new TreeMap<String, Integer>();
         var shapes = new HashMap<CompoundTag, Integer>();
@@ -76,6 +88,7 @@ final class SaveAudit {
                         throw new AssertionError("Wrong saved location at " + pos);
                     }
                     contents.add(tag);
+                    stableContents.add(tag, true);
                     sections.add(tag.getList("sections").orElseThrow());
                     var status = tag.getString("status").orElseThrow();
                     stages.merge(status, 1, Integer::sum);
@@ -106,7 +119,7 @@ final class SaveAudit {
             }
         }
         return new Report(stages, shapes.size(), largest, starts, earlyStarts, references,
-                contents.finish(), sections.finish());
+                contents.finish(), stableContents.finish(), sections.finish());
     }
 
     static Map<String, String> reload(ServerLevel level, List<ChunkPos> centers) {

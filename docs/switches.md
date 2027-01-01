@@ -8,6 +8,8 @@ Create only the UTF-8 files you need under the instance's `config/` folder. Each
 
 ## Dedicated server / 専用サーバー · dust.yml
 
+[Water and fluid searches / 水中判定と流体探索](water.md)
+
 ```yaml
 preset: aggressive
 xp.group: false

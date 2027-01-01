@@ -52,10 +52,12 @@ with ZipFile(archive) as jar:
         raise SystemExit("Missing mixin configuration")
     check_mixins(jar, config, "server", "com.oz_coden.dust.fabric.mixin")
     check_mixins(jar, client, "client", "com.oz_coden.dust.fabric.client.mixin")
-    for name in ("fabric/HookSwitches", "fabric/MachineSleep", "fabric/WaterFlow", "client/ClientPolicy", "core/FlatSettings"):
+    for name in ("fabric/HookSwitches", "fabric/MachineSleep", "fabric/WaterFlow",
+                 "fabric/FluidPositions", "fabric/ItemSections", "fabric/mixin/FluidSpreadMixin",
+                 "client/ClientPolicy", "core/FlatSettings"):
         jar.getinfo(f"com/oz_coden/dust/{name}.class")
     for name in ("server/ServerFeature", "server/FeatureTrial", "server/VerificationSession",
-                 "fabric/ServerFeatures", "fabric/HookPlan", "minecraft/SectionStamp", "minecraft/PaletteIndices", "server/IndexBuffers",
+                 "fabric/ServerFeatures", "fabric/HookPlan", "minecraft/SectionStamp", "minecraft/PaletteIndices", "server/IndexBuffers", "server/TargetCursor",
                  "server/ServerPolicy", "server/ServerSettings", "server/ServerCadence", "client/DetailPolicy", "core/Percentiles",
                  "minecraft/CraftingCandidates", "minecraft/ChunkPacketCodec", "fabric/FabricRecipes",
                  "network/ChunkHistory", "fabric/TerrainChannel", "fabric/client/TerrainReceiver", "network/ReuseWindow", "client/BatchPlan", "client/FrameSamples", "client/WallProjection",
@@ -93,7 +95,8 @@ with ZipFile(archive) as jar:
         if path in ("fabric.mod.json", config, client) or path in policies:
             continue
         if (not path.startswith("com/oz_coden/dust/") or not path.endswith(".class")
-                or any(test in path for test in ("HookChecks", "DispatchTest", "DensityTest", "TransportTest", "InventoryTest", "MemoryTest", "ExperienceTest", "CollisionBoxesTest", "BlockContactsTest", "RestingItemsTest", "ItemCandidatesTest", "EmptySlotTest", "TuningTest", "BatchTest", "ObserverTest", "SelectionTest", "SelectionChecks", "ChunkLoadTest", "BiomeTest", "NoiseTest", "PaletteTest", "UniformTest", "BlendTest", "RangeTest", "SpawnTest", "SpawnBatch", "SpawnMixin", "MobPathTest", "WalkTest", "EntityTest", "GoalLocksTest", "SaveTest"))
+                or any(test in path for test in ("WaterBoundaryTest", "FluidSpreadTest",
+                                                "HookChecks", "DispatchTest", "DensityTest", "TransportTest", "InventoryTest", "MemoryTest", "ExperienceTest", "CollisionBoxesTest", "BlockContactsTest", "RestingItemsTest", "ItemCandidatesTest", "EmptySlotTest", "TuningTest", "BatchTest", "ObserverTest", "SelectionTest", "SelectionChecks", "ChunkLoadTest", "BiomeTest", "NoiseTest", "PaletteTest", "UniformTest", "BlendTest", "RangeTest", "SpawnTest", "SpawnBatch", "SpawnMixin", "MobPathTest", "WalkTest", "EntityTest", "GoalLocksTest", "SaveTest"))
                 or any(f"/{folder}/" in path for folder in ("benchmark", "comparison", "optimization", "testmixin"))):
             raise SystemExit(f"Unexpected archive entry: {path}")
 print(f"Verified {len(tests)} game tests and {archive}")

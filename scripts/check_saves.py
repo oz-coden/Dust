@@ -19,7 +19,7 @@ def check_audit(row, structures):
     early = stages["minecraft:structure_starts"]
     require(0 < report["earlyShapes"] <= early and 0 < report["largestGroup"] <= early
             and report["earlyShapes"] - 1 + report["largestGroup"] <= early, "Invalid group sizes")
-    for field in ("contents", "sections"):
+    for field in ("contents", "stableContents", "sections"):
         require(re.fullmatch("[0-9a-f]{64}", report[field]), "Invalid digest")
     require(0 <= report["earlyStarts"] <= report["starts"], "Invalid starts")
     if structures:
@@ -37,7 +37,7 @@ def check_reopen(row, reopened):
 
 def compare(reference, row):
     require(all(row[k] == reference[k] for k in INVARIANTS), "Different centers or environment")
-    for field in ("stages", "starts", "earlyStarts", "references", "sections"):
+    for field in ("stages", "starts", "earlyStarts", "references", "sections", "stableContents"):
         require(row["audit"][field] == reference["audit"][field], f"Different {field} across writers")
 
 
@@ -51,6 +51,9 @@ def run(mode, structures, reopen):
             require(re.fullmatch(rf"Dust [|] packing {state} [|] sections=[1-9][0-9]* reused=[0-9]+ "
                                  r"fallback=0 mismatches=0", row["packing"]), row["packing"])
             print(row["packing"], flush=True)
+            require(re.fullmatch(rf"Dust [|] ores {state} [|] scans=[1-9][0-9]* reused=[1-9][0-9]* "
+                                 r"fallback=[0-9]+ mismatches=0", row["ores"]), row["ores"])
+            print(row["ores"], flush=True)
         print(json.dumps(row["audit"]), flush=True)
         check_audit(row, structures)
         if reopen:
@@ -75,6 +78,7 @@ def main():
         compare(rows["fabric"], rows[name])
     lines = ["## Saved terrain", "",
              "Seed 0, four fresh centers, 2,116 records excluding warm-up. The group excludes only xPos and zPos.",
+             "Across writers only the root LastUpdate long value is normalized. The cold read also checks the original value.",
              "The cold reader runs without Dust and compares all records before loading the four edited centers.", "",
              "| Writer | Structures | Early chunks | Largest equal group | Early starts | All starts | Cold read |",
              "| --- | --- | ---: | ---: | ---: | ---: | --- |"]
