@@ -2,12 +2,12 @@
 
 ## Configuration / 設定
 
-All of these options are off except in [full](item-sleep.md). Choose the options to measure in
+All of these options are enabled in `optimized` and [full](item-sleep.md). Choose the options to measure in
 `config/dust.yml` and use `/dust config reload`. With startup trimming, enable
 the groups in `config/dust-hooks.yml` and restart. Inspect `/dust hooks` and
 `/dust config` to check availability and counters.
 
-[full](item-sleep.md) 以外では既定で無効です。`config/dust.yml` に試す項目を追加し、
+`optimized` と [full](item-sleep.md) では既定で有効です。`config/dust.yml` に試す項目を追加し、
 `/dust config reload` で反映します。起動時にフックを絞る場合は
 `config/dust-hooks.yml` で該当グループを有効にし、再起動してください。
 

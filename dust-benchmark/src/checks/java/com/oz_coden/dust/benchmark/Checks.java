@@ -174,6 +174,17 @@ public final class Checks {
                 "network.terrain=true", "network.mib=8")).terrainMiB() == 8, "explicit transport");
         check(ServerPolicy.parse(List.of("network.auto=true", "network.initialMiB=4")).network().initialMiB() == 4
                 && ServerPolicy.parse(List.of("network.mib=1")).network().initialMiB() == 1, "history start");
+        var optimized = ServerPolicy.parse(List.of("preset=optimized"));
+        var profileFeatures = new java.util.HashSet<>(ServerPolicy.FEATURES);
+        profileFeatures.removeAll(List.of("selection", "loads", "pacing"));
+        check(optimized.enabled().equals(profileFeatures) && optimized.items().water() && optimized.items().cellCache()
+                && optimized.items().flowCache() && !optimized.items().sleep() && optimized.terrain().fluidPositions()
+                && optimized.terrain().distance() && optimized.crops() && optimized.mobs().memories()
+                && !optimized.revisit() && !optimized.sharePackets() && !optimized.machines().local(), "optimized profile");
+        var overrides = ServerPolicy.parse(List.of("preset=optimized", "feature.items=false", "items.flow=false",
+                "feature.pacing=true", "leaves.distance=false"));
+        check(!overrides.enabled().contains("items") && !overrides.items().flowCache()
+                && overrides.enabled().contains("pacing") && !overrides.terrain().distance(), "profile overrides");
         var defaults = ServerPolicy.parse(List.of());
         check(!defaults.machines().detach() && !defaults.terrain().distance() && !defaults.terrain().spread()
                 && defaults.items().minimum() == 1, "default dispatch");

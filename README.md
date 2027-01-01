@@ -10,7 +10,7 @@ Dust is a server-side optimization project for small Minecraft: Java Edition ser
 
 **[Paper and Forge previews](docs/platforms.md)** share the same tick and chunk monitor. These builds provide four operator commands for observation only.
 
-Fabric experiments default to off. [Full server trial and resting drops](docs/item-sleep.md) · [Server profiles](docs/profiles.md) select startup switches and optional hopper, livestock, decoration, crop and chunk packet settings.
+A dedicated Fabric server with no Dust settings file starts with 17 optimizations enabled. Set `preset: vanilla` for a measurement-only baseline. [Full server trial and resting drops](docs/item-sleep.md) · [Server profiles](docs/profiles.md) select startup switches and optional hopper, livestock, decoration, crop and chunk packet settings.
 
 - [Water and fluid searches](docs/water.md) covers dropped items, section boundaries and the optional water and lava coordinate cache.
 - [Uniform section packing](docs/uniform.md) avoids a temporary index array for a zero-bit section. Use `/dust uniform verify` to check the original output.

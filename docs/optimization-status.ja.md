@@ -1,15 +1,17 @@
-# Dust α50 の最適化一覧
+# Dust α52 の最適化一覧
 
-対象は Minecraft Java 26.4.1 の Fabric 専用サーバーです。α49 に水中の境界判定と流体探索の変更を加えた試験版です。α47 に α48 以降の機能は含まれません。
+対象は Minecraft Java 26.4.1 の Fabric 専用サーバーです。起動時の既定値は[設定ガイド](profiles.md)を参照してください。
 
 ## 有効化の確認
 
 最初に `/dust hooks` で起動時の差し込みを、次に `/dust status` でコマンド対象の動作モードを、最後に `/dust config` で個別設定と利用回数を確認します。フックが存在しても機能は無効な場合があります。機能が有効でも対象がなければ実行されません。
 
-設定ファイルがない場合は `vanilla` です。表の数は ServerFeature の20種類のうちプリセットが要求するものだけです。計測、設備、地図、流体、搬送などの個別設定は含みません。起動時に除外した機能は再起動が必要です。
+設定ファイルなしでは `optimized`、ファイル内でプリセット未指定なら `vanilla` です。表の数は ServerFeature の20種類のうちプリセットが要求するものだけです。計測、設備、地図、流体、搬送などの個別設定は含みません。起動時に除外した機能は再起動が必要です。
 
 | プリセット | 数 | 有効にする機能 |
 | --- | ---: | --- |
+| optimized | 17 | selection、loads、pacing 以外。水流や流体探索などの個別設定も有効 |
+| full | 20 | 先行保存を含む全20機能と静止アイテム・設備の休眠など |
 | vanilla | 0 | 基本計測と管理コマンドを利用可能 |
 | compatible | 2 | goals、slots |
 | balanced | 7 | compatible に selection、loads、uniform、paths、ranges を追加 |
@@ -17,7 +19,7 @@
 | aggressive | 13 | performance に candidates を追加。別枠で再訪キャッシュも有効 |
 | bulk | 0 | 搬送系の個別設定を変更 |
 
-どのプリセットでも個別指定が必要な7種類は items、contacts、collisions、packing、navigation、ores、pacing です。Batch 27 は vanilla を基に、items、uniform、packing、palettes、navigation、ores を指定します。
+optimized と full 以外で個別指定が必要な7種類は items、contacts、collisions、packing、navigation、ores、pacing です。Batch 27 は vanilla を基に、items、uniform、packing、palettes、navigation、ores を指定します。
 
 ## 実装と試験条件
 

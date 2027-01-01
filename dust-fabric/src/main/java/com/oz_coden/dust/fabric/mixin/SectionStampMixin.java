@@ -13,6 +13,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(LevelChunkSection.class)
 abstract class SectionStampMixin implements SectionStamp {
     @Unique private Object dust$token;
+    @Unique private Object[] dust$rest;
+
+    @Override
+    public Object dust$restStamp(int x, int y, int z) {
+        if (dust$rest == null) dust$rest = new Object[64];
+        int i = (y >> 2) * 16 + (z >> 2) * 4 + (x >> 2);
+        if (dust$rest[i] == null) dust$rest[i] = new Object();
+        return dust$rest[i];
+    }
 
     @Override
     public Object dust$stamp() {
@@ -22,17 +31,33 @@ abstract class SectionStampMixin implements SectionStamp {
 
     @Inject(method = "setBlockState(IIILnet/minecraft/world/level/block/state/BlockState;Z)"
             + "Lnet/minecraft/world/level/block/state/BlockState;", at = @At("HEAD"))
-    private void dust$block(CallbackInfoReturnable<BlockState> ci) {
+    private void dust$block(int x, int y, int z, BlockState state, boolean lock,
+                            CallbackInfoReturnable<BlockState> ci) {
         dust$token = null;
+        Object[] rest = dust$rest;
+        if (rest == null) return;
+        // Invert ItemSleep.plain's scan. A write at y affects centers y-1 through y+2.
+        int maxX = Math.min(15, x + 1) >> 2;
+        int maxY = Math.min(15, y + 2) >> 2;
+        int maxZ = Math.min(15, z + 1) >> 2;
+        for (int j = Math.max(0, y - 1) >> 2; j <= maxY; j++) {
+            for (int k = Math.max(0, z - 1) >> 2; k <= maxZ; k++) {
+                for (int i = Math.max(0, x - 1) >> 2; i <= maxX; i++) {
+                    rest[j * 16 + k * 4 + i] = null;
+                }
+            }
+        }
     }
 
     @Inject(method = {"read", "readBiomes", "fillBiome", "recalcBlockCounts"}, at = @At("HEAD"), require = 4)
     private void dust$replace(CallbackInfo ci) {
+        dust$rest = null;
         dust$token = null;
     }
 
     @Inject(method = "getStates", at = @At("HEAD"))
     private void dust$exposePalette(CallbackInfoReturnable<?> ci) {
+        dust$rest = null;
         dust$token = null;
     }
 }

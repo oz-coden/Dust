@@ -71,7 +71,8 @@ public final class ServerOptions {
             if (!Files.notExists(legacy)) throw new IllegalArgumentException("Keep either dust.yml or dust.properties");
             return FlatSettings.yaml(Files.readAllLines(yaml));
         }
-        return Files.notExists(legacy) ? List.of() : Files.readAllLines(legacy);
+        // An existing file, even a partial one, retains the original vanilla baseline.
+        return Files.notExists(legacy) ? List.of("preset=optimized") : Files.readAllLines(legacy);
     }
 
     static boolean load() {

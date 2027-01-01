@@ -30,6 +30,13 @@ public enum ServerFeature {
 
     boolean enabledByDefault(String preset) {
         if (preset.equals("full")) return true;
+        if (preset.equals("optimized")) {
+            return switch (this) {
+                case SELECTION, LOADS, PACING -> false;
+                case BIOMES, NOISE, PALETTES, BLEND, RANGES, PATHS, UNIFORM, GOALS, CONTACTS,
+                        COLLISIONS, ITEMS, CANDIDATES, SLOTS, WALK, PACKING, NAVIGATION, ORES -> true;
+            };
+        }
         return switch (this) {
             case GOALS, SLOTS -> !preset.equals("vanilla") && !preset.equals("bulk");
             case SELECTION, RANGES, LOADS, UNIFORM, PATHS ->

@@ -246,6 +246,9 @@ def launch(runtime, root, mode, timeout, *, structures=False, audit=False, reope
     shutil.copy2(runtime / "comparison.jar", mods)
     if mode != "fabric":
         shutil.copy2(runtime / "dust.jar", mods)
+        # The comparison workload turns on only the switches under test.
+        (root / "config").mkdir()
+        (root / "config/dust.yml").write_text("preset: vanilla\n", encoding="utf-8")
     command = ["java", "-XX:ActiveProcessorCount=3", "-Xms512m", "-Xmx1536m",
                "-Xlog:gc:file=gc.log:uptimemillis",
                "-Dfabric-api.gametest", f"-Dfabric-api.gametest.report-file={root / 'results.xml'}",

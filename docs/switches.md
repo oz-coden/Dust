@@ -1,12 +1,15 @@
 # Fabric configuration / Fabric 個別設定
 
-Minecraft 26.4.1 · Dust alpha.47
+Minecraft 26.4.1 · Dust alpha.52
 
 Create only the UTF-8 files you need under the instance's `config/` folder. Each uses a **flat YAML subset**. Write one dotted key and plain scalar per line, with a space after the colon. Comments starting with # are allowed. Nested mappings, quotes, lists, duplicate keys and unknown options are rejected. A missing file restores defaults. Explicit values override presets in any order. Reload failures retain the last applied policy.
 
 インスタンスの `config/` に必要なファイルだけを UTF-8 で作成する。YAML のうち、階層なしの「キー、コロン、半角空白、値」と # コメントに対応。入れ子、引用符、リスト、重複、未知の項目は使えない。明示した値をプリセットより優先する。再読込の失敗時は現在値を維持し、ファイル削除後の再読込で既定値に戻る。
 
 ## Dedicated server / 専用サーバー · dust.yml
+
+No settings file selects `optimized`. A file without a preset starts from `vanilla`.
+設定ファイルなしでは `optimized`、ファイル内でプリセットを省略すると `vanilla` です。
 
 [Water and fluid searches / 水中判定と流体探索](water.md)
 
@@ -20,9 +23,9 @@ cache.entries: 64
 cache.kib: 8192
 ```
 
-Use `/dust config reload`. Keep only one of `dust.yml` and `dust.properties`. All [server profile keys](profiles.md) work in either format. The default is vanilla. The example opts into performance features except path optimization, keeps ordinary XP and pickup merge distance, and enables packet caching and sharing.
+Use `/dust config reload`. Keep only one of `dust.yml` and `dust.properties`. All [server profile keys](profiles.md) work in either format. The example opts into performance features except path optimization, keeps ordinary XP and pickup merge distance, and enables packet caching and sharing.
 
-`/dust config reload` で適用する。`dust.properties` との併用は不可。[既存の設定一覧](profiles.md)の全項目を指定できる。既定は vanilla。例では aggressive から経路探索の最適化と経験値の集約を外し、ドロップ合流距離を通常に戻す。ホッパー・作物・Mob の間隔変更は別途指定する。
+`/dust config reload` で適用する。`dust.properties` との併用は不可。[既存の設定一覧](profiles.md)の全項目を指定できる。例では aggressive から経路探索の最適化と経験値の集約を外し、ドロップ合流距離を通常に戻す。ホッパー・作物・Mob の間隔変更は別途指定する。
 
 | Key | Default → aggressive | Scope / 効果 |
 | --- | --- | --- |

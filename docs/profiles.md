@@ -18,6 +18,35 @@
 
 [Setup / 導入](fabric.md) · Minecraft Java Edition 26.4.1
 
+## Starting with α52 / α52 の既定値
+
+Without either server settings file, including on upgrade, the dedicated server requests
+`optimized`. This enables 17 controls and `items.cells`, `items.water`, `items.flow`,
+`fluids.positions`, `mob.memories`, `leaves.distance` and `crop.speed`. Save pacing,
+empty-load continuations and send selection remain opt-in. Item sleep, device sleep, recipe
+indexes, packet sharing and revisit caches also remain opt-in. Gameplay intervals and quantities
+are unchanged. No client mod is required. Startup exclusions still take precedence.
+
+アップグレード時も設定ファイルがなければ専用サーバーは `optimized` で起動します。
+17機能に加えて、水中や流体の探索、Mob の記憶、葉の距離、作物の成長速度計算の上記7設定を有効にします。
+動作間隔や搬送量は変更しません。起動フックの除外設定が優先されます。
+
+If a YAML or properties file exists without a preset, even if empty, it keeps the previous
+`vanilla` baseline. To customize the new default, include the preset explicitly.
+To keep the previous no-file behavior, set `preset: vanilla` before upgrading.
+Deleting the settings file and reloading now selects `optimized`.
+
+既存の YAML または properties にプリセット指定がない場合は、空ファイルも含めて従来どおり
+`vanilla` を基準にします。旧版のファイルなしの挙動を保つには更新前に `preset: vanilla` を指定します。
+ファイルを削除して再読み込みすると `optimized` に戻ります。新しい既定値の一部を無効にする例です。
+
+```yaml
+preset: optimized
+feature.candidates: false
+```
+
+## Configuration files / 設定ファイル
+
 Use [flat YAML and compatibility switches](switches.md) or the legacy format below. Create `config/dust.properties` using UTF-8. Write one key=value per line. Blank lines and whole lines starting with # are ignored. The server reads this file at startup and on the admin command `/dust config reload`. A missing file restores defaults. Unknown keys, duplicates or invalid values reject the entire file. A failed reload leaves the current state intact. In-game switches are temporary and a successful reload replaces them. Use `/dust config` for the selected profile and tuning values, then `/dust status` for actual feature switches.
 
 [フラットな YAML と競合回避設定](switches.md) または下記の従来形式を使う。`config/dust.properties` をUTF-8で作成し、1行に1つの key=value を書く。空行と # で始まる行は無視する。起動時と管理者コマンド `/dust config reload` で読み込む。ファイルがない場合は既定値に戻る。未知のキー、重複、不正な値があるとファイル全体を適用せず、再読み込み時は直前の設定を維持する。ゲーム内の切り替えは一時的で、再読み込みに成功すると置き換わる。`/dust config` は設定値、`/dust status` は各機能の現在のモードを表示する。
@@ -30,7 +59,8 @@ feature.slots=false
 
 | preset | Enabled switches / 有効な機能 |
 | --- | --- |
-| vanilla (default / 既定) | None / すべて無効 |
+| optimized (no file / ファイルなし) | All 17 controls other than selection, loads and pacing / 送信候補・空読み込み・先行保存を除く17機能 |
+| vanilla (file without preset / ファイル内で未指定) | None / すべて無効 |
 | compatible | slots, goals |
 | balanced | compatible + selection, ranges, loads, uniform, paths |
 | performance | balanced + noise, blend, biomes, palettes, walk |
@@ -42,9 +72,9 @@ Override any switch listed in `/dust status` with `feature.<name>=true` or `fals
 
 `/dust status` の各スイッチは `feature.<名前>=true` または `false` で上書きできる。照合・観測・負荷連動の保存制御はコマンドから選ぶ。プリセット名は選択内容の目安で、他Modとの互換性は個別に確認する。
 
-In α51 aggressive and full enable candidates by default. `candidates.minimum` (1–4096, default 64) gates all sections by total entity count. Smaller sections keep the ordinary scan.
+In α52 optimized, aggressive and full enable candidates by default. `candidates.minimum` (1–4096, default 64) gates all sections by total entity count. Smaller sections keep the ordinary scan.
 
-α51 では aggressive と full で衝突候補の省略を標準で有効にする。区画内の総エンティティ数が `candidates.minimum`（1～4096、既定64）未満なら通常どおり探索する。
+α52 では optimized、aggressive、full で衝突候補の省略を標準で有効にする。区画内の総エンティティ数が `candidates.minimum`（1～4096、既定64）未満なら通常どおり探索する。
 
 `priority` controls candidate retention and [packet and filter defaults](switches.md). When candidates is active, mixed sections with at least 16 entries may retain non-item entries up to a quarter of the section size, capped at 4 (balanced, default), 8 (cpu) or 0 (memory). Membership changes invalidate the list. New limits take effect on the next eligible query. Item-only sections remain eligible in every profile with candidates enabled.
 

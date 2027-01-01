@@ -15,10 +15,10 @@ priority: cpu
 
 The profile requests all 20 server features in `/dust status`, including the
 fixed [save pacing](saves.md) experiment. It also enables the switches below.
-Existing presets, including the default vanilla, are unchanged. Clients need no mod.
+In α52 the [no-file profile](profiles.md) is optimized. Item sleep remains opt-in. Clients need no mod.
 
 `/dust status` の20機能をすべて on にします。[先行保存](saves.md) は固定上限5件の on です。
-さらに次の個別設定を有効にします。既定の vanilla と従来のプリセットは変わりません。
+さらに次の個別設定を有効にします。α52 の[ファイルなしの既定値](profiles.md)は optimized で、静止アイテム休眠は無効です。
 クライアント側への導入は不要です。
 
 | Area / 分野 | Enabled keys / 追加設定 |
@@ -54,8 +54,7 @@ that silently mutate inventories. Explicit settings override the profile.
 
 Set `items.sleep: true` independently to test only this change. The startup group
 `itemSleep` requires `sectionStamp`. A grounded vanilla item in a single air cell
-can reuse a dry fluid result and a downward floor collision while its section
-revision matches. Only interior cells above stone, cobblestone, dirt, smooth stone
+can reuse a dry fluid result and a downward floor collision while its local revision matches. Starting in α52, 4×4×4 cells track writes that can overlap the 3×4×3 scan. Bulk changes still expire the entire section. Only interior cells above stone, cobblestone, dirt, smooth stone
 or stone bricks qualify. Moving pistons and large shapes in the surrounding
 scan disable reuse. Entity collisions and world borders remain live. The original
 tick continues to update gravity, age, pickup delay, merging and block interactions.
@@ -65,7 +64,7 @@ The cache keeps no reference to a level, chunk or section.
 `items.sleep: true` だけでも試せます。起動時のグループは `itemSleep` で、
 `sectionStamp` に依存します。対象は石、丸石、土、滑らかな石、石レンガの上で
 1マスの空気ブロック内に収まる接地中の通常アイテムです。セクション境界付近、
-移動ピストンや大きな衝突形状の近くは対象外です。セクションが変化した直後の
+移動ピストンや大きな衝突形状の近くは対象外です。α52 では4×4×4の区画単位で、3×4×3の判定範囲に影響し得る変更を追跡します。一括変更はセクション全体を無効化します。対象範囲が変化した直後の
 問い合わせは通常処理に戻ります。他のエンティティやワールド境界の判定、重力、
 寿命、回収待ち、合流、ブロックとの相互作用は維持します。
 

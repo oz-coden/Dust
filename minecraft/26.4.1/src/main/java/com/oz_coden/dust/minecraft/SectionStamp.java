@@ -6,6 +6,11 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 public interface SectionStamp {
     Object dust$stamp();
 
+    /** Interior resting items only. Other caches always use the whole-section stamp. */
+    default Object dust$restStamp(int x, int y, int z) {
+        return dust$stamp();
+    }
+
     /** A missing provider invalidates the entire packet, including unchanged sections. */
     static Object[] capture(LevelChunkSection[] sections) {
         var tokens = new Object[sections.length];
