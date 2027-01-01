@@ -100,7 +100,9 @@ public final class Workload {
                 throw new AssertionError("Cannot configure save pacing");
             }
             if (Boolean.getBoolean("dust.compare.audit") && (mode.equals("all") || mode.equals("verify"))) {
-                run(test, "packing " + (mode.equals("all") ? "on" : "verify"));
+                String state = mode.equals("all") ? "on" : "verify";
+                run(test, "packing " + state);
+                run(test, "ores " + state);
             }
             for (String name : SWITCHES) {
                 boolean on = mode.equals(name) || mode.equals("all");
@@ -142,7 +144,10 @@ public final class Workload {
         if (dust) {
             for (String name : SWITCHES) counters.put(name, run(test, name));
             result.put("chunks", run(test, "chunks"));
-            if (Boolean.getBoolean("dust.compare.audit")) result.put("packing", run(test, "packing"));
+            if (Boolean.getBoolean("dust.compare.audit")) {
+                result.put("packing", run(test, "packing"));
+                result.put("ores", run(test, "ores"));
+            }
         }
         result.put("counters", counters);
         if (Boolean.getBoolean("dust.compare.audit")) result.put("audit", SaveAudit.scan(level, route));

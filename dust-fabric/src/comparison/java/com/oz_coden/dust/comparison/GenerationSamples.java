@@ -22,6 +22,7 @@ final class GenerationSamples implements AutoCloseable {
 
     GenerationSamples() {
         recording.enable("jdk.ExecutionSample").withPeriod(Duration.ofMillis(5));
+        recording.enable(AllocationSamples.EVENT).withStackTrace().with("throttle", "150/s");
         recording.setMaxSize(32L * 1024 * 1024);
         recording.start();
     }
@@ -41,15 +42,30 @@ final class GenerationSamples implements AutoCloseable {
         }
     }
 
+    private int windowAt(Instant time) {
+        for (int i = 0; i < requests.size(); i++) {
+            var request = requests.get(i);
+            if (!time.isBefore(request.start) && time.isBefore(request.end)) return i;
+        }
+        return -1;
+    }
+
     private Map<String, Object> read(Path path) throws IOException {
         int total = 0;
+        var allocations = new AllocationSamples();
         var counts = new HashMap<String, Integer>();
         try (var file = new RecordingFile(path)) {
             while (file.hasMoreEvents()) {
                 var sample = file.readEvent();
-                if (!"jdk.ExecutionSample".equals(sample.getEventType().getName())) continue;
-                var time = sample.getStartTime();
-                if (requests.stream().noneMatch(w -> !time.isBefore(w.start) && time.isBefore(w.end))) continue;
+                String typeName = sample.getEventType().getName();
+                boolean allocation = AllocationSamples.EVENT.equals(typeName);
+                if (!allocation && !"jdk.ExecutionSample".equals(typeName)) continue;
+                int window = windowAt(sample.getStartTime());
+                if (window < 0) continue;
+                if (allocation) {
+                    allocations.add(sample, window);
+                    continue;
+                }
                 total++;
                 if (sample.getStackTrace() == null) continue;
                 for (var frame : sample.getStackTrace().getFrames()) {
@@ -67,7 +83,7 @@ final class GenerationSamples implements AutoCloseable {
         counts.entrySet().stream().sorted(Map.Entry.<String, Integer>comparingByValue().reversed()
                 .thenComparing(Map.Entry.comparingByKey())).limit(10).forEach(e -> top.put(e.getKey(), e.getValue()));
         return Map.of("samples", total, "worldgen", counts.values().stream().mapToInt(Integer::intValue).sum(),
-                "top", top);
+                "top", top, "allocations", allocations.report());
     }
 
     @Override public void close() {

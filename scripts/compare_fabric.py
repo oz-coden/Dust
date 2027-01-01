@@ -207,6 +207,12 @@ def validate(mode, data):
         sample = data["execution"]
         require(0 <= sum(sample["top"].values()) <= sample["worldgen"] <= sample["samples"],
                 "Inconsistent execution sample counts")
+        allocation = sample["allocations"]
+        weights = allocation["top"]
+        require(all(isinstance(allocation[k], int) and allocation[k] >= 0 for k in ("samples", "excluded", "weight"))
+                and len(weights) <= min(20, allocation["samples"])
+                and all(isinstance(n, int) and n >= 0 for n in weights.values())
+                and sum(weights.values()) <= allocation["weight"], "Inconsistent allocation sample weights")
         stages = data["stages"]
         require("pending=0 failed=0 skipped=0" in stages, stages)
         for stage, count in (("initial_load", 2116), ("terrain", 100), ("full", 4),

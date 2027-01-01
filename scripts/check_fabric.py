@@ -55,7 +55,7 @@ with ZipFile(archive) as jar:
     for name in ("fabric/HookSwitches", "fabric/MachineSleep", "fabric/WaterFlow", "client/ClientPolicy", "core/FlatSettings"):
         jar.getinfo(f"com/oz_coden/dust/{name}.class")
     for name in ("server/ServerFeature", "server/FeatureTrial", "server/VerificationSession",
-                 "fabric/ServerFeatures", "fabric/HookPlan", "minecraft/SectionStamp", "minecraft/PaletteIndices", "server/IndexBuffers",
+                 "fabric/ServerFeatures", "fabric/HookPlan", "minecraft/SectionStamp", "minecraft/PaletteIndices", "server/IndexBuffers", "server/TargetCursor",
                  "server/ServerPolicy", "server/ServerSettings", "server/ServerCadence", "client/DetailPolicy", "core/Percentiles",
                  "minecraft/CraftingCandidates", "minecraft/ChunkPacketCodec", "fabric/FabricRecipes",
                  "network/ChunkHistory", "fabric/TerrainChannel", "fabric/client/TerrainReceiver", "network/ReuseWindow", "client/BatchPlan", "client/FrameSamples", "client/WallProjection",

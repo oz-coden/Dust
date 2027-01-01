@@ -50,6 +50,7 @@ record HookPlan(Set<String> disabled, Set<String> excluded) {
             group(ServerFeature.BLEND.id(), "BlendMixin"),
             group(ServerFeature.RANGES.id(), "RangeMixin"),
             group(ServerFeature.NAVIGATION.id(), "EmptyNavigationMixin"),
+            group(ServerFeature.ORES.id(), "OreTargetsMixin"),
             group(ServerFeature.PACKING.id(), "PackingMixin"),
             group(ServerFeature.PATHS.id(), "PathMixin"),
             group(ServerFeature.UNIFORM.id(), "UniformMixin", "StrategyAccess"),

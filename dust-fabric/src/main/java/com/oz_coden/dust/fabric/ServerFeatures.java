@@ -42,6 +42,7 @@ final class ServerFeatures {
             case PACING -> new Control(SavePacing::start, SavePacing::clear,
                     SavePacing::modeName, SavePacing::counters);
             case NAVIGATION -> new Control(FeatureTrial.NAVIGATION);
+            case ORES -> new Control(FeatureTrial.ORES);
             case PACKING -> new Control(FeatureTrial.PACKING);
             case PATHS -> new Control(FeatureTrial.PATHS);
             case WALK -> new Control(FeatureTrial.WALK);

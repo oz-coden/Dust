@@ -9,6 +9,7 @@ import com.oz_coden.dust.client.WallProjection;
 import com.oz_coden.dust.network.ReuseWindow;
 import com.oz_coden.dust.network.ChunkHistory;
 import com.oz_coden.dust.server.FeatureTrial;
+import com.oz_coden.dust.server.TargetCursor;
 import com.oz_coden.dust.server.MapCadence;
 import com.oz_coden.dust.server.ServerFeature;
 import com.oz_coden.dust.server.ServerPolicy;
@@ -328,6 +329,33 @@ public final class Checks {
                 && WallProjection.covered(3, 0, 0, 0, true), "keep touching edge");
     }
 
+    private static void targetScans() {
+        var first = new String("a");
+        var second = new String("a");
+        var pair = List.of(first, second);
+        var scan = TargetCursor.create(pair);
+        check(scan != null && scan.matches(pair) && !scan.matches(List.of(first, second)), "list identity");
+        check(scan.next() == first, "first target");
+        var inner = TargetCursor.create(pair);
+        check(inner != scan && inner.next() == first && scan.next() == second, "nested targets");
+        check(inner.rewind().next() == first, "early exit");
+        check(scan.sameOrder(pair.iterator()) && !scan.hasNext(), "target exhaustion");
+        check(!scan.sameOrder(List.of(second, first).iterator()), "identity order");
+        check(!scan.sameOrder(List.of(first).iterator()), "truncated order");
+        check(TargetCursor.create(new java.util.ArrayList<>(pair)) == null, "custom iterator fallback");
+        for (var list : List.of(List.<String>of(), List.of(first), pair, List.of(second, first, first))) {
+            var cursor = TargetCursor.create(list);
+            if (cursor == null) continue;
+            check(cursor.sameOrder(list.iterator()), "target order");
+            try {
+                cursor.next();
+                throw new AssertionError("exhausted iterator");
+            } catch (java.util.NoSuchElementException expected) {
+                check(!cursor.hasNext(), "end of targets");
+            }
+        }
+    }
+
     private static void serverFeatures() {
         var compatible = java.util.Set.of("goals", "slots");
         var balanced = new java.util.HashSet<>(compatible);
@@ -363,6 +391,7 @@ public final class Checks {
     }
 
     public static void main(String[] args) {
+        targetScans();
         serverFeatures();
         TrackingCheck.run();
         var gridOnly = ServerPolicy.parse(List.of("recipes.grid=true"));

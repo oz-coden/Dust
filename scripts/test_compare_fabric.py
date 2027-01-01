@@ -195,13 +195,17 @@ class ComparisonTests(unittest.TestCase):
         row = sample("palettes")
         row.update(structures=True, audit=dict(stages={"minecraft:structure_starts": 1920, "minecraft:full": 4,
                                                       "minecraft:other": 192}, earlyShapes=2, largestGroup=1919,
-                                               earlyStarts=1, starts=2, references=1, contents="a"*64, sections="b"*64))
+                                               earlyStarts=1, starts=2, references=1, contents="a"*64,
+                                               stableContents="c"*64, sections="b"*64))
         cold = {**row, "mode": "fabric", "dust": False}
         saves.check_audit(row, True)
         saves.check_reopen(row, cold)
         saves.compare(row, cold)
+        saves.compare(row, {**cold, "audit": {**row["audit"], "contents": "d" * 64}})
+        with self.assertRaises(ValueError):
+            saves.compare(row, {**cold, "audit": {**row["audit"], "stableContents": "d" * 64}})
         for change in ({"earlyStarts": 0}, {"largestGroup": 1920}, {"stages": {"minecraft:full": 4}},
-                       {"contents": ""}, {"sections": "z" * 64}):
+                       {"contents": ""}, {"stableContents": ""}, {"sections": "z" * 64}):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 saves.check_audit({**row, "audit": {**row["audit"], **change}}, True)
         for change in ({"dust": True}, {"mode": "all"}, {"structures": False}, {"terrain": {}},
@@ -217,11 +221,16 @@ class ComparisonTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             compare.validate("off", row)
         profile = sample("profile")
-        profile["execution"] = {"samples": 1, "worldgen": 0, "top": {}}
+        allocations = {"samples": 2, "excluded": 1, "weight": 2000, "top": {"site": 1500}}
+        profile["execution"] = {"samples": 1, "worldgen": 0, "top": {}, "allocations": allocations}
         profile["stages"] = "pending=0 failed=0 skipped=0\n" + "\n".join(
             f"{key} n={count} " for key, count in (("initial_load", 2116), ("terrain", 100),
                                                    ("full", 4), ("save_request", 2116), ("region_write", 2116)))
         compare.validate("profile", profile)
+        for change in ({"samples": 0}, {"weight": 1400}, {"excluded": -1}, {"top": {"site": -1}}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                execution = {**profile["execution"], "allocations": {**allocations, **change}}
+                compare.validate("profile", {**profile, "execution": execution})
         profile["stages"] = profile["stages"].replace("skipped=0", "skipped=67")
         with self.assertRaises(ValueError):
             compare.validate("profile", profile)
