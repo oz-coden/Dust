@@ -37,7 +37,7 @@ public final class RevisitCache {
     private static final HashMap<ByteBuffer, Payload> SHARED = new HashMap<>();
     private static final HashMap<Long, Payload> SAMPLES = new HashMap<>();
     private static int retained;
-    private static long shares, hits, evictions;
+    private static long shares, hits, evictions, requests;
     private Object[] stamps;
     private Payload[] parts;
     private int length;
@@ -50,7 +50,7 @@ public final class RevisitCache {
         SHARED.clear();
         SAMPLES.clear();
         retained = 0;
-        hits = shares = evictions = 0;
+        requests = hits = shares = evictions = 0;
     }
 
     static void unload(ServerLevel level) {
@@ -68,7 +68,7 @@ public final class RevisitCache {
 
     static String report() {
         return " | packets=" + size() + " bytes=" + retained + " hits=" + hits
-                + " shared=" + shares + " evictions=" + evictions;
+                + " shared=" + shares + " evictions=" + evictions + " packetRequests=" + requests;
     }
 
     private void release() {
@@ -114,6 +114,7 @@ public final class RevisitCache {
             original.call(out, chunk);
             return;
         }
+        requests++;
         var key = new Key(level.dimension(), chunk.getPos());
         var entry = CACHE.computeIfAbsent(key, unused -> new RevisitCache());
         if (CACHE.size() > options.packetEntries()) evict();

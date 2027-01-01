@@ -27,7 +27,11 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
             boolean spread, int batchSize, boolean fluidPositions) {}
     public record Packets(boolean sharePackets, int packetEntries, int packetKiB, boolean samplePackets,
             boolean sectionSharing) {}
-    public record Network(int terrainMiB, boolean automaticHistory, int initialMiB) {}
+    public record Network(int terrainMiB, boolean automaticHistory, int initialMiB, int sendLimit) {
+        public Network(int terrainMiB, boolean automaticHistory, int initialMiB) {
+            this(terrainMiB, automaticHistory, initialMiB, 0);
+        }
+    }
     public record Recipes(boolean singleRecipes, boolean gridRecipes, boolean cooking) {}
 
     public static final Set<String> FEATURES = java.util.Arrays.stream(ServerFeature.values())

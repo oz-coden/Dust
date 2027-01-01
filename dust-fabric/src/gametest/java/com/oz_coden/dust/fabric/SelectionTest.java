@@ -48,10 +48,37 @@ final class SelectionTest {
             test.assertTrue(command.apply("selection").equals("Dust | selection on | checked=0 mismatches=0 applied=0"),
                     "Selection reset changed mode or retained samples");
             checkMismatch(test, command, arena);
+            checkLimit(test, command, map, arena, missing);
         } catch (ReflectiveOperationException ex) {
             throw new AssertionError("Sender contract changed", ex);
         } finally {
             command.apply("selection off");
+        }
+    }
+
+    private static void checkLimit(GameTestHelper test, UnaryOperator<String> command,
+                                   ChunkMap map, ChunkPos arena, ChunkPos missing) throws ReflectiveOperationException {
+        try {
+            ServerOptions.apply(List.of("feature.selection=true", "network.sendLimit=1"));
+            command.apply("reset");
+            // The closest key is unavailable. A cap of one must leave every key pending,
+            // including the otherwise ready arena. No backfill, even on a small queue.
+            var capped = select(test, map, arena, missing, 8, 8.75f, false);
+            test.assertTrue(capped.ready.isEmpty() && capped.remaining.size() == 8, "Backfilled capped batch");
+            var ready = select(test, map, arena, arena, 8, 8.75f, false);
+            test.assertTrue(ready.ready.size() == 1 && ready.remaining.size() == 7
+                    && !ready.remaining.contains(arena.pack()), "Nearest chunk lost");
+            test.assertTrue(!select(test, map, arena, missing, 8, 8.75f, true).ready.isEmpty(), "Local cap");
+            test.assertTrue(ChunkSelection.quota(0, false, 8) == 0, "Increased vanilla credit");
+            for (String mode : List.of("off", "verify")) {
+                command.apply("selection " + mode);
+                test.assertTrue(!select(test, map, arena, missing, 8, 8.75f, false).ready.isEmpty(), mode);
+            }
+            test.assertTrue(ChunkSelection.limitedBatches() == 2, "Unexpected capped batch count");
+            command.apply("reset");
+            test.assertTrue(ChunkSelection.limitedBatches() == 0, "Cap statistics retained");
+        } finally {
+            ServerOptions.apply(List.of());
         }
     }
 
@@ -73,36 +100,42 @@ final class SelectionTest {
         Batch expected = null;
         for (String mode : List.of("off", "verify", "on")) {
             test.assertTrue(command.apply("selection " + mode).startsWith("Dust | selection " + mode), mode);
-            var sender = new PlayerChunkSender(memory);
-            var pending = PlayerChunkSender.class.getDeclaredField("pendingChunks");
-            var budget = PlayerChunkSender.class.getDeclaredField("batchQuota");
-            var select = PlayerChunkSender.class.getDeclaredMethod("collectChunksToSend", ChunkMap.class, ChunkPos.class);
-            pending.setAccessible(true);
-            budget.setAccessible(true);
-            select.setAccessible(true);
-            var keys = (LongSet) pending.get(sender);
-            keys.add(size == 1 ? center.pack() : arena.pack());
-            if (size > 1) keys.add(new ChunkPos(arena.x() + 64, arena.z()).pack());
-            if (size == 8) {
-                for (int i : new int[]{-1, 1}) {
-                    keys.add(new ChunkPos(arena.x() + i, arena.z()).pack());
-                    keys.add(new ChunkPos(arena.x(), arena.z() + i).pack());
-                }
-            }
-            // Include ties near the arena and a distant unavailable key in every batch.
-            for (int i = 0; keys.size() < size; i++) {
-                keys.add(new ChunkPos(arena.x() + i % 17 - 8, arena.z() + i / 17 - 8).pack());
-            }
-            budget.setFloat(sender, quota);
-            var batch = new Batch((List<?>) select.invoke(sender, map, center), keys);
-            for (Object chunk : batch.ready) {
-                test.assertTrue(!sender.isPending(((LevelChunk) chunk).getPos().pack()), "Sent chunk still pending");
-            }
-            test.assertTrue(keys.size() + batch.ready.size() == size, "Missing pending chunk");
-            test.assertTrue(budget.getFloat(sender) == quota, "Modified send quota");
+            var batch = select(test, map, arena, center, size, quota, memory);
             if (expected == null) expected = batch;
             else test.assertTrue(expected.equals(batch), "Changed send selection in " + mode);
         }
         return expected;
+    }
+
+    private static Batch select(GameTestHelper test, ChunkMap map, ChunkPos arena, ChunkPos center,
+                                int size, float quota, boolean memory) throws ReflectiveOperationException {
+        var sender = new PlayerChunkSender(memory);
+        var pending = PlayerChunkSender.class.getDeclaredField("pendingChunks");
+        var budget = PlayerChunkSender.class.getDeclaredField("batchQuota");
+        var select = PlayerChunkSender.class.getDeclaredMethod("collectChunksToSend", ChunkMap.class, ChunkPos.class);
+        pending.setAccessible(true);
+        budget.setAccessible(true);
+        select.setAccessible(true);
+        var keys = (LongSet) pending.get(sender);
+        keys.add(size == 1 ? center.pack() : arena.pack());
+        if (size > 1) keys.add(new ChunkPos(arena.x() + 64, arena.z()).pack());
+        if (size == 8) {
+            for (int i : new int[]{-1, 1}) {
+                keys.add(new ChunkPos(arena.x() + i, arena.z()).pack());
+                keys.add(new ChunkPos(arena.x(), arena.z() + i).pack());
+            }
+        }
+        // Include ties near the arena and a distant unavailable key in every batch.
+        for (int i = 0; keys.size() < size; i++) {
+            keys.add(new ChunkPos(arena.x() + i % 17 - 8, arena.z() + i / 17 - 8).pack());
+        }
+        budget.setFloat(sender, quota);
+        var batch = new Batch((List<?>) select.invoke(sender, map, center), keys);
+        for (Object chunk : batch.ready) {
+            test.assertTrue(!sender.isPending(((LevelChunk) chunk).getPos().pack()), "Sent chunk still pending");
+        }
+        test.assertTrue(keys.size() + batch.ready.size() == size, "Missing pending chunk");
+        test.assertTrue(budget.getFloat(sender) == quota, "Modified send quota");
+        return batch;
     }
 }

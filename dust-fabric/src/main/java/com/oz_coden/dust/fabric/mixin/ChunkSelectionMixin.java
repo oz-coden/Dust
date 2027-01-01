@@ -1,5 +1,6 @@
 package com.oz_coden.dust.fabric.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -23,10 +24,19 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class ChunkSelectionMixin {
     @Shadow @Final private LongSet pendingChunks;
 
+    @Shadow @Final private boolean memoryConnection;
     @Shadow private float batchQuota;
+
+    @ModifyExpressionValue(method = "collectChunksToSend", require = 1, allow = 1,
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;floor(F)I"))
+    private int dust$limit(int requested) {
+        return ChunkSelection.quota(requested, memoryConnection, pendingChunks.size());
+    }
 
     @Inject(method = "collectChunksToSend", at = @At("HEAD"), cancellable = true)
     private void dust$small(ChunkMap map, ChunkPos center, CallbackInfoReturnable<List<LevelChunk>> ci) {
+        // A capped remote batch must follow vanilla's partial-queue branch.
+        if (ChunkSelection.exceedsLimit(memoryConnection, pendingChunks.size())) return;
         var ready = ChunkSelection.small(pendingChunks, batchQuota, map, center);
         if (ready != null) ci.setReturnValue(ready);
     }

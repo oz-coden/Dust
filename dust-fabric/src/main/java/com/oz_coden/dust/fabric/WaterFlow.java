@@ -24,8 +24,11 @@ public final class WaterFlow {
     private FluidState otherFluid;
     private Vec3 otherCurrent;
 
+    private static long requests;
+    static long requests() { return requests; }
+
     static void reset() {
-        hits = positions = 0;
+        requests = hits = positions = 0;
         epoch = new Object();
     }
 
@@ -58,6 +61,7 @@ public final class WaterFlow {
 
     public Vec3 sampleEligible(ServerLevel level, BlockPos pos, FluidState state) {
         int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+        requests++;
         var loaded = ItemSections.loaded(level, x, z);
         if (loaded == null) return state.getFlow(level, pos);
         var section = loaded.getSection(loaded.getSectionIndex(y));

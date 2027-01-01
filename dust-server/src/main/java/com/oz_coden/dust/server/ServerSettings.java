@@ -185,7 +185,8 @@ final class ServerSettings {
         return new ServerPolicy.Network(
                 flag("network.terrain", false) ? terrainMiB : 0,
                 automatic,
-                number("network.initialMiB", Math.min(2, terrainMiB), terrainMiB));
+                number("network.initialMiB", Math.min(2, terrainMiB), terrainMiB),
+                number("network.sendLimit", 0, 0, 64));
     }
 
     private ServerPolicy.Recipes recipes() {

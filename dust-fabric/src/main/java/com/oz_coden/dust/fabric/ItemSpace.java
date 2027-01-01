@@ -23,7 +23,10 @@ public final class ItemSpace {
     static long hits() { return hits; }
     private static long localHits;
     static long localHits() { return localHits; }
-    static void reset() { hits = wetHits = localHits = 0; }
+    private static long requests;
+    static long requests() { return requests; }
+
+    static void reset() { requests = hits = wetHits = localHits = 0; }
 
     private Object stamp, upperStamp;
     private boolean belowCeiling;
@@ -55,6 +58,7 @@ public final class ItemSpace {
         if (!ItemSections.interior(x, a) || !ItemSections.interior(z, c)
                 || !(water ? ItemSections.bounded(y, b) : ItemSections.interior(y, b))
                 || level.isOutsideBuildHeight(y - 1) || level.isOutsideBuildHeight(b + 1)) return false;
+        requests++;
         var chunk = ItemSections.loaded(level, x, z);
         if (chunk == null) return false;
         int low = chunk.getSectionIndex(y - 1), high = chunk.getSectionIndex(b + 1);
