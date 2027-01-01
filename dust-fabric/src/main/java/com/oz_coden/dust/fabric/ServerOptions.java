@@ -25,6 +25,7 @@ public final class ServerOptions {
 
     static String describe() {
         return current.describe() + " spaceHits=" + ItemSpace.hits() + " flowHits=" + WaterFlow.hits()
+                + " localSpaceHits=" + ItemSpace.localHits() + " smallBatches=" + ChunkSelection.smallBatches()
                 + " wetSpaceHits=" + ItemSpace.wetHits() + " positionHits=" + WaterFlow.positions()
                 + " spreadPositionHits=" + FluidPositions.hits()
                 + " drySkips=" + ItemSleep.dryHits() + " floorSkips=" + ItemSleep.floorHits()

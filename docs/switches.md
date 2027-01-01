@@ -1,6 +1,6 @@
 # Fabric configuration / Fabric 個別設定
 
-Minecraft 26.4.1 · Dust alpha.52
+Minecraft 26.4.1 · Dust alpha.53
 
 Create only the UTF-8 files you need under the instance's `config/` folder. Each uses a **flat YAML subset**. Write one dotted key and plain scalar per line, with a space after the colon. Comments starting with # are allowed. Nested mappings, quotes, lists, duplicate keys and unknown options are rejected. A missing file restores defaults. Explicit values override presets in any order. Reload failures retain the last applied policy.
 

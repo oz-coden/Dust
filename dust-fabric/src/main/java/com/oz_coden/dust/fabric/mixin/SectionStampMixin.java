@@ -17,10 +17,12 @@ abstract class SectionStampMixin implements SectionStamp {
 
     @Override
     public Object dust$restStamp(int x, int y, int z) {
-        if (dust$rest == null) dust$rest = new Object[64];
+        Object[] rest = dust$rest;
+        if (rest == null) dust$rest = rest = new Object[64];
         int i = (y >> 2) * 16 + (z >> 2) * 4 + (x >> 2);
-        if (dust$rest[i] == null) dust$rest[i] = new Object();
-        return dust$rest[i];
+        Object token = rest[i];
+        if (token == null) rest[i] = token = new Object();
+        return token;
     }
 
     @Override
@@ -36,7 +38,7 @@ abstract class SectionStampMixin implements SectionStamp {
         dust$token = null;
         Object[] rest = dust$rest;
         if (rest == null) return;
-        // Invert ItemSleep.plain's scan. A write at y affects centers y-1 through y+2.
+        // Invert the shared ItemSleep / ItemSpace halo. A write at y affects centers y-1 through y+2.
         int maxX = Math.min(15, x + 1) >> 2;
         int maxY = Math.min(15, y + 2) >> 2;
         int maxZ = Math.min(15, z + 1) >> 2;

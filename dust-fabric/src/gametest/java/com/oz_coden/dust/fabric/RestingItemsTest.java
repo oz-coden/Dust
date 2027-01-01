@@ -33,6 +33,22 @@ final class RestingItemsTest {
             item.setDeltaMovement(.001, 0, 0);
             test.assertTrue(!RestingItems.clear(level, item, box), "Horizontal motion");
             item.setDeltaMovement(Vec3.ZERO);
+            var cache = new ItemSpace();
+            var policy = new com.oz_coden.dust.server.ServerPolicy.Items(1, true, true, true, 1, false);
+            var far = pos.offset(-6, 0, -6);
+            var saved = level.getBlockState(far);
+            try {
+                test.assertTrue(cache.clear(level, item, box, policy), "Initial cell proof");
+                long before = ItemSpace.localHits();
+                level.setBlockAndUpdate(far, Blocks.COBBLESTONE.defaultBlockState());
+                test.assertTrue(cache.clear(level, item, box, policy) && ItemSpace.localHits() == before + 1,
+                        "Unrelated write cleared local proof");
+                level.setBlockAndUpdate(floor, Blocks.OAK_FENCE.defaultBlockState());
+                test.assertTrue(!cache.clear(level, item, box, policy), "Stale support proof");
+                level.setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
+            } finally {
+                level.setBlockAndUpdate(far, saved);
+            }
             command.apply("items verify");
             for (int i = 0; i < 64; i++) level.tickNonPassenger(item);
             var stats = command.apply("items");

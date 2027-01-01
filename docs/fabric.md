@@ -19,9 +19,9 @@ Tested with Minecraft Java Edition **26.4.1**, **Java 25**, **Fabric Loader 0.20
 1. Download the `dust-fabric-observer` ZIP from a successful [main workflow run](https://github.com/oz-coden/Dust/actions/workflows/ci.yml?query=branch%3Amain) while available, or build below.
 
    [main の CI](https://github.com/oz-coden/Dust/actions/workflows/ci.yml?query=branch%3Amain) で成功した実行の Artifacts から `dust-fabric-observer` を取得して展開する。保管期限後は下記の手順でビルドできる。
-2. With the server stopped, place `dust-0.1.0-alpha.52.jar` alongside Fabric API in the server's `mods/` directory. Remove any previous Dust JAR before starting the server. No client installation or Dust configuration is required.
+2. With the server stopped, place `dust-0.1.0-alpha.53.jar` alongside Fabric API in the server's `mods/` directory. Remove any previous Dust JAR before starting the server. No client installation or Dust configuration is required.
 
-   サーバーを停止し、Fabric API が入っているサーバーの `mods/` に `dust-0.1.0-alpha.52.jar` を追加し、旧版の Dust があれば外してから起動する。クライアントへの導入や Dust の設定は不要。
+   サーバーを停止し、Fabric API が入っているサーバーの `mods/` に `dust-0.1.0-alpha.53.jar` を追加し、旧版の Dust があれば外してから起動する。クライアントへの導入や Dust の設定は不要。
 3. Use the console (omit the slash) or a player with admin command permission. Run `/dust status`, then `/dust reset`. Explore a few chunks, then run `/dust stats` and `/dust chunks`. A paused server may have no new samples.
 
    コンソール（先頭の `/` は省略）か管理コマンド権限のあるプレイヤーで `/dust status`、`/dust reset` の順に実行する。少し探索してから `/dust stats` と `/dust chunks` を確認する。サーバーの一時停止中はサンプルが増えない場合がある。
@@ -153,9 +153,9 @@ Use `/dust loads observe` before exploring new terrain. Read the two counters wi
 
 ## `/dust selection` · Send experiment / 送信候補の比較
 
-The server starts with `selection=off`. Use `/dust selection verify` to compare ordered candidates and `/dust selection` to read counters. Verification doubles selection work on qualifying batches. Use `/dust selection off` to stop or `/dust selection on` to test the filter alone. See [scope and measurements](selection.md) before enabling.
+The optimized profile starts with `selection=off` and full enables it. Use `/dust selection verify` to compare ordered candidates in large queues and `/dust selection` to read counters. Verification doubles selection work on qualifying batches. Use `/dust selection off` to stop or `/dust selection on` to enable both small and large queue optimizations. See [scope and measurements](selection.md) before enabling.
 
-既定は `selection=off`。`/dust selection verify` で順序を含めた照合を開始し、`/dust selection` で集計を表示する。照合中は対象の候補選択を二重に実行する。`/dust selection off` で終了し、`/dust selection on` で最適化だけを試せる。有効化の前に[対象条件と測定結果](selection.md)を確認する。
+optimized は `selection=off`、full は有効。`/dust selection verify` で大きな待ち集合の順序を含めた照合を開始し、`/dust selection` で集計を表示する。照合中は対象の候補選択を二重に実行する。`/dust selection off` で終了し、`/dust selection on` で最適化だけを試せる。有効化の前に[対象条件と測定結果](selection.md)を確認する。
 
 ## `/dust stats` · Tick timings / Tick 処理時間
 
@@ -227,3 +227,9 @@ To compare the packaged JAR against Fabric alone, follow the [workload instructi
 The check requires the Dust GameTest to run and pass, then inspects the mod in `dust-fabric/build/libs/`. Minecraft and Fabric API are separate dependencies.
 
 Dust の GameTest が実行されて合格したことと、`dust-fabric/build/libs/` に出力された JAR の内容を検査する。Minecraft と Fabric API は別途必要。
+
+### Cache counters / キャッシュの集計
+
+In `/dust config`, `localSpaceHits` is the subset of `spaceHits` served by dry single-column proofs. These reuse the item sleep revision for a 4×4×4 region with a neighbor halo. Wider boxes and water keep section-level checks. The cache does not decide entity contact, world border or fluid motion.
+
+`/dust config` の `localSpaceHits` は `spaceHits` のうち、水中を除く 1 列内の空間判定を再利用した回数。周囲の変更も検出する 4×4×4 の領域単位の印をアイテム休眠と共用する。複数列と水中では従来のセクション単位の検査を維持する。エンティティ接触、ワールド境界、流体の動きはキャッシュ対象外。

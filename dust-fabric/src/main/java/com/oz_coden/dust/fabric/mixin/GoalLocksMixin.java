@@ -29,7 +29,8 @@ abstract class GoalLocksMixin {
             session.fallback();
             return entries;
         }
-        if (entries.isEmpty()) return entries;
+        // Vanilla only invokes removeIf here. EmptySet avoids the EnumMap iterator.
+        if (entries.isEmpty()) return java.util.Collections.emptySet();
         if (dust$view == null || !dust$view.wraps(lockedFlags, entries)) {
             dust$view = new GoalLocks(lockedFlags, entries);
         }
