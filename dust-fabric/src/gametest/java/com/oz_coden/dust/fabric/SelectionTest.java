@@ -36,6 +36,11 @@ final class SelectionTest {
             compare(test, command, map, arena, arena, 512, 10, false);
             compare(test, command, map, arena, arena, 9, 9, false);
             compare(test, command, map, arena, arena, 256, 1, true);
+            compare(test, command, map, arena, arena, 1, 1, false);
+            compare(test, command, map, arena, missing, 1, 1, true);
+            compare(test, command, map, arena, arena, 8, 8.75f, false);
+            compare(test, command, map, arena, arena, 8, 7.75f, false);
+            test.assertTrue(ChunkSelection.smallBatches() == 3, "Small queue coverage");
             String report = command.apply("selection");
             test.assertTrue(report.endsWith("checked=3 mismatches=0 applied=3"), report);
             System.out.println("GameTest selection: " + report);
@@ -76,8 +81,14 @@ final class SelectionTest {
             budget.setAccessible(true);
             select.setAccessible(true);
             var keys = (LongSet) pending.get(sender);
-            keys.add(arena.pack());
-            keys.add(new ChunkPos(arena.x() + 64, arena.z()).pack());
+            keys.add(size == 1 ? center.pack() : arena.pack());
+            if (size > 1) keys.add(new ChunkPos(arena.x() + 64, arena.z()).pack());
+            if (size == 8) {
+                for (int i : new int[]{-1, 1}) {
+                    keys.add(new ChunkPos(arena.x() + i, arena.z()).pack());
+                    keys.add(new ChunkPos(arena.x(), arena.z() + i).pack());
+                }
+            }
             // Include ties near the arena and a distant unavailable key in every batch.
             for (int i = 0; keys.size() < size; i++) {
                 keys.add(new ChunkPos(arena.x() + i % 17 - 8, arena.z() + i / 17 - 8).pack());

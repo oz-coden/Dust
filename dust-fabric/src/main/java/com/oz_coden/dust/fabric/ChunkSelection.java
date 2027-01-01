@@ -6,7 +6,12 @@ import com.oz_coden.dust.server.ServerFeature.Mode;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.longs.LongSpliterator;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.stream.Collector;
+import net.minecraft.server.level.ChunkMap;
+import net.minecraft.world.level.chunk.LevelChunk;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import net.minecraft.world.level.ChunkPos;
@@ -52,7 +57,35 @@ public final class ChunkSelection {
         return result;
     }
 
+    private static long smallBatches;
+
+    static long smallBatches() { return smallBatches; }
+
+    /** Only the vanilla all-fit branch. Null delegates the entire operation to the sender. */
+    public static List<LevelChunk> small(LongSet pending, float quota, ChunkMap map, ChunkPos center) {
+        if (mode != Mode.ON || pending.getClass() != LongOpenHashSet.class) return null;
+        int size = pending.size();
+        if (size < 1 || size > 8 || !(size <= quota)) return null;
+        smallBatches++;
+        if (size == 1) {
+            var chunk = map.getChunkToSend(pending.iterator().nextLong());
+            if (chunk == null) return List.of();
+            pending.remove(chunk.getPos().pack());
+            return List.of(chunk);
+        }
+        // The iterator and spliterator can visit ties in different orders.
+        var ready = new ArrayList<LevelChunk>(size);
+        pending.spliterator().forEachRemaining((long key) -> {
+            var chunk = map.getChunkToSend(key);
+            if (chunk != null) ready.add(chunk);
+        });
+        if (ready.size() > 1) ready.sort(Comparator.comparingInt(c -> center.distanceSquared(c.getPos())));
+        for (var chunk : ready) pending.remove(chunk.getPos().pack());
+        return List.copyOf(ready);
+    }
+
     static void clear() {
+        smallBatches = 0;
         failed = false;
         checked = mismatches = applied = 0;
     }

@@ -5,7 +5,12 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.oz_coden.dust.fabric.ChunkSelection;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import java.util.List;
 import java.util.stream.Collector;
+import net.minecraft.server.level.ChunkMap;
+import net.minecraft.world.level.chunk.LevelChunk;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.stream.Stream;
 import net.minecraft.server.network.PlayerChunkSender;
 import net.minecraft.world.level.ChunkPos;
@@ -17,6 +22,14 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(PlayerChunkSender.class)
 abstract class ChunkSelectionMixin {
     @Shadow @Final private LongSet pendingChunks;
+
+    @Shadow private float batchQuota;
+
+    @Inject(method = "collectChunksToSend", at = @At("HEAD"), cancellable = true)
+    private void dust$small(ChunkMap map, ChunkPos center, CallbackInfoReturnable<List<LevelChunk>> ci) {
+        var ready = ChunkSelection.small(pendingChunks, batchQuota, map, center);
+        if (ready != null) ci.setReturnValue(ready);
+    }
 
     @WrapOperation(method = "collectChunksToSend", at = @At(value = "INVOKE",
             target = "Ljava/util/stream/Stream;collect(Ljava/util/stream/Collector;)Ljava/lang/Object;"))

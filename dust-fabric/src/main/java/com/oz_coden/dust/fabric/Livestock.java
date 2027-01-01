@@ -18,11 +18,13 @@ public final class Livestock {
 
     public static boolean pause(Mob mob) {
         var options = ServerOptions.get();
+        var policy = options.mobs();
+        if (options.passenger() == 1 && policy.inactive() == 1
+                && options.distant() == 1 && options.confined() == 1) return false;
         if (mob.isPassenger()) {
             return options.passenger() > 1 && !due(mob, options.passenger())
                     && mob.getVehicle() instanceof Boat && eligible(mob);
         }
-        var policy = options.mobs();
         if (policy.inactive() > 1 && inactive(mob, policy.range(), policy.inactive())) return true;
         if (options.distant() == 1 && options.confined() == 1) return false;
         if (!eligible(mob) || !(mob.level() instanceof ServerLevel level)) return false;

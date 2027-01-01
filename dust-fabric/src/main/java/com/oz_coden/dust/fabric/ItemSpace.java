@@ -21,7 +21,9 @@ public final class ItemSpace {
 
     private static long hits;
     static long hits() { return hits; }
-    static void reset() { hits = wetHits = 0; }
+    private static long localHits;
+    static long localHits() { return localHits; }
+    static void reset() { hits = wetHits = localHits = 0; }
 
     private Object stamp, upperStamp;
     private boolean belowCeiling;
@@ -59,7 +61,10 @@ public final class ItemSpace {
         var lower = chunk.getSection(low);
         var upper = low == high ? lower : chunk.getSection(high);
         if (!(lower instanceof SectionStamp first) || !(upper instanceof SectionStamp last)) return false;
-        Object current = first.dust$stamp();
+        // For a single dry column the complete scan fits the rest stamp's halo:
+        // x/z ± 1 and b - 2 through b + 1 (bounded guarantees b - y <= 1).
+        boolean local = !water && low == high && x == a && z == c;
+        Object current = local ? first.dust$restStamp(x & 15, b & 15, z & 15) : first.dust$stamp();
         Object top = low == high ? current : last.dust$stamp();
         // Deflation is undone by the vanilla cursor's epsilon. Crossing the ceiling
         // within that epsilon changes intersection without changing the cell index.
@@ -68,10 +73,19 @@ public final class ItemSpace {
                 && x == x0 && y == y0 && z == z0 && a == x1 && b == y1 && c == z1) {
             hits++;
             if (water) wetHits++;
+            if (local) localHits++;
             return true;
         }
-        if (!scan(level, item, lower, upper, x, y, z, a, b, c, water, below)
-                || current != first.dust$stamp() || top != last.dust$stamp()) return false;
+        return refresh(level, item, lower, upper, x, y, z, a, b, c, water, below, local, current, top);
+    }
+
+    private boolean refresh(ServerLevel level, ItemEntity item, LevelChunkSection lower, LevelChunkSection upper,
+                            int x, int y, int z, int a, int b, int c, boolean water, boolean below,
+                            boolean local, Object current, Object top) {
+        if (!scan(level, item, lower, upper, x, y, z, a, b, c, water, below)) return false;
+        var first = (SectionStamp) lower;
+        if (current != (local ? first.dust$restStamp(x & 15, b & 15, z & 15) : first.dust$stamp())
+                || (lower != upper && top != ((SectionStamp) upper).dust$stamp())) return false;
         stamp = current;
         upperStamp = top;
         belowCeiling = below;
@@ -83,7 +97,7 @@ public final class ItemSpace {
     private static boolean scan(ServerLevel level, ItemEntity item, LevelChunkSection lower,
                                 LevelChunkSection upper, int x, int y, int z, int a, int b, int c,
                                 boolean water, boolean below) {
-        var pos = new BlockPos.MutableBlockPos();
+        var pos = water ? new BlockPos.MutableBlockPos() : null;
         for (int i = x - 1; i <= a + 1; i++) {
             for (int j = y - 1; j <= b + 1; j++) {
                 var section = (j >> 4) == ((y - 1) >> 4) ? lower : upper;

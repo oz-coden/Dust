@@ -2,9 +2,9 @@
 
 [Server setup / 導入](fabric.md) · [Gameplay comparisons / 実プレイの検証手順](benchmarks.md)
 
-**Experimental, disabled at startup.** The filter reduces temporary objects when selecting nearby chunks from a large backlog. It still visits every pending key. A smaller allocation count alone cannot establish faster terrain delivery, lower process memory or better tick times.
+**Experimental. Off in optimized, on in full.** The filter reduces temporary objects when selecting nearby chunks from a large backlog. It still visits every pending key. A smaller allocation count alone cannot establish faster terrain delivery, lower process memory or better tick times.
 
-**試験機能。起動時は無効。** 送信待ちの中から近いチャンクを選ぶときに、一時オブジェクトの生成を減らす。待ち集合は毎回すべて走査する。確保量が減っても、地形が届くまでの時間、常駐メモリ、Tick 時間が改善するとは限らない。
+**試験機能。optimized では無効、full では有効。** 送信待ちの中から近いチャンクを選ぶときに、一時オブジェクトの生成を減らす。待ち集合は毎回すべて走査する。確保量が減っても、地形が届くまでの時間、常駐メモリ、Tick 時間が改善するとは限らない。
 
 ## Operator checks / 管理者向けの確認
 
@@ -25,6 +25,10 @@ Start with `verify`. Join with a remote client, explore and inspect the counters
 まず `verify` で別端末から参加し、探索後に集計を確認する。`checked=0` なら照合の実績はない。不一致があればオフのままにする。性能比較では `off` と `on` で同じ経路をたどり、`applied` と地形が使えるまでの時間を記録する。`verify` は両方の計算を行うため、速度比較には適さない。
 
 ## How it preserves order / 順序を保つ仕組み
+
+With `selection on`, queues of 1–8 entries that fit the current quota use a separate path. It looks up readiness once per key, keeps unavailable entries pending and sorts ready chunks by distance in the same encounter order for ties. It accepts only the exact vanilla fastutil set. The server GameTest compares this path with vanilla. `verify` and the counters in `/dust selection` cover only the large-queue filter. `smallBatches` in `/dust config` counts small-path invocations, including empty results.
+
+`selection on` では送信枠に収まる 1〜8 件の待ち集合に専用処理を使う。バニラと同じ型の集合に限定し、各キーの準備状態を一度確認する。未準備のものは残し、準備済みのものを距離順に並べる。同距離では元の走査順を保つ。小規模処理は GameTest でバニラと比較する。`verify` と `/dust selection` の集計は大規模処理のみが対象。`/dust config` の `smallBatches` は送信可能なものがなかった場合を含む小規模処理の実行回数。
 
 Minecraft 26.4.1 uses a bounded selector for remote connections when the queue exceeds the integer send quota `k`. Dust targets its sequential fastutil set traversal for `1 ≤ k ≤ 9` and at least `max(128, 32 × k)` pending entries. At `k = 9` this means 288 or more. It keeps Minecraft's distance function and collector. Minecraft still tests readiness **after** selection. A missing chunk leaves its slot unfilled and stays pending. Quotas, acknowledgments, packets, generation and saves stay under game control.
 
