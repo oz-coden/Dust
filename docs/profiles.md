@@ -1,5 +1,7 @@
 # Fabric server profiles / Fabric サーバー設定
 
+[Fabric α50 — water and spread searches / 水中と流体](water.md) · [最適化一覧](optimization-status.ja.md)
+
 [Fabric α49 — ore target scans / 鉱石配置の候補走査](ore-targets.md)
 
 [Fabric α48 — section buffers, navigation and local machine state / 保存用配列・経路通知と設備の休眠](batch25.md)

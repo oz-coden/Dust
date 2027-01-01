@@ -42,6 +42,7 @@ record HookPlan(Set<String> disabled, Set<String> excluded) {
                     "ServerLevelTraceMixin", "EntityTickListTraceMixin", "ServerChunkCacheTraceMixin",
                     "ChunkMapTraceMixin", "PlayerChunkSenderTraceMixin", "MinecraftServerTraceMixin"),
             dependent("flow", STAMP, "WaterFlowMixin"),
+            group("fluids", "FluidSpreadMixin"),
             group(ServerFeature.SELECTION.id(), "ChunkSelectionMixin"),
             group(ServerFeature.LOADS.id(), "ChunkLoadMixin"),
             group(ServerFeature.BIOMES.id(), "BiomeUpscaleMixin"),

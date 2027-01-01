@@ -161,7 +161,8 @@ final class ServerSettings {
                 number("leaves.perTick", 8, 1024),
                 flag("leaves.distance", false),
                 flag("leaves.spread", false),
-                number("leaves.batch", 384, 4096));
+                number("leaves.batch", 384, 4096),
+                flag("fluids.positions", false));
     }
 
     private ServerPolicy.Packets packets() {

@@ -7,7 +7,7 @@ val compilerVersion = if (subprojects.any { it.name in adapters }) 25 else 21
 subprojects {
     apply(plugin = "java-library")
     group = "com.oz_coden.dust"
-    version = "0.1.0-alpha.49"
+    version = "0.1.0-alpha.50"
     val bytecodeVersion = when (name) {
         in portable -> 17
         in adapters -> 25

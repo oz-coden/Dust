@@ -213,6 +213,7 @@ public final class ObserverTest {
                     TuningTest.check(test);
                     ReplayChecks.check(test);
                     ActiveAreaTest.check(test);
+                    FluidSpreadTest.check(test);
                     BatchTest.check(test);
                     EmptySlotTest.check(test, cmd -> run(test, cmd, admin));
                     SaveTest.check(test, cmd -> run(test, cmd, admin));

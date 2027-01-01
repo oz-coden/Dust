@@ -24,7 +24,7 @@ public record ServerPolicy(String preset, String priority, Set<String> enabled, 
     public record Machines(boolean furnace, boolean brewing, boolean crafter, boolean shulker,
             boolean eventSleep, boolean detach, boolean local) {}
     public record Terrain(boolean revisit, boolean crops, boolean fastLeaves, int leafBudget, boolean distance,
-            boolean spread, int batchSize) {}
+            boolean spread, int batchSize, boolean fluidPositions) {}
     public record Packets(boolean sharePackets, int packetEntries, int packetKiB, boolean samplePackets,
             boolean sectionSharing) {}
     public record Network(int terrainMiB, boolean automaticHistory, int initialMiB) {}

@@ -12,6 +12,8 @@ Dust は少人数で遊ぶ Minecraft Java 版サーバー向けの軽量化プ�
 
 Fabric の各試験機能は既定で無効です。[サーバー設定](docs/profiles.md)で起動時の機能や、ホッパー、家畜、装飾、作物、チャンク送信の設定を選べます。
 
+- [最適化一覧](docs/optimization-status.ja.md)で設定と試験範囲を確認できます。
+- [水中判定と流体探索](docs/water.md)では、水中の落下アイテムの衝突判定や、水と溶岩が広がる方向を調べる際の座標を再利用できます。
 - [単一値のセクションの変換](docs/uniform.md)で一時配列を省きます。`/dust uniform verify` で元の処理と照合できます。
 - [メモリ割り当ての試験](docs/batch25.md)では、保存用配列の再利用、空の経路通知の省略、設備ごとの休眠管理を選べます。
 - [チャンクの先行保存](docs/saves.md)は Tick の負荷に合わせて分散できます。`/dust pacing observe` で判断を確認し、複製したワールドで `/dust pacing adaptive` を試せます。独立して `/dust timings autosave` で次の自動保存の内訳も確認できます。

@@ -20,6 +20,15 @@ abstract class WaterFlowMixin {
     @Unique private WaterFlow dust$current;
 
     @Redirect(method = "update", allow = 1, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/core/BlockPos$MutableBlockPos;immutable()Lnet/minecraft/core/BlockPos;"))
+    private BlockPos dust$freeze(BlockPos.MutableBlockPos pos, Entity entity, boolean pushed) {
+        // Allocate no cache solely for a position. The first current sample creates it.
+        return dust$current != null && ServerOptions.flow() && entity.getClass() == ItemEntity.class
+                && entity.level() instanceof ServerLevel level && level.getServer().isSameThread()
+                ? dust$current.freeze(pos) : pos.immutable();
+    }
+
+    @Redirect(method = "update", allow = 1, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/material/FluidState;getFlow(Lnet/minecraft/world/level/BlockGetter;"
                     + "Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/phys/Vec3;"))
     private Vec3 dust$flow(FluidState state, BlockGetter world, BlockPos pos, Entity entity, boolean pushed) {
